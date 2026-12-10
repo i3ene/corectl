@@ -1,1 +1,107 @@
-<p>server-block works!</p>
+<div class="space-y-6">
+  <a hlmBtn variant="ghost" routerLink="/corefile">Back to server blocks</a>
+  @if (corefile.loading()) {
+    <p role="status">Loading Corefile...</p>
+  }
+  @if (corefile.loaded()) {
+    @if (block(); as selected) {
+      <div>
+        <p class="mb-2 text-sm text-muted-foreground">
+          {{ isSnippet ? 'Reusable snippet' : 'Server block' }}
+        </p>
+        <h1 class="break-words font-mono text-3xl font-semibold">
+          {{ header(corefile.source(), selected) }}
+        </h1>
+        <p class="mt-2 text-muted-foreground">
+          {{ selected.children.length }} plugins, in Corefile order. Drag the handle or use the
+          arrows to reorder them. Apply edits to the draft, then save to Kubernetes.
+        </p>
+      </div>
+      @if (moveError()) {
+        <p role="alert" class="text-destructive">{{ moveError() }}</p>
+      }
+      @if (selected.children.length) {
+        <div class="flex justify-end">
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            [attr.aria-expanded]="allExpanded()"
+            (click)="toggleAll()"
+          >
+            <ng-icon [name]="allExpanded() ? 'lucideChevronsDownUp' : 'lucideChevronsUpDown'" />
+            {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
+          </button>
+        </div>
+      }
+      <div
+        cdkDropList
+        class="space-y-4"
+        [cdkDropListDisabled]="moveDisabled()"
+        (cdkDropListDropped)="dropped($event)"
+      >
+        @for (plugin of selected.children; track $index) {
+          <app-plugin-editor
+            cdkDrag
+            cdkDragLockAxis="y"
+            cdkDragBoundary=".cdk-drop-list"
+            [node]="plugin"
+            [index]="$index"
+            [first]="$first"
+            [last]="$last"
+            [expanded]="isExpanded($index)"
+            (expandedChange)="setExpanded($index, $event)"
+            (moved)="movePlugin($index, $index + $event)"
+            (removed)="removed($index)"
+          >
+            <div
+              *cdkDragPlaceholder
+              class="h-16 rounded-xl border-2 border-dashed border-muted-foreground/30"
+            ></div>
+          </app-plugin-editor>
+        } @empty {
+          <p class="rounded-xl border border-dashed p-6 text-muted-foreground">
+            No plugins yet. Add one below.
+          </p>
+        }
+      </div>
+      <form
+        class="flex flex-wrap items-end gap-3 rounded-xl border p-5"
+        (submit)="$event.preventDefault(); addPlugin(pluginName.value)"
+      >
+        <div class="space-y-2">
+          <label hlmLabel for="new-plugin">Add plugin or snippet import</label>
+          <input
+            hlmInput
+            id="new-plugin"
+            #pluginName
+            list="plugin-names"
+            placeholder="forward, cache, import..."
+            required
+            [disabled]="corefile.saving() || corefile.pending()"
+          />
+          <datalist id="plugin-names">
+            @for (definition of definitions; track definition.name) {
+              <option [value]="definition.name"></option>
+            }
+          </datalist>
+        </div>
+        <button
+          hlmBtn
+          variant="secondary"
+          type="submit"
+          [disabled]="corefile.saving() || corefile.pending()"
+        >
+          Add plugin
+        </button>
+      </form>
+      @if (error()) {
+        <p role="alert" class="text-destructive">{{ error() }}</p>
+      }
+    } @else {
+      <h1 class="text-2xl font-semibold">Block not found</h1>
+      <p role="alert">This server block or snippet does not exist in the loaded Corefile.</p>
+    }
+  }
+</div>

@@ -90,3 +90,12 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Angular CDK drag and drop (plugin and server block reordering). */
+.cdk-drag-preview {
+  @apply rounded-xl opacity-90 shadow-lg;
+}
+.cdk-drag-animating,
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

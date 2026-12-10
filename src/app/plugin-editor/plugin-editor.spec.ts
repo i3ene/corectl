@@ -1,0 +1,84 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CorefileService } from '../corefile/corefile.service';
+import { PluginEditor } from './plugin-editor';
+
+function button(element: HTMLElement, text: string): HTMLButtonElement {
+  return Array.from(element.querySelectorAll('button')).find((candidate) =>
+    candidate.textContent?.includes(text),
+  )!;
+}
+
+async function render(source: string) {
+  const service = TestBed.inject(CorefileService);
+  service.update(source);
+  const fixture = TestBed.createComponent(PluginEditor);
+  fixture.componentRef.setInput('node', service.document().serverBlocks[0].children[0]);
+  fixture.componentRef.setInput('index', 0);
+  await fixture.whenStable();
+  return { service, fixture, element: fixture.nativeElement as HTMLElement };
+}
+
+describe('plugin editor', () => {
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [PluginEditor],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  it('edits typed fields and preserves unmodelled nested options', async () => {
+    const { service, fixture, element } = await render(
+      '. {\n forward . 1.1.1.1 {\n policy random\n future {\n flag\n }\n }\n}\n',
+    );
+    expect(element.querySelector('#plugin-0-policy')!.textContent).toContain('random');
+    const upstream = element.querySelector<HTMLInputElement>('#plugin-0-to-0')!;
+    expect(upstream.value).toBe('1.1.1.1');
+    upstream.value = '9.9.9.9';
+    upstream.dispatchEvent(new Event('input'));
+    element.querySelector<HTMLButtonElement>('#plugin-0-to-add')!.click();
+    await fixture.whenStable();
+    const added = element.querySelector<HTMLInputElement>('#plugin-0-to-1')!;
+    added.value = '8.8.8.8';
+    added.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(service.pending()).toBe(true);
+    expect(element.textContent).toContain('forward . 9.9.9.9 8.8.8.8');
+
+    button(element, 'Apply to draft').click();
+    fixture.componentRef.setInput('node', service.document().serverBlocks[0].children[0]);
+    await fixture.whenStable();
+    expect(service.source()).toContain('forward . 9.9.9.9 8.8.8.8 {');
+    expect(service.source()).toContain('policy random');
+    expect(service.source()).toMatch(/future \{\s+flag\s+\}/);
+    expect(service.pending()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('opens declarations the form cannot reproduce in the raw editor', async () => {
+    const source = '. {\n forward . 1.1.1.1 {\n # primary\n policy random\n }\n}';
+    const { service, fixture, element } = await render(source);
+    expect(element.querySelector('#plugin-0-to-0')).toBeNull();
+    const args = element.querySelector<HTMLInputElement>('#plugin-args-0')!;
+    args.value = '. "unclosed';
+    args.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(service.pending()).toBe(true);
+    button(element, 'Apply to draft').click();
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Unterminated quoted value');
+    expect(service.source()).toBe(source);
+    fixture.destroy();
+    expect(service.pending()).toBe(false);
+  });
+});

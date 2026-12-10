@@ -1,0 +1,312 @@
+<div class="grid gap-x-4 gap-y-5 md:grid-cols-2">
+  @for (entry of entries(schema()); track entry[0]) {
+    @let key = entry[0];
+    @let field = entry[1];
+    @let fieldId = id() + '-' + key;
+    <div [class.md:col-span-2]="wide(field)" class="min-w-0 space-y-2">
+      @switch (field.kind) {
+        @case ('flag') {
+          <div class="flex min-h-9 items-center gap-3">
+            <hlm-switch
+              [inputId]="fieldId"
+              [checked]="get(key) === true"
+              [disabled]="disabled()"
+              (checkedChange)="set(key, $event)"
+            />
+            <label hlmLabel [for]="fieldId">{{ field.label }}</label>
+          </div>
+        }
+        @case ('text') {
+          <label hlmLabel [for]="fieldId"
+            >{{ field.label }}
+            @if (field.required) {
+              <span class="text-destructive" aria-hidden="true">*</span>
+            }
+          </label>
+          @if (field.multiline) {
+            <textarea
+              hlmTextarea
+              #control
+              class="min-h-20 w-full font-mono"
+              spellcheck="false"
+              [id]="fieldId"
+              [value]="text(key)"
+              [placeholder]="field.placeholder ?? ''"
+              [disabled]="disabled()"
+              (input)="setText(key, field, control.value)"
+            ></textarea>
+          } @else {
+            <input
+              hlmInput
+              #control
+              class="w-full"
+              [id]="fieldId"
+              [type]="field.input ?? 'text'"
+              [value]="text(key)"
+              [placeholder]="field.placeholder ?? (field.required ? '' : 'CoreDNS default')"
+              [required]="!!field.required"
+              [disabled]="disabled()"
+              (input)="setText(key, field, control.value)"
+            />
+          }
+        }
+        @case ('select') {
+          <label hlmLabel [for]="fieldId">{{ field.label }}</label>
+          <hlm-select
+            [value]="text(key)"
+            [itemToString]="defaultLabel"
+            [disabled]="disabled()"
+            (valueChange)="setText(key, field, $event)"
+          >
+            <hlm-select-trigger class="w-full" [buttonId]="fieldId">
+              <hlm-select-value placeholder="CoreDNS default" />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              @if (!field.required) {
+                <hlm-select-item value="">CoreDNS default</hlm-select-item>
+              }
+              @for (choice of choices(key, field); track choice) {
+                <hlm-select-item [value]="choice">{{ choice }}</hlm-select-item>
+              }
+            </hlm-select-content>
+          </hlm-select>
+        }
+        @case ('list') {
+          <fieldset class="space-y-2">
+            <div class="flex flex-wrap items-center gap-3">
+              @if (field.optional) {
+                <hlm-switch
+                  [inputId]="fieldId + '-enabled'"
+                  [checked]="present(key)"
+                  [disabled]="disabled()"
+                  (checkedChange)="togglePresence(key, field, $event)"
+                />
+              }
+              <legend class="contents">
+                <label hlmLabel [for]="field.optional ? fieldId + '-enabled' : undefined">{{
+                  field.label
+                }}</label>
+              </legend>
+            </div>
+            @if (!field.optional || present(key)) {
+              @if (field.choices; as listChoices) {
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                  @for (choice of listChoices; track choice) {
+                    <div class="flex items-center gap-2">
+                      <hlm-switch
+                        size="sm"
+                        [inputId]="fieldId + '-' + choice"
+                        [checked]="items(key).includes(choice)"
+                        [disabled]="disabled()"
+                        (checkedChange)="toggleChoice(key, choice, $event)"
+                      />
+                      <label hlmLabel class="font-mono" [for]="fieldId + '-' + choice">{{
+                        choice
+                      }}</label>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <ul class="space-y-2">
+                  @for (item of items(key); track $index) {
+                    <li class="flex gap-2">
+                      <input
+                        hlmInput
+                        #itemInput
+                        class="w-full font-mono"
+                        [id]="fieldId + '-' + $index"
+                        [attr.aria-label]="field.label + ' ' + ($index + 1)"
+                        [value]="item"
+                        [placeholder]="field.placeholder ?? ''"
+                        [disabled]="disabled()"
+                        (input)="setItem(key, $index, itemInput.value)"
+                      />
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon"
+                        type="button"
+                        [disabled]="disabled()"
+                        [attr.aria-label]="'Remove ' + field.label + ' ' + ($index + 1)"
+                        (click)="removeItem(key, $index)"
+                      >
+                        <ng-icon name="lucideX" />
+                      </button>
+                    </li>
+                  }
+                </ul>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  [id]="fieldId + '-add'"
+                  [disabled]="disabled()"
+                  (click)="addItem(key, field)"
+                >
+                  <ng-icon name="lucidePlus" /> Add {{ field.label.toLowerCase() }}
+                </button>
+              }
+            }
+          </fieldset>
+        }
+        @case ('group') {
+          <fieldset class="space-y-4 rounded-lg border p-4">
+            <div class="flex items-center gap-3">
+              @if (field.optional) {
+                <hlm-switch
+                  [inputId]="fieldId + '-enabled'"
+                  [checked]="present(key)"
+                  [disabled]="disabled()"
+                  (checkedChange)="togglePresence(key, field, $event)"
+                />
+              }
+              <legend class="contents">
+                <label
+                  hlmLabel
+                  class="font-semibold"
+                  [for]="field.optional ? fieldId + '-enabled' : undefined"
+                  >{{ field.label }}</label
+                >
+              </legend>
+            </div>
+            @if (present(key)) {
+              <app-schema-form
+                nested
+                [schema]="field.fields"
+                [value]="asValue(get(key))"
+                [id]="fieldId"
+                [disabled]="disabled()"
+                (valueChange)="set(key, $event)"
+              />
+            }
+          </fieldset>
+        }
+        @case ('groupList') {
+          <fieldset class="space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              @if (field.optional) {
+                <hlm-switch
+                  [inputId]="fieldId + '-enabled'"
+                  [checked]="present(key)"
+                  [disabled]="disabled()"
+                  (checkedChange)="togglePresence(key, field, $event)"
+                />
+              }
+              <legend class="contents">
+                <label
+                  hlmLabel
+                  class="font-semibold"
+                  [for]="field.optional ? fieldId + '-enabled' : undefined"
+                  >{{ field.label }}</label
+                >
+              </legend>
+            </div>
+            @if (!field.optional || present(key)) {
+              @for (item of items(key); track $index) {
+                <div class="space-y-3 rounded-lg border p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-muted-foreground"
+                      >{{ field.itemLabel ?? 'Entry' }} {{ $index + 1 }}</span
+                    >
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      [disabled]="disabled()"
+                      [attr.aria-label]="
+                        'Remove ' + (field.itemLabel ?? 'entry') + ' ' + ($index + 1)
+                      "
+                      (click)="removeItem(key, $index)"
+                    >
+                      <ng-icon name="lucideTrash2" />
+                    </button>
+                  </div>
+                  <app-schema-form
+                    nested
+                    [schema]="field.fields"
+                    [value]="asValue(item)"
+                    [id]="fieldId + '-' + $index"
+                    [disabled]="disabled()"
+                    (valueChange)="setItem(key, $index, $event)"
+                  />
+                </div>
+              }
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                [id]="fieldId + '-add'"
+                [disabled]="disabled()"
+                (click)="addItem(key, field)"
+              >
+                <ng-icon name="lucidePlus" /> Add {{ (field.itemLabel ?? 'entry').toLowerCase() }}
+              </button>
+            }
+          </fieldset>
+        }
+        @case ('variant') {
+          <fieldset class="space-y-4 rounded-lg border p-4">
+            <div class="flex items-center gap-3">
+              @if (field.optional) {
+                <hlm-switch
+                  [inputId]="fieldId + '-enabled'"
+                  [checked]="present(key)"
+                  [disabled]="disabled()"
+                  (checkedChange)="togglePresence(key, field, $event)"
+                />
+              }
+              <legend class="contents">
+                <label
+                  hlmLabel
+                  class="font-semibold"
+                  [for]="field.optional ? fieldId + '-enabled' : undefined"
+                  >{{ field.label }}</label
+                >
+              </legend>
+            </div>
+            @if (present(key)) {
+              <div class="space-y-2 md:w-1/2 md:pr-2">
+                <label hlmLabel [for]="fieldId + '-type'">Type</label>
+                <hlm-select
+                  [value]="variantType(key)"
+                  [itemToString]="variantLabel(field)"
+                  [disabled]="disabled()"
+                  (valueChange)="selectVariant(key, field, $event)"
+                >
+                  <hlm-select-trigger class="w-full" [buttonId]="fieldId + '-type'">
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal>
+                    @for (variant of variants(field); track variant[0]) {
+                      <hlm-select-item [value]="variant[0]">{{ variant[1].label }}</hlm-select-item>
+                    }
+                  </hlm-select-content>
+                </hlm-select>
+              </div>
+              <app-schema-form
+                nested
+                [schema]="variantFields(field, variantType(key))"
+                [value]="asValue(get(key))"
+                [id]="fieldId"
+                [disabled]="disabled()"
+                (valueChange)="setVariant(key, $event)"
+              />
+            }
+          </fieldset>
+        }
+      }
+      @if (field.help) {
+        <p class="text-xs text-muted-foreground">{{ field.help }}</p>
+      }
+    </div>
+  } @empty {
+    @if (!nested()) {
+      <p class="text-sm text-muted-foreground md:col-span-2">
+        This plugin has no configurable parameters.
+      </p>
+    }
+  }
+</div>

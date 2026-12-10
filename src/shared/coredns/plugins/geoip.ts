@@ -1,4 +1,5 @@
 import { IPlugin } from '../plugin';
+import { Schema } from '../schema';
 
 export interface IGeoip {
   dbfile?: string;
@@ -9,3 +10,16 @@ export interface IGeoipPlugin extends IPlugin {
   name: 'geoip';
   config: IGeoip;
 }
+
+export const geoipSchema: Schema<IGeoip> = {
+  dbfile: {
+    kind: 'text',
+    label: 'MaxMind database',
+    placeholder: '/etc/coredns/GeoLite2-City.mmdb',
+  },
+  ednsSubnet: {
+    kind: 'flag',
+    label: 'Use EDNS client subnet',
+    help: 'Look up the EDNS0 subnet instead of the source address.',
+  },
+};

@@ -1,4 +1,5 @@
 import { IPlugin } from '../plugin';
+import { Schema } from '../schema';
 
 export enum ACLAction {
   Allow = 'allow',
@@ -16,3 +17,22 @@ export interface IACLPlugin extends IPlugin {
   name: 'acl';
   config: IACL;
 }
+
+export const aclSchema: Schema<IACL> = {
+  rules: {
+    kind: 'groupList',
+    label: 'Rules',
+    itemLabel: 'Rule',
+    help: 'Evaluated in order; the first matching rule wins.',
+    create: () => ({ action: ACLAction.Block, network: '' }),
+    fields: {
+      action: {
+        kind: 'select',
+        label: 'Action',
+        choices: [ACLAction.Allow, ACLAction.Block],
+        required: true,
+      },
+      network: { kind: 'text', label: 'Network', placeholder: '192.168.0.0/16', required: true },
+    },
+  },
+};

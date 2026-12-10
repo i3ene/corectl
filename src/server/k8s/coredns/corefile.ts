@@ -1,60 +1,72 @@
 import { ICorefile } from '../../../shared/coredns/corefile';
+import { CorefileDirective, parseCorefile } from '../../../shared/coredns/document';
 import { Config } from './config';
+import { PluginRegistry } from './plugin';
+import plugins from './plugins';
 import { ServerBlock } from './server-block';
+
+for (const plugin of plugins) PluginRegistry.set(new plugin().name, plugin);
 
 export class Corefile extends Config implements ICorefile {
   public serverBlocks: ServerBlock[] = [];
+  public snippets: ServerBlock[] = [];
+  public imports: string[] = [];
+  private source = '';
+  private entries: {
+    node: CorefileDirective;
+    block?: ServerBlock;
+    kind: 'serverBlocks' | 'snippets' | 'imports';
+    index: number;
+    serialized: string;
+  }[] = [];
 
   public override toString(): string {
-    return this.serverBlocks
-      .map((z) => z.toString())
-      .filter(Boolean)
-      .join('\n\n');
-  }
-
-  public static parse(config: string): Corefile {
-    const c = new Corefile();
-    if (!config) return c;
-    const s = config.replace(/\r\n?/g, '\n');
-    let i = 0;
-    const len = s.length;
-    while (i < len) {
-      while (i < len && /\s/.test(s[i])) i++;
-      if (i >= len) break;
-      const nameMatch = /^([^\s\{]+)/.exec(s.slice(i));
-      if (!nameMatch) break;
-      const start = i;
-      i += nameMatch[0].length;
-      while (i < len && /\s/.test(s[i])) i++;
-      if (i < len && s[i] === '{') {
-        let depth = 0;
-        let end = -1;
-        for (let j = i; j < len; j++) {
-          if (s[j] === '{') depth++;
-          else if (s[j] === '}') {
-            depth--;
-            if (depth === 0) {
-              end = j;
-              break;
-            }
-          }
-        }
-        if (end === -1) {
-          const chunk = s.slice(start).trim();
-          c.serverBlocks.push(ServerBlock.parse(chunk));
-          break;
-        }
-        const chunk = s.slice(start, end + 1).trim();
-        c.serverBlocks.push(ServerBlock.parse(chunk));
-        i = end + 1;
-      } else {
-        const nl = s.indexOf('\n', i);
-        const end = nl === -1 ? len : nl;
-        const chunk = s.slice(start, end).trim();
-        c.serverBlocks.push(ServerBlock.parse(chunk));
-        i = end + 1;
+    let source = this.source;
+    for (const entry of [...this.entries].sort((a, b) => b.node.start - a.node.start)) {
+      const current =
+        entry.kind === 'imports'
+          ? (this.imports[entry.index] ?? '')
+          : entry.block && this[entry.kind].includes(entry.block)
+            ? entry.block.toString()
+            : '';
+      if (current !== entry.serialized) {
+        source = source.slice(0, entry.node.start) + current + source.slice(entry.node.end);
       }
     }
-    return c;
+    const knownBlocks = new Set(this.entries.map((entry) => entry.block));
+    const additions = [
+      ...this.snippets.filter((block) => !knownBlocks.has(block)).map((block) => block.toString()),
+      ...this.serverBlocks
+        .filter((block) => !knownBlocks.has(block))
+        .map((block) => block.toString()),
+      ...this.imports.slice(this.entries.filter((entry) => entry.kind === 'imports').length),
+    ];
+    return source + (additions.length ? '\n\n' + additions.join('\n\n') : '');
+  }
+
+  public static parse(source: string): Corefile {
+    const document = parseCorefile(source);
+    const corefile = new Corefile();
+    corefile.source = source;
+    corefile.serverBlocks = document.serverBlocks.map((node) =>
+      ServerBlock.parse(source.slice(node.start, node.end)),
+    );
+    corefile.snippets = document.snippets.map((node) =>
+      ServerBlock.parse(source.slice(node.start, node.end)),
+    );
+    corefile.imports = document.imports.map((node) => source.slice(node.start, node.end));
+    for (const kind of ['serverBlocks', 'snippets', 'imports'] as const) {
+      document[kind].forEach((node, index) => {
+        const block = kind === 'imports' ? undefined : corefile[kind][index];
+        corefile.entries.push({
+          node,
+          block,
+          kind,
+          index,
+          serialized: block ? block.toString() : corefile.imports[index],
+        });
+      });
+    }
+    return corefile;
   }
 }

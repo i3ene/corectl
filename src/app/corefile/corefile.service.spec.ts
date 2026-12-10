@@ -1,0 +1,43 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CorefileService } from './corefile.service';
+
+describe('Corefile drafts', () => {
+  let service: CorefileService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(CorefileService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  it('retains a draft after conflicts and saves only explicitly applied edits', async () => {
+    const load = service.load();
+    http.expectOne('/api/corefile').flush({ source: '. {\n errors\n}', resourceVersion: '1' });
+    await load;
+    service.update('. {\n errors\n log\n}');
+    const editor = Symbol();
+    service.markPending(editor, true);
+    await service.save();
+    http.expectNone('/api/corefile');
+    service.markPending(editor, false);
+    const save = service.save();
+    const request = http.expectOne('/api/corefile');
+    expect(request.request.body).toEqual({ source: service.source(), resourceVersion: '1' });
+    request.flush({ message: 'Reload before saving.' }, { status: 409, statusText: 'Conflict' });
+    await save;
+    expect(service.dirty()).toBe(true);
+    expect(service.error()).toContain('Reload');
+    expect(service.source()).toContain('log');
+    const retry = service.save();
+    http.expectOne('/api/corefile').flush({ source: service.source(), resourceVersion: '2' });
+    await retry;
+    expect(service.dirty()).toBe(false);
+    http.verify();
+  });
+});

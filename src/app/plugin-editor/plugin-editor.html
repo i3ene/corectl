@@ -1,0 +1,227 @@
+<section
+  hlmCard
+  hlmCollapsible
+  class="gap-0"
+  [expanded]="expanded()"
+  (expandedChange)="expanded.set($event)"
+>
+  <div hlmCardHeader>
+    <div class="flex min-w-0 items-center gap-2">
+      <span
+        cdkDragHandle
+        title="Drag to reorder"
+        aria-hidden="true"
+        class="-ms-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+        [class.cursor-grab]="!moveDisabled()"
+        [class.opacity-40]="moveDisabled()"
+      >
+        <ng-icon name="lucideGripVertical" />
+      </span>
+      <h2 hlmCardTitle class="min-w-0 flex-1">
+        <button
+          hlmCollapsibleTrigger
+          class="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          [id]="'plugin-' + index() + '-toggle'"
+          [attr.aria-controls]="'plugin-' + index() + '-content'"
+        >
+          <ng-icon
+            name="lucideChevronRight"
+            class="shrink-0 transition-transform"
+            [class.rotate-90]="expanded()"
+          />
+          <span class="font-mono">{{ node().name }}</span>
+          @if (definition().title) {
+            <span class="text-sm font-normal text-muted-foreground">{{ definition().title }}</span>
+          }
+          @if (external()) {
+            <span hlmBadge variant="secondary">External</span>
+          } @else if (!registered()) {
+            <span hlmBadge variant="outline">Unregistered</span>
+          }
+          @if (changed()) {
+            <span hlmBadge>Unapplied changes</span>
+          }
+          @if (!expanded() && summary()) {
+            <span
+              class="w-full truncate ps-6 font-mono text-xs font-normal text-muted-foreground"
+              >{{ summary() }}</span
+            >
+          }
+        </button>
+      </h2>
+    </div>
+    <div hlmCardAction class="flex gap-1">
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
+        type="button"
+        [id]="'plugin-' + index() + '-move-up'"
+        [attr.aria-label]="'Move ' + node().name + ' up'"
+        [disabled]="first() || moveDisabled()"
+        (click)="moved.emit(-1)"
+      >
+        <ng-icon name="lucideArrowUp" />
+      </button>
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
+        type="button"
+        [id]="'plugin-' + index() + '-move-down'"
+        [attr.aria-label]="'Move ' + node().name + ' down'"
+        [disabled]="last() || moveDisabled()"
+        (click)="moved.emit(1)"
+      >
+        <ng-icon name="lucideArrowDown" />
+      </button>
+    </div>
+  </div>
+  <div
+    hlmCardContent
+    hlmCollapsibleContent
+    class="space-y-5 pt-4"
+    [id]="'plugin-' + index() + '-content'"
+  >
+    @if (definition().description || definition().docs) {
+      <div class="space-y-1">
+        @if (definition().description) {
+          <p hlmCardDescription>{{ definition().description }}</p>
+        }
+        @if (definition().docs; as docs) {
+          <a
+            class="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
+            target="_blank"
+            rel="noopener noreferrer"
+            [href]="docs"
+            >Documentation <ng-icon name="lucideExternalLink" size="14"
+          /></a>
+        }
+      </div>
+    }
+    <fieldset class="space-y-5" [disabled]="corefile.saving() || corefile.loading()">
+      @if (definition().editor; as editor) {
+        <ng-container *ngComponentOutlet="editor; inputs: customInputs()" />
+      } @else if (hasForm()) {
+        <div hlmTabs [tab]="mode()" (tabActivated)="switchMode($event)">
+          <div hlmTabsList aria-label="Editor mode">
+            <button hlmTabsTrigger="form" type="button">Form</button>
+            <button hlmTabsTrigger="raw" type="button">Raw</button>
+          </div>
+          <div hlmTabsContent="form" class="space-y-4 pt-3">
+            @if (formReason()) {
+              <div
+                role="alert"
+                class="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+              >
+                <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+                <p>
+                  {{ formReason() }} Applying from the form rewrites this declaration from the
+                  fields below; use <strong>Raw</strong> to keep it exactly as written.
+                </p>
+              </div>
+            }
+            @if (mode() === 'form') {
+              <app-schema-form
+                [schema]="definition().schema"
+                [value]="formConfig()"
+                [id]="'plugin-' + index()"
+                [disabled]="corefile.saving() || corefile.loading()"
+                (valueChange)="formChanged($event)"
+              />
+            }
+          </div>
+          <div hlmTabsContent="raw" class="pt-3">
+            @if (mode() === 'raw') {
+              <ng-container *ngTemplateOutlet="rawEditor" />
+            }
+          </div>
+        </div>
+      } @else {
+        <ng-container *ngTemplateOutlet="rawEditor" />
+      }
+      @if (changed() && preview()) {
+        <div class="space-y-1">
+          <p class="text-xs font-medium text-muted-foreground">Resulting declaration</p>
+          <pre class="overflow-x-auto rounded-lg bg-muted p-3 text-xs">{{ preview() }}</pre>
+        </div>
+      }
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn type="button" (click)="apply()" [disabled]="!changed()">
+          Apply to draft
+        </button>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="reset()"
+          [disabled]="!changed() && !error()"
+        >
+          Reset edits
+        </button>
+        <button
+          hlmBtn
+          variant="destructive"
+          type="button"
+          class="ms-auto"
+          (click)="remove()"
+          [disabled]="corefile.pending()"
+        >
+          Remove plugin
+        </button>
+      </div>
+      @if (error()) {
+        <p role="alert" class="text-sm text-destructive">{{ error() }}</p>
+      }
+    </fieldset>
+  </div>
+</section>
+
+<ng-template #rawEditor>
+  <div class="space-y-4">
+    <div class="space-y-2">
+      <label hlmLabel [for]="'plugin-args-' + index()">Arguments</label>
+      <input
+        hlmInput
+        #argumentsInput
+        class="w-full font-mono"
+        spellcheck="false"
+        [id]="'plugin-args-' + index()"
+        [value]="raw().arguments"
+        (input)="argumentsChanged(argumentsInput.value)"
+        [attr.aria-describedby]="'plugin-help-' + index()"
+      />
+      <p class="text-xs text-muted-foreground" [id]="'plugin-help-' + index()">
+        CoreDNS syntax: separate values with spaces and quote values containing spaces.
+      </p>
+    </div>
+    @if (raw().body !== null) {
+      <div class="space-y-2">
+        <label hlmLabel [for]="'plugin-body-' + index()">Block</label>
+        <textarea
+          hlmTextarea
+          #bodyInput
+          class="min-h-32 w-full font-mono"
+          spellcheck="false"
+          [id]="'plugin-body-' + index()"
+          [value]="raw().body"
+          (input)="bodyChanged(bodyInput.value)"
+        ></textarea>
+        <p class="text-xs text-muted-foreground">
+          One directive per line. Nested blocks, unknown options, and comments are preserved.
+        </p>
+      </div>
+      <button
+        hlmBtn
+        variant="ghost"
+        type="button"
+        (click)="bodyChanged(null)"
+        [disabled]="!!raw().body"
+      >
+        Remove empty block
+      </button>
+    } @else {
+      <button hlmBtn variant="outline" type="button" (click)="bodyChanged('')">Add block</button>
+    }
+  </div>
+</ng-template>

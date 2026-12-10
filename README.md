@@ -1,59 +1,172 @@
 # Corectl
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.4.
+Angular administration UI for the `Corefile` in Kubernetes ConfigMap
+`kube-system/coredns`. UI components and theme use Spartan NG (local Helm
+components under `libs/ui`).
 
-## Development server
+## Development
 
-To start a local development server, run:
-
-```bash
-ng serve
+```shell
+npm ci
+npm start
+npm test -- --watch=false
+npm run build
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Configure the Kubernetes client in `src/server/k8s/connection.ts` for your
+environment. The application backend needs permission to get and update the
+ConfigMap. Routes render on the client and fetch configuration at runtime;
+building does not contact Kubernetes.
 
-## Code scaffolding
+## Editing
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- The first page lists server blocks, reusable snippets, and top-level imports.
+- Open a server block or snippet to see a separate card for every plugin
+  occurrence, including repeated and unregistered external plugins.
+- Every plugin card has a **Form** tab generated from the plugin's typed
+  interface (`src/shared/coredns/plugins/I*.ts`): text, number, select, switch,
+  list, nested group, repeated group, and variant controls. A **Raw** tab
+  edits CoreDNS-syntax arguments and the options block for anything else.
+  Edits carry over when switching tabs, and a preview shows the resulting
+  declaration. Raw opens by default (with a reason) when the form cannot
+  reproduce a declaration exactly, for example because of comments or syntax
+  the typed parser does not model.
+- Plugin cards start collapsed and show their arguments; click a card title to
+  expand it, or use **Expand all** / **Collapse all**. Collapsed cards keep
+  unapplied edits and mark them with a badge.
+- Drag the grip handle or use the arrow buttons to reorder server blocks on the
+  first page and plugins within a block or snippet. Comment lines directly above a directive and a trailing
+  comment move with it; snippets and top-level imports stay in place. A server
+  block cannot move above a snippet it imports. Reordering is disabled while a
+  card has unapplied edits.
+- **Apply to draft** applies a card's local edits. **Save to Kubernetes** is
+  the only action that writes to the cluster. Unapplied card edits block saving
+  and navigation; applied drafts survive navigation within the app.
+- **Reload** asks before discarding changes. A ConfigMap `resourceVersion`
+  protects against concurrent writers; conflicts keep the local draft intact.
+  Copy your changes before reloading after a conflict.
 
-```bash
-ng generate component component-name
+Unedited source, comments, unknown options, quoted values, placeholders,
+snippets, and import statements are retained. Creating a snippet adds a named
+`(snippet)` block. To reference it, add an `import` plugin and enter its name
+without parentheses. Snippets remain definitions; the app does not inline them.
+File/glob imports are displayed and preserved, not opened or expanded. Blocks
+and snippets in imported files are therefore not editable here.
+
+The parser checks Corefile structure, **not** every plugin's semantics or
+availability. CoreDNS validates those when loading. Saving the ConfigMap does
+not restart CoreDNS or prove that it accepted the configuration; enable CoreDNS
+`reload` or arrange a rollout and monitor CoreDNS logs.
+
+The API has no built-in authentication or authorization. Run it behind your
+deployment's authenticated access controls, not on a public unauthenticated
+endpoint.
+
+## External plugin extensions
+
+External CoreDNS plugins must already be compiled into the deployed CoreDNS
+binary. Corectl neither downloads Go code nor installs plugins in CoreDNS.
+See the [CoreDNS external plugin catalog](https://coredns.io/explugins/).
+
+Corectl UI extensions are trusted **build-time TypeScript modules**:
+
+1. Add `src/plugins/<plugin-name>/index.ts`, exporting a `PluginDefinition`.
+2. Register it in `externalPlugins` in `src/plugins/index.ts`.
+3. Rebuild and deploy Corectl.
+
+The included `fanout` folder is a complete example. A typed extension supplies
+the config interface, a parser class (static `parse(declaration)` returning an
+instance whose `config` follows the interface, plus `toString()` to serialize
+it), and a `Schema<T>` describing the form. `definePlugin` checks at compile
+time that the parser and schema describe the same interface, including that
+required text fields are marked `required` and optional lists, groups, and
+variants are marked `optional`:
+
+```typescript
+import { Schema } from '../../shared/coredns/schema';
+import {
+  formatDeclaration,
+  line,
+  parseRawDeclaration,
+  splitArgs,
+} from '../../server/k8s/coredns/plugins/util';
+import { definePlugin } from '../plugin-definition';
+
+export interface ICustom {
+  zone?: string;
+  upstreams: string[];
+  timeout?: string;
+  verbose: boolean;
+}
+
+export class CustomPlugin {
+  readonly name = 'custom';
+  config: ICustom = { zone: undefined, upstreams: [], timeout: undefined, verbose: false };
+
+  toString(): string {
+    const c = this.config;
+    const lines = [c.timeout ? line('timeout', c.timeout) : '', c.verbose ? 'verbose' : ''];
+    return formatDeclaration(this.name, [c.zone ?? '', ...c.upstreams], lines.filter(Boolean));
+  }
+
+  static parse(declaration: string): CustomPlugin {
+    const plugin = new CustomPlugin();
+    const { args, lines } = parseRawDeclaration(declaration, plugin.name);
+    [plugin.config.zone, ...plugin.config.upstreams] = args;
+    for (const { directive, rest } of lines) {
+      if (directive === 'timeout') plugin.config.timeout = splitArgs(rest)[0];
+      if (directive === 'verbose') plugin.config.verbose = true;
+    }
+    return plugin;
+  }
+}
+
+const customSchema: Schema<ICustom> = {
+  zone: { kind: 'text', label: 'Zone', placeholder: '.' },
+  upstreams: { kind: 'list', label: 'Upstreams' },
+  timeout: { kind: 'text', label: 'Timeout', placeholder: '5s' },
+  verbose: { kind: 'flag', label: 'Verbose logging' },
+};
+
+export const custom = definePlugin({
+  name: 'custom',
+  title: 'Custom resolver',
+  docs: 'https://coredns.io/explugins/',
+  plugin: CustomPlugin,
+  schema: customSchema,
+});
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Field kinds follow the property type: `flag` (boolean), `text` or `select`
+(string), `list` (string array, optionally with `choices`), `group` (object),
+`groupList` (object array), and `variant` (union discriminated by `type`).
+Keep unmodelled option lines in a `string[]` property so they are preserved.
+Plugins without a definition, or whose declaration the parser cannot
+reproduce exactly, use the Raw editor. Duplicate or invalid registration names
+fail explicitly.
 
-```bash
-ng generate --help
+For custom UI, set `editor` to an Angular component implementing
+`PluginEditorComponent`; it replaces the generated form. Declare required
+signal inputs:
+
+```typescript
+readonly value = input.required<PluginEditorValue>();
+readonly update = input.required<(value: PluginEditorValue) => void>();
 ```
 
-## Building
+Render controls from `value()` and call `update()(nextValue)` to modify the local
+draft. `PluginEditorValue` contains raw CoreDNS `arguments` and `body` (`null`
+means no options block). The host supplies Apply, Reset, validation and saving.
+Use Spartan NG components and honor a disabled ancestor fieldset during saving.
+Do not perform cluster writes in custom editors. Only install extensions you
+trust: these components execute with the application's privileges; they are not
+sandboxed or dynamically loaded from a Corefile.
 
-To build the project run:
+## API
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- `GET /api/corefile`: returns `source`, `resourceVersion`, parsed `serverBlocks`,
+  `snippets`, and top-level `imports`.
+- `PUT /api/corefile`: accepts `{ source, resourceVersion }`; returns the saved
+  source and new version. Structural errors return 400, stale writes 409, and
+  Kubernetes failures an explicit error. Other ConfigMap keys and metadata are
+  preserved.

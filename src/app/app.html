@@ -1,1 +1,54 @@
-<router-outlet></router-outlet>
+<div class="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+  <header class="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+    <a routerLink="/corefile" class="text-xl font-semibold tracking-tight"
+      >corectl <span class="text-muted-foreground text-sm font-normal">/ CoreDNS</span></a
+    >
+    <div class="flex flex-wrap items-center gap-3">
+      @if (corefile.dirty()) {
+        <span class="text-sm text-muted-foreground">Unsaved changes</span>
+      }
+      <button
+        hlmBtn
+        variant="outline"
+        (click)="reload()"
+        [disabled]="corefile.loading() || corefile.saving()"
+      >
+        Reload
+      </button>
+      <button
+        hlmBtn
+        (click)="corefile.save()"
+        [disabled]="
+          !corefile.loaded() ||
+          !corefile.dirty() ||
+          corefile.pending() ||
+          corefile.saving() ||
+          corefile.loading()
+        "
+      >
+        {{ corefile.saving() ? 'Saving...' : 'Save to Kubernetes' }}
+      </button>
+    </div>
+  </header>
+  @if (confirmReload()) {
+    <section role="alert" class="rounded-xl border p-4 space-y-3">
+      <p>Reloading will discard all unsaved and unapplied changes.</p>
+      <button hlmBtn variant="destructive" (click)="discard()">Discard changes and reload</button>
+      <button hlmBtn variant="ghost" (click)="confirmReload.set(false)">Keep editing</button>
+    </section>
+  }
+  @if (corefile.error()) {
+    <p role="alert" class="rounded-lg border border-destructive p-4 text-destructive">
+      {{ corefile.error() }}
+    </p>
+  }
+  @if (corefile.message()) {
+    <p role="status" class="rounded-lg border p-4">{{ corefile.message() }}</p>
+  }
+  @if (corefile.pending()) {
+    <p role="status" class="text-sm text-muted-foreground">
+      Apply or reset plugin edits before saving or leaving this page.
+    </p>
+  }
+  <main><router-outlet /></main>
+</div>

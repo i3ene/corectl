@@ -1,4 +1,5 @@
 import { IPlugin } from '../plugin';
+import { Schema } from '../schema';
 
 export type RewriteMode = 'continue' | 'stop';
 
@@ -16,3 +17,30 @@ export interface IRewritePlugin extends IPlugin {
   name: 'rewrite';
   config: IRewrite;
 }
+
+export const rewriteSchema: Schema<IRewrite> = {
+  mode: {
+    kind: 'select',
+    label: 'Mode',
+    choices: ['continue', 'stop'],
+    help: 'Whether later rewrite rules are still evaluated.',
+  },
+  field: {
+    kind: 'select',
+    label: 'Field',
+    choices: ['type', 'name', 'class', 'edns0', 'ttl', 'cname', 'rcode'],
+    required: true,
+  },
+  type: {
+    kind: 'select',
+    label: 'Match type',
+    choices: ['exact', 'prefix', 'suffix', 'substring', 'regex'],
+    help: 'Only for name, ttl and cname rules.',
+  },
+  args: {
+    kind: 'list',
+    label: 'Arguments',
+    placeholder: 'example.org',
+    help: 'FROM/TO values, TTL, EDNS0 options or answer options.',
+  },
+};

@@ -3,32 +3,45 @@ import { Config } from './config';
 
 export const PluginRegistry = new Map<string, ParsablePlugin>();
 export type ParsablePlugin<T extends Plugin<unknown> = Plugin<unknown>> = {
-  new (...args: any[]): T;
+  new (): T;
   parse(input: string): T;
 };
 
 export abstract class Plugin<T> extends Config implements IPlugin {
   public abstract readonly name: string;
   public abstract config: T;
+  public declaration?: string;
+  #originalConfig?: string;
 
-  public static parse(declaration: string): Plugin<unknown> | undefined {
-    if (!declaration) return undefined;
+  public toDeclaration(): string {
+    return this.declaration !== undefined && JSON.stringify(this.config) === this.#originalConfig
+      ? this.declaration
+      : this.toString();
+  }
+
+  public static parse(declaration: string): Plugin<unknown> {
+    if (!declaration) throw new Error('A plugin declaration is required.');
     const s = declaration.trim();
     const nameMatch = /^([a-zA-Z0-9_-]+)/.exec(s);
-    if (!nameMatch) return undefined;
+    if (!nameMatch) throw new Error('Invalid plugin name.');
     const name = nameMatch[1];
-    try {
-      const plugin = PluginRegistry.get(name);
-      if (!plugin) return undefined;
-      return plugin.parse(s);
-    } catch (err) {
-      return undefined;
-    }
+    const parser = PluginRegistry.get(name);
+    const plugin = parser ? parser.parse(s) : new ExternalPlugin(name, s);
+    plugin.declaration = s;
+    plugin.#originalConfig = JSON.stringify(plugin.config);
+    return plugin;
   }
 }
 
-import('./plugins').then((plugins) =>
-  plugins.default.forEach((plugin) => {
-    PluginRegistry.set(new plugin().name, plugin);
-  }),
-);
+class ExternalPlugin extends Plugin<string> {
+  constructor(
+    public readonly name: string,
+    public config: string,
+  ) {
+    super();
+  }
+
+  public override toString(): string {
+    return this.config;
+  }
+}

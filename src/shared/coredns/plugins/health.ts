@@ -1,4 +1,5 @@
 import { IPlugin } from '../plugin';
+import { Schema } from '../schema';
 
 export interface IHealth {
   address?: string;
@@ -9,3 +10,13 @@ export interface IHealthPlugin extends IPlugin {
   name: 'health';
   config: IHealth;
 }
+
+export const healthSchema: Schema<IHealth> = {
+  address: { kind: 'text', label: 'Listen address', placeholder: ':8080' },
+  duration: {
+    kind: 'text',
+    label: 'Lameduck duration',
+    placeholder: '5s',
+    help: 'Keeps the process alive this long on shutdown.',
+  },
+};

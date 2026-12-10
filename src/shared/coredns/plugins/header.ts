@@ -1,4 +1,5 @@
 import { IPlugin } from '../plugin';
+import { Schema } from '../schema';
 
 export interface IHeaderRule {
   selector: 'query' | 'response';
@@ -14,3 +15,22 @@ export interface IHeaderPlugin extends IPlugin {
   name: 'header';
   config: IHeader;
 }
+
+export const headerSchema: Schema<IHeader> = {
+  rules: {
+    kind: 'groupList',
+    label: 'Rules',
+    itemLabel: 'Rule',
+    create: () => ({ selector: 'response', action: 'set', flags: [] }),
+    fields: {
+      selector: {
+        kind: 'select',
+        label: 'Apply to',
+        choices: ['query', 'response'],
+        required: true,
+      },
+      action: { kind: 'select', label: 'Action', choices: ['set', 'clear'], required: true },
+      flags: { kind: 'list', label: 'Flags', choices: ['aa', 'ra', 'rd', 'cd', 'ad'] },
+    },
+  },
+};

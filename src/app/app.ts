@@ -1,12 +1,32 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { CorefileService } from './corefile/corefile.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink, HlmButtonImports],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class App {
-  protected readonly title = signal('corectl');
+  protected readonly corefile = inject(CorefileService);
+  protected readonly confirmReload = signal(false);
+
+  protected beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.corefile.dirty() || this.corefile.pending()) event.preventDefault();
+  }
+
+  protected reload(): void {
+    if (this.corefile.dirty() || this.corefile.pending()) this.confirmReload.set(true);
+    else void this.corefile.load(true);
+  }
+
+  protected discard(): void {
+    this.confirmReload.set(false);
+    // Unmount editors so unapplied local drafts are discarded only after confirmation.
+    this.corefile.loaded.set(false);
+    void this.corefile.load(true);
+  }
 }

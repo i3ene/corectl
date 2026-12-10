@@ -1,4 +1,5 @@
 import { IPlugin } from '../plugin';
+import { Schema } from '../schema';
 
 export enum ReadyMonitor {
   UntilReady = 'until-ready',
@@ -14,3 +15,13 @@ export interface IReadyPlugin extends IPlugin {
   name: 'ready';
   config: IReady;
 }
+
+export const readySchema: Schema<IReady> = {
+  address: { kind: 'text', label: 'Listen address', placeholder: ':8181' },
+  monitor: {
+    kind: 'select',
+    label: 'Monitor',
+    choices: [ReadyMonitor.UntilReady, ReadyMonitor.Continuously],
+    help: 'Whether readiness is checked only until ready or continuously.',
+  },
+};
