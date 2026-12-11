@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -10,15 +10,25 @@ import {
   lucideRotateCcw,
   lucideSave,
   lucideSun,
+  lucideX,
 } from '@ng-icons/lucide';
+import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { diffHunks, diffLines } from '../shared/coredns/diff';
 import { CorefileService } from './corefile/corefile.service';
 import { ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, NgIcon, HlmButtonImports, HlmTooltipImports],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    NgIcon,
+    HlmAlertDialogImports,
+    HlmButtonImports,
+    HlmTooltipImports,
+  ],
   providers: [
     provideIcons({
       lucideDownload,
@@ -29,6 +39,7 @@ import { ThemeService } from './theme.service';
       lucideRotateCcw,
       lucideSave,
       lucideSun,
+      lucideX,
     }),
   ],
   templateUrl: './app.html',
@@ -38,7 +49,6 @@ import { ThemeService } from './theme.service';
 export class App {
   protected readonly corefile = inject(CorefileService);
   protected readonly theme = inject(ThemeService);
-  protected readonly confirmReload = signal(false);
 
   protected readonly saveDisabled = computed(
     () =>
@@ -57,17 +67,24 @@ export class App {
     return 'Save to Kubernetes';
   });
 
+  /** Whether reloading would throw away draft changes or unapplied plugin edits. */
+  protected readonly hasChanges = computed(() => this.corefile.dirty() || this.corefile.pending());
+
+  /** Changes since the last load or save, shown before saving; only computed while open. */
+  protected readonly saveDiff = computed(() => {
+    const lines = diffLines(this.corefile.saved(), this.corefile.source());
+    return {
+      hunks: diffHunks(lines),
+      added: lines.filter((line) => line.type === 'add').length,
+      removed: lines.filter((line) => line.type === 'remove').length,
+    };
+  });
+
   protected beforeUnload(event: BeforeUnloadEvent): void {
     if (this.corefile.dirty() || this.corefile.pending()) event.preventDefault();
   }
 
-  protected reload(): void {
-    if (this.corefile.dirty() || this.corefile.pending()) this.confirmReload.set(true);
-    else void this.corefile.load(true);
-  }
-
   protected discard(): void {
-    this.confirmReload.set(false);
     // Unmount editors so unapplied local drafts are discarded only after confirmation.
     this.corefile.loaded.set(false);
     void this.corefile.load(true);

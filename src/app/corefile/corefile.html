@@ -124,9 +124,6 @@
                     context: { $implicit: block, index: $index, first: $first, last: $last }
                   "
                 />
-                <ng-container
-                  *ngTemplateOutlet="blockActions; context: { $implicit: block, index: $index }"
-                />
               </div>
             </div>
             @if (block.children.length) {
@@ -138,6 +135,14 @@
                 </ul>
               </div>
             }
+            <div hlmCardFooter>
+              <ng-container
+                *ngTemplateOutlet="
+                  blockActions;
+                  context: { $implicit: block, index: $index, labeled: true }
+                "
+              />
+            </div>
             <div
               *cdkDragPlaceholder
               class="h-24 rounded-xl border-2 border-dashed border-muted-foreground/30"
@@ -301,33 +306,61 @@
   </button>
 </ng-template>
 
-<ng-template #blockActions let-block let-index="index">
-  <div class="flex justify-end gap-1">
-    <a
-      hlmBtn
-      variant="outline"
-      size="icon"
-      [routerLink]="['/corefile/blocks', index]"
-      [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
-      [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
-    >
-      <ng-icon name="lucideSlidersHorizontal" />
-    </a>
-    <hlm-alert-dialog>
-      <button
-        hlmAlertDialogTrigger
+<!-- Icon-only buttons in the table; labeled buttons spread across the card footer. -->
+<ng-template #blockActions let-block let-index="index" let-labeled="labeled">
+  <div class="flex gap-1" [class]="labeled ? 'w-full flex-wrap gap-2' : 'justify-end'">
+    @if (labeled) {
+      <a
         hlmBtn
-        variant="ghost"
-        size="icon"
-        type="button"
-        class="text-destructive hover:text-destructive"
-        [id]="'block-' + index + '-remove'"
-        [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
-        [hlmTooltip]="'Remove ' + header(corefile.source(), block)"
-        [disabled]="corefile.saving()"
+        variant="outline"
+        [routerLink]="['/corefile/blocks', index]"
+        [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
       >
-        <ng-icon name="lucideTrash2" />
-      </button>
+        <ng-icon name="lucideSlidersHorizontal" />
+        Configure plugins
+      </a>
+    } @else {
+      <a
+        hlmBtn
+        variant="outline"
+        size="icon"
+        [routerLink]="['/corefile/blocks', index]"
+        [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
+        [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
+      >
+        <ng-icon name="lucideSlidersHorizontal" />
+      </a>
+    }
+    <hlm-alert-dialog [class.ms-auto]="labeled">
+      @if (labeled) {
+        <button
+          hlmAlertDialogTrigger
+          hlmBtn
+          variant="destructive"
+          type="button"
+          [id]="'block-' + index + '-remove'"
+          [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
+          [disabled]="corefile.saving()"
+        >
+          <ng-icon name="lucideTrash2" />
+          Remove server block
+        </button>
+      } @else {
+        <button
+          hlmAlertDialogTrigger
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="text-destructive hover:text-destructive"
+          [id]="'block-' + index + '-remove'"
+          [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
+          [hlmTooltip]="'Remove ' + header(corefile.source(), block)"
+          [disabled]="corefile.saving()"
+        >
+          <ng-icon name="lucideTrash2" />
+        </button>
+      }
       <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
         <hlm-alert-dialog-header>
           <hlm-alert-dialog-media class="bg-destructive/10 text-destructive dark:bg-destructive/20">

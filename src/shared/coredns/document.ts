@@ -173,6 +173,69 @@ export function insertSnippet(source: string, name: string): { source: string; i
   return { source: next, index };
 }
 
+/** Whitespace before `offset` on its line, or `undefined` when other text precedes it. */
+function lineIndent(source: string, offset: number): string | undefined {
+  const prefix = source.slice(source.lastIndexOf('\n', offset - 1) + 1, offset);
+  return /^[ \t]*$/.test(prefix) ? prefix : undefined;
+}
+
+/**
+ * Indentation the Corefile uses for plugins inside a block (`plugin`) and for options inside a
+ * plugin (`option`), inferred from the most common existing steps. kubeadm, for example, uses
+ * four and three spaces.
+ */
+function indentSteps(source: string): { plugin: string; option: string } {
+  const counts = [new Map<string, number>(), new Map<string, number>()];
+  const visit = (nodes: CorefileDirective[], parentIndent: string, depth: number): void => {
+    for (const node of nodes) {
+      const indent = lineIndent(source, node.start);
+      if (indent === undefined) continue;
+      if (indent.length > parentIndent.length && indent.startsWith(parentIndent)) {
+        const steps = counts[Math.min(depth, 1)];
+        const step = indent.slice(parentIndent.length);
+        steps.set(step, (steps.get(step) ?? 0) + 1);
+      }
+      visit(node.children, indent, depth + 1);
+    }
+  };
+  for (const node of parseDirectives(source)) {
+    visit(node.children, lineIndent(source, node.start) ?? '', 0);
+  }
+  const mostCommon = (steps: Map<string, number>): string | undefined =>
+    [...steps].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const plugin = mostCommon(counts[0]) ?? mostCommon(counts[1]) ?? '    ';
+  return { plugin, option: mostCommon(counts[1]) ?? plugin };
+}
+
+/**
+ * Re-indents a declaration so its continuation lines line up with a directive placed at `base`,
+ * nesting with `step` per `{` level. Declarations that cannot be tokenized line by line are
+ * returned unchanged.
+ */
+export function indentDeclaration(declaration: string, base: string, step: string): string {
+  const lines = declaration.replace(/\r\n?/g, '\n').trim().split('\n');
+  let depth = 0;
+  try {
+    return lines
+      .map((raw, i) => {
+        const text = raw.trim();
+        const tokens = tokenize(text).filter((token) => token.kind !== 'newline');
+        let leadingCloses = 0;
+        while (tokens[leadingCloses]?.kind === 'close') leadingCloses++;
+        const level = Math.max(0, depth - leadingCloses);
+        for (const token of tokens) {
+          if (token.kind === 'open') depth++;
+          else if (token.kind === 'close') depth--;
+        }
+        if (i === 0) return text;
+        return text ? base + step.repeat(level) + text : '';
+      })
+      .join('\n');
+  } catch {
+    return declaration;
+  }
+}
+
 export function replaceDirective(
   source: string,
   node: CorefileDirective,
@@ -180,7 +243,50 @@ export function replaceDirective(
 ): string {
   const parsed = parseDirectives(declaration);
   if (parsed.length !== 1) throw new CorefileSyntaxError('Enter exactly one plugin declaration.');
-  const next = source.slice(0, node.start) + declaration + source.slice(node.end);
+  const base = lineIndent(source, node.start) ?? '';
+  const formatted = indentDeclaration(declaration, base, indentSteps(source).option);
+  const next = source.slice(0, node.start) + formatted + source.slice(node.end);
+  parseCorefile(next);
+  return next;
+}
+
+/** Appends `declaration` as the last directive of `block`, indented like its siblings. */
+export function appendDirective(
+  source: string,
+  block: CorefileDirective,
+  declaration: string,
+): string {
+  if (block.close === undefined) throw new CorefileSyntaxError('The block cannot hold plugins.');
+  if (parseDirectives(declaration).length !== 1) {
+    throw new CorefileSyntaxError('Enter exactly one plugin declaration.');
+  }
+  const steps = indentSteps(source);
+  const last = block.children.at(-1);
+  const blockIndent = lineIndent(source, block.start) ?? '';
+  const base = (last && lineIndent(source, last.start)) ?? blockIndent + steps.plugin;
+  const formatted = indentDeclaration(declaration, base, steps.option);
+  const closeIndent = lineIndent(source, block.close);
+  const next =
+    closeIndent === undefined
+      ? `${source.slice(0, block.close).trimEnd()}\n${base}${formatted}\n${blockIndent}${source.slice(block.close)}`
+      : `${source.slice(0, block.close - closeIndent.length)}${base}${formatted}\n${source.slice(block.close - closeIndent.length)}`;
+  parseCorefile(next);
+  return next;
+}
+
+/** Removes a directive inside a block, including its comments and the then empty line. */
+export function removeDirective(source: string, node: CorefileDirective): string {
+  let { start, end } = directiveSpan(source, node);
+  const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  const lineEnd = source.indexOf('\n', end);
+  if (
+    !source.slice(lineStart, start).trim() &&
+    !source.slice(end, lineEnd === -1 ? source.length : lineEnd).trim()
+  ) {
+    start = lineStart;
+    end = lineEnd === -1 ? source.length : lineEnd + 1;
+  }
+  const next = source.slice(0, start) + source.slice(end);
   parseCorefile(next);
   return next;
 }

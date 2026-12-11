@@ -57,10 +57,14 @@ building does not contact Kubernetes.
   `dns://.:53` count as the same). The trash icon in a row removes a block,
   including comment lines directly above it, after a confirmation.
 - **Apply to draft** applies a card's local edits. **Save to Kubernetes** (the
-  save icon in the header) is the only action that writes to the cluster.
+  save icon in the header) is the only action that writes to the cluster. It
+  first opens a confirmation dialog with a line diff of the changes since the
+  last load or save.
   Unapplied card edits block saving and navigation; applied drafts survive
   navigation within the app.
-- **Reload** (the refresh icon in the header) asks before discarding changes.
+- **Reload** (the refresh icon in the header) always asks for confirmation
+  first; with unsaved changes or unapplied edits, the dialog warns that they
+  will be discarded.
   A ConfigMap `resourceVersion` protects against concurrent writers; conflicts
   keep the local draft intact.
 - Live sync: the server watches the ConfigMap and pushes every change to all

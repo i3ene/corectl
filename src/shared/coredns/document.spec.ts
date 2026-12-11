@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appendDirective,
   blockAddresses,
   directiveHeader,
   insertServerBlock,
@@ -8,6 +9,7 @@ import {
   moveDirectiveTo,
   parseCorefile,
   parseDirectives,
+  removeDirective,
   removeServerBlock,
   replaceBlockAddresses,
   replaceDirective,
@@ -100,6 +102,47 @@ import zones/*
     expect(insertSnippet('', 'a').source).toBe('(a) {\n}\n');
     expect(() => insertSnippet(source, 'common')).toThrow('already exists');
     expect(() => insertSnippet(source, 'bad name')).toThrow();
+  });
+
+  describe('indentation', () => {
+    const kubeadm = `.:53 {
+    errors
+    hosts {
+       10.0.0.1 a.example
+    }
+    forward . /etc/resolv.conf {
+       max_concurrent 1000
+    }
+    reload
+}
+`;
+    const block = () => parseCorefile(kubeadm).serverBlocks[0];
+
+    it('re-indents an applied declaration to the existing plugin and option indentation', () => {
+      const next = replaceDirective(
+        kubeadm,
+        block().children[1],
+        'hosts {\n  10.0.0.1 a.example\n  fallthrough\n}',
+      );
+      expect(next).toContain(
+        '    hosts {\n       10.0.0.1 a.example\n       fallthrough\n    }\n    forward',
+      );
+    });
+
+    it('appends plugins at the sibling indentation and removes them without blank lines', () => {
+      const added = appendDirective(kubeadm, block(), 'loop');
+      expect(added).toContain('    reload\n    loop\n}\n');
+      const removed = removeDirective(added, parseCorefile(added).serverBlocks[0].children[1]);
+      expect(removed).toBe(added.replace('    hosts {\n       10.0.0.1 a.example\n    }\n', ''));
+    });
+
+    it('uses the file indentation for plugins added to an empty block', () => {
+      const created = insertServerBlock(kubeadm, ['example.org']);
+      const empty = parseCorefile(created.source).serverBlocks[created.index];
+      expect(appendDirective(created.source, empty, 'errors')).toContain(
+        'example.org {\n    errors\n}\n',
+      );
+    });
   });
 
   it('rejects injection of additional declarations into a parameter edit', () => {

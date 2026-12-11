@@ -38,10 +38,12 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { externalPlugins, pluginDefinition, pluginDefinitions } from '../../plugins';
 import {
+  appendDirective,
   blockAddresses,
   CorefileDocument,
   directiveHeader,
   moveDirectiveTo,
+  removeDirective,
   replaceBlockAddresses,
 } from '../../shared/coredns/document';
 import { focusMoved } from '../reorder';
@@ -182,8 +184,7 @@ ull while the editor is closed. */
     }
     const block = this.block();
     if (!block || block.close === undefined) throw new Error('No editable block selected.');
-    const source = this.corefile.source();
-    this.corefile.update(source.slice(0, block.close) + `  ${name}\n` + source.slice(block.close));
+    this.corefile.update(appendDirective(this.corefile.source(), block, name));
     this.setExpanded(block.children.length, true);
     this.error.set('');
   }
@@ -202,8 +203,7 @@ ull while the editor is closed. */
   protected removePlugin(index: number): void {
     const node = this.block()?.children[index];
     if (!node) return;
-    const source = this.corefile.source();
-    this.corefile.update(source.slice(0, node.start) + source.slice(node.end));
+    this.corefile.update(removeDirective(this.corefile.source(), node));
     this.removed(index);
     // Rows are tracked by position, so focus stays on the row that now shows the next plugin.
     const remaining = this.block()?.children.length ?? 0;

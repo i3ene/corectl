@@ -17,6 +17,8 @@ export class CorefileService {
   private resourceVersion = '';
   private readonly pendingEditors = signal(new Set<symbol>());
   readonly source = signal('');
+  /** Corefile as last loaded from or saved to Kubernetes. */
+  readonly saved = this.savedSource.asReadonly();
   readonly loaded = signal(false);
   readonly loading = signal(false);
   readonly saving = signal(false);
