@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, untracked, viewChild } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -12,12 +12,16 @@ import {
   lucideSun,
   lucideX,
 } from '@ng-icons/lucide';
-import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
+import { toast } from '@spartan-ng/brain/sonner';
+import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmToasterImports } from '@spartan-ng/helm/sonner';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { diffHunks, diffLines } from '../shared/coredns/diff';
 import { CorefileService } from './corefile/corefile.service';
 import { ThemeService } from './theme.service';
+
+const REMOTE_CHANGE_TOAST = 'remote-change';
 
 @Component({
   selector: 'app-root',
@@ -27,6 +31,7 @@ import { ThemeService } from './theme.service';
     NgIcon,
     HlmAlertDialogImports,
     HlmButtonImports,
+    HlmToasterImports,
     HlmTooltipImports,
   ],
   providers: [
@@ -49,6 +54,28 @@ import { ThemeService } from './theme.service';
 export class App {
   protected readonly corefile = inject(CorefileService);
   protected readonly theme = inject(ThemeService);
+  private readonly reloadDialog = viewChild.required('reloadDialog', { read: HlmAlertDialog });
+
+  constructor() {
+    // Announce changes saved elsewhere; the action opens the same confirmation as Reload.
+    effect(() => {
+      const remote = this.corefile.remoteChange();
+      // toast() reads and writes the toaster's signals; tracking them would re-run this effect forever.
+      untracked(() => {
+        if (!remote) {
+          toast.dismiss(REMOTE_CHANGE_TOAST);
+          return;
+        }
+        toast('The Corefile was saved in Kubernetes', {
+          id: REMOTE_CHANGE_TOAST,
+          description: 'Your local changes are kept until you reload or choose to keep them.',
+          duration: Number.POSITIVE_INFINITY,
+          closeButton: true,
+          action: { label: 'Reload', onClick: () => this.reloadDialog().open() },
+        });
+      });
+    });
+  }
 
   protected readonly saveDisabled = computed(
     () =>
@@ -56,13 +83,25 @@ export class App {
       !this.corefile.dirty() ||
       this.corefile.pending() ||
       this.corefile.saving() ||
-      this.corefile.loading(),
+      this.corefile.loading() ||
+      this.corefile.remoteChange() !== null,
+  );
+
+  protected readonly reloadLabel = computed(() =>
+    this.corefile.remoteChange()
+      ? 'The Corefile was changed in Kubernetes: reload or keep your changes'
+      : this.corefile.reloadPending()
+        ? 'Saved to Kubernetes: reload to load the saved Corefile'
+        : 'Reload from Kubernetes',
   );
 
   protected readonly saveLabel = computed(() => {
     if (this.corefile.saving()) return 'Saving to Kubernetes...';
     if (this.corefile.loading() || !this.corefile.loaded()) return 'Save to Kubernetes';
     if (this.corefile.pending()) return 'Apply or reset plugin edits before saving';
+    if (this.corefile.remoteChange()) {
+      return 'The Corefile was changed in Kubernetes; use Reload to load it or keep your changes';
+    }
     if (!this.corefile.dirty()) return 'Save to Kubernetes (no unsaved changes)';
     return 'Save to Kubernetes';
   });
@@ -82,6 +121,16 @@ export class App {
 
   protected beforeUnload(event: BeforeUnloadEvent): void {
     if (this.corefile.dirty() || this.corefile.pending()) event.preventDefault();
+  }
+
+  /** Saves after confirmation; the toast's Reload action asks for confirmation again. */
+  protected async save(): Promise<void> {
+    if (!(await this.corefile.save())) return;
+    toast.success('Saved to Kubernetes', {
+      description: 'CoreDNS applies the new Corefile on its next reload.',
+      closeButton: true,
+      action: { label: 'Reload', onClick: () => this.reloadDialog().open() },
+    });
   }
 
   protected discard(): void {

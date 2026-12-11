@@ -29,6 +29,8 @@ export class CorefileService {
   readonly pending = computed(() => this.pendingEditors().size > 0);
   /** Newer Corefile from Kubernetes that was not applied because local changes exist. */
   readonly remoteChange = signal<CorefileSnapshot | null>(null);
+  /** Set after a successful save until the Corefile is loaded again from Kubernetes. */
+  readonly reloadPending = signal(false);
   /** Whether the live update stream from the server is connected. */
   readonly syncConnected = signal(false);
   private deferredRemote: CorefileSnapshot | null = null;
@@ -80,9 +82,10 @@ export class CorefileService {
     });
   }
 
-  async save(): Promise<void> {
+  /** Writes the draft to Kubernetes; resolves `true` once the API confirmed the save. */
+  async save(): Promise<boolean> {
     if (!this.loaded() || !this.dirty() || this.pending() || this.saving() || this.loading())
-      return;
+      return false;
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
@@ -102,11 +105,11 @@ export class CorefileService {
       this.resourceVersion = response.resourceVersion;
       this.savedSource.set(source);
       this.remoteChange.set(null);
-      this.message.set(
-        'Saved to Kubernetes. CoreDNS must reload the configuration to activate it.',
-      );
+      this.reloadPending.set(true);
+      return true;
     } catch (error: unknown) {
       this.error.set(this.errorMessage(error, 'Unable to save the Corefile.'));
+      return false;
     } finally {
       this.saving.set(false);
       const deferred = this.deferredRemote;
@@ -160,6 +163,7 @@ export class CorefileService {
     this.source.set(response.source);
     this.savedSource.set(response.source);
     this.remoteChange.set(null);
+    this.reloadPending.set(false);
     this.loaded.set(true);
   }
 

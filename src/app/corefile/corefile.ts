@@ -1,4 +1,4 @@
-import { afterNextRender, Component, inject, Injector, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -11,6 +11,9 @@ import {
 import {
   lucideArrowDown,
   lucideArrowUp,
+  lucideChevronRight,
+  lucideChevronsDownUp,
+  lucideChevronsUpDown,
   lucideGripVertical,
   lucidePencil,
   lucidePlus,
@@ -24,10 +27,12 @@ import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import {
+  type CorefileDirective,
   directiveHeader,
   insertServerBlock,
   insertSnippet,
@@ -54,6 +59,7 @@ import { CorefileService } from './corefile.service';
     HlmButtonImports,
     HlmTooltipImports,
     HlmCardImports,
+    HlmCollapsibleImports,
     HlmInputImports,
     HlmLabelImports,
     HlmAlertDialogImports,
@@ -63,6 +69,9 @@ import { CorefileService } from './corefile.service';
     provideIcons({
       lucideArrowDown,
       lucideArrowUp,
+      lucideChevronRight,
+      lucideChevronsDownUp,
+      lucideChevronsUpDown,
       lucideGripVertical,
       lucidePencil,
       lucidePlus,
@@ -83,9 +92,36 @@ export class Corefile {
   protected readonly blockError = signal('');
   protected readonly addError = signal('');
   protected readonly header = directiveHeader;
+  /** Expanded state per block position; kept in sync when blocks move or are removed. */
+  protected readonly expanded = signal<boolean[]>([]);
+  protected readonly allExpanded = computed(() => {
+    const count = this.corefile.document().serverBlocks.length;
+    return count > 0 && this.expanded().slice(0, count).filter(Boolean).length === count;
+  });
 
   constructor() {
     void this.corefile.load();
+  }
+
+  protected isExpanded(index: number): boolean {
+    return this.expanded()[index] ?? false;
+  }
+
+  protected setExpanded(index: number, value: boolean): void {
+    this.expanded.update((current) => {
+      const next = [...current];
+      next[index] = value;
+      return next;
+    });
+  }
+
+  protected toggleAll(): void {
+    const count = this.corefile.document().serverBlocks.length;
+    this.expanded.set(Array<boolean>(count).fill(!this.allExpanded()));
+  }
+
+  protected pluginNames(block: CorefileDirective): string {
+    return block.children.map((plugin) => plugin.name).join(' ');
   }
 
   protected createSnippet(input: HTMLInputElement): void {
@@ -118,6 +154,7 @@ export class Corefile {
   protected removeBlock(index: number): void {
     try {
       this.corefile.update(removeServerBlock(this.corefile.source(), index));
+      this.expanded.update((current) => current.filter((_, i) => i !== index));
       this.blockError.set('');
       // Rows are tracked by position: the dialog returns focus to the same row, which now shows
       // the next block. When the last row is gone, move focus to the new last row or the form.
@@ -148,6 +185,13 @@ export class Corefile {
         to,
       );
       this.corefile.update(source);
+      this.expanded.update((current) => {
+        const count = this.corefile.document().serverBlocks.length;
+        const next = Array.from({ length: count }, (_, i) => current[i] ?? false);
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
       this.blockError.set('');
       if (focus) focusMoved(this.injector, 'block', to, to < from);
     } catch (error: unknown) {

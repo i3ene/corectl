@@ -59,7 +59,9 @@ building does not contact Kubernetes.
 - **Apply to draft** applies a card's local edits. **Save to Kubernetes** (the
   save icon in the header) is the only action that writes to the cluster. It
   first opens a confirmation dialog with a line diff of the changes since the
-  last load or save.
+  last load or save. A successful save shows a toast whose **Reload** action
+  opens the reload confirmation dialog, and a pulsing dot stays on the Reload
+  button until the Corefile is reloaded.
   Unapplied card edits block saving and navigation; applied drafts survive
   navigation within the app.
 - **Reload** (the refresh icon in the header) always asks for confirmation
@@ -70,10 +72,12 @@ building does not contact Kubernetes.
 - Live sync: the server watches the ConfigMap and pushes every change to all
   open clients via Server-Sent Events (`GET /api/corefile/events`). Clients
   without local changes reload automatically. Clients with saved-draft or
-  unapplied card edits get a prompt: **Load changed Corefile** discards the
-  local changes, **Keep my changes** keeps them and bases them on the new
-  revision, so the next save overwrites the change made in Kubernetes. The
-  header shows **Live** while the stream is connected.
+  unapplied card edits see a pulsing dot on the Reload button and a toast
+  instead; the toast's **Reload** action opens the same confirmation dialog.
+  Saving is blocked until they open Reload and decide: **Load changed Corefile**
+  discards the local changes, **Keep my changes** keeps them and bases them on
+  the new revision, so the next save overwrites the change made in Kubernetes.
+  The header shows **Live** while the stream is connected.
 - The sun/moon button in the header switches between light and dark mode. The
   theme follows the operating system until you pick one; the choice is stored
   in the browser (`localStorage`).

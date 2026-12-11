@@ -15,12 +15,27 @@
         {{ corefile.document().serverBlocks.length === 1 ? 'server block' : 'server blocks' }}, in
         Corefile order.
       </p>
-      <app-view-toggle
-        id="blocks-view"
-        label="Server block layout"
-        [mode]="views.blocks()"
-        (modeChange)="views.set('blocks', $event)"
-      />
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        @if (views.blocks() === 'cards' && corefile.document().serverBlocks.length) {
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            [attr.aria-expanded]="allExpanded()"
+            (click)="toggleAll()"
+          >
+            <ng-icon [name]="allExpanded() ? 'lucideChevronsDownUp' : 'lucideChevronsUpDown'" />
+            {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
+          </button>
+        }
+        <app-view-toggle
+          id="blocks-view"
+          label="Server block layout"
+          [mode]="views.blocks()"
+          (modeChange)="views.set('blocks', $event)"
+        />
+      </div>
     </div>
     @if (views.blocks() === 'table') {
       <div hlmTableContainer class="rounded-xl border">
@@ -87,11 +102,14 @@
         @for (block of corefile.document().serverBlocks; track $index) {
           <section
             hlmCard
+            hlmCollapsible
             cdkDrag
             cdkDragLockAxis="y"
             cdkDragBoundary=".cdk-drop-list"
-            class="gap-3"
+            class="gap-0"
             [attr.aria-labelledby]="'block-' + $index + '-title'"
+            [expanded]="isExpanded($index)"
+            (expandedChange)="setExpanded($index, $event)"
           >
             <div hlmCardHeader>
               <div class="flex min-w-0 items-start gap-2">
@@ -103,21 +121,37 @@
                 >
                   <ng-icon name="lucideGripVertical" />
                 </span>
-                <div class="min-w-0 flex-1">
-                  <h2
-                    hlmCardTitle
-                    class="flex min-h-8 items-center break-all font-mono"
-                    [id]="'block-' + $index + '-title'"
+                <h2 hlmCardTitle class="min-w-0 flex-1" [id]="'block-' + $index + '-title'">
+                  <button
+                    hlmCollapsibleTrigger
+                    class="flex w-full min-w-0 flex-col rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    [id]="'block-' + $index + '-toggle'"
+                    [attr.aria-controls]="'block-' + $index + '-content'"
                   >
-                    {{ header(corefile.source(), block) }}
-                  </h2>
-                  <p hlmCardDescription>
-                    {{ block.children.length }}
-                    {{ block.children.length === 1 ? 'plugin' : 'plugins' }}
-                  </p>
-                </div>
+                    <span class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+                      <ng-icon
+                        name="lucideChevronRight"
+                        class="shrink-0 transition-transform"
+                        [class.rotate-90]="isExpanded($index)"
+                      />
+                      <span class="break-all font-mono">{{
+                        header(corefile.source(), block)
+                      }}</span>
+                      <span class="text-sm font-normal text-muted-foreground">
+                        {{ block.children.length }}
+                        {{ block.children.length === 1 ? 'plugin' : 'plugins' }}
+                      </span>
+                    </span>
+                    @if (!isExpanded($index) && block.children.length) {
+                      <span
+                        class="w-full truncate ps-6 font-mono text-xs font-normal text-muted-foreground"
+                        >{{ pluginNames(block) }}</span
+                      >
+                    }
+                  </button>
+                </h2>
               </div>
-              <div hlmCardAction class="flex flex-wrap justify-end gap-1">
+              <div hlmCardAction class="flex gap-1">
                 <ng-container
                   *ngTemplateOutlet="
                     moveButtons;
@@ -126,16 +160,21 @@
                 />
               </div>
             </div>
-            @if (block.children.length) {
-              <div hlmCardContent>
-                <ul class="flex flex-wrap gap-1.5 ps-8" aria-label="Plugins">
+            <div
+              hlmCardContent
+              hlmCollapsibleContent
+              class="space-y-5 pt-4"
+              [id]="'block-' + $index + '-content'"
+            >
+              @if (block.children.length) {
+                <ul class="flex flex-wrap gap-1.5" aria-label="Plugins">
                   @for (plugin of block.children; track $index) {
                     <li hlmBadge variant="outline" class="font-mono">{{ plugin.name }}</li>
                   }
                 </ul>
-              </div>
-            }
-            <div hlmCardFooter>
+              } @else {
+                <p class="text-sm text-muted-foreground">No plugins yet.</p>
+              }
               <ng-container
                 *ngTemplateOutlet="
                   blockActions;
@@ -145,7 +184,7 @@
             </div>
             <div
               *cdkDragPlaceholder
-              class="h-24 rounded-xl border-2 border-dashed border-muted-foreground/30"
+              class="h-20 rounded-xl border-2 border-dashed border-muted-foreground/30"
             ></div>
           </section>
         } @empty {

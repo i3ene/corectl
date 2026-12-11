@@ -50,12 +50,12 @@
         ></span>
         {{ corefile.syncConnected() ? 'Live' : 'Offline' }}
       </span>
-      <hlm-alert-dialog>
+      <hlm-alert-dialog #reloadDialog>
         <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
         <span
-          class="inline-flex"
-          hlmTooltip="Reload from Kubernetes"
+          class="relative inline-flex"
           position="bottom"
+          [hlmTooltip]="reloadLabel()"
           [tooltipDisabled]="!(corefile.loading() || corefile.saving())"
         >
           <button
@@ -65,49 +65,89 @@
             size="icon"
             type="button"
             id="reload"
-            aria-label="Reload from Kubernetes"
-            hlmTooltip="Reload from Kubernetes"
             position="bottom"
+            [attr.aria-label]="reloadLabel()"
+            [hlmTooltip]="reloadLabel()"
             [disabled]="corefile.loading() || corefile.saving()"
           >
             <ng-icon name="lucideRefreshCw" [class.animate-spin]="corefile.loading()" />
           </button>
+          @if (corefile.remoteChange() || corefile.reloadPending()) {
+            <span
+              id="remote-change-indicator"
+              class="pointer-events-none absolute -top-1 -right-1 flex size-3"
+              aria-hidden="true"
+            >
+              <span
+                class="absolute inline-flex size-full rounded-full bg-teal-400 opacity-75 motion-safe:animate-ping"
+              ></span>
+              <span class="relative inline-flex size-3 rounded-full bg-teal-500"></span>
+            </span>
+          }
         </span>
         <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
-          <hlm-alert-dialog-header>
-            <hlm-alert-dialog-media
-              [class]="
-                hasChanges() ? 'bg-destructive/10 text-destructive dark:bg-destructive/20' : ''
-              "
-            >
-              <ng-icon name="lucideRefreshCw" />
-            </hlm-alert-dialog-media>
-            <h2 hlmAlertDialogTitle>
-              {{ hasChanges() ? 'Discard changes and reload?' : 'Reload from Kubernetes?' }}
-            </h2>
-            <p hlmAlertDialogDescription>
-              The Corefile is loaded again from ConfigMap
-              <span class="font-mono">kube-system/coredns</span>.
-              @if (hasChanges()) {
-                All unsaved changes and unapplied plugin edits will be lost.
-              }
-            </p>
-          </hlm-alert-dialog-header>
-          <hlm-alert-dialog-footer>
-            <button hlmAlertDialogCancel>
-              <ng-icon [name]="hasChanges() ? 'lucidePencil' : 'lucideX'" />
-              {{ hasChanges() ? 'Keep editing' : 'Cancel' }}
-            </button>
-            <button
-              hlmAlertDialogAction
-              id="confirm-reload"
-              [variant]="hasChanges() ? 'destructive' : 'default'"
-              (click)="discard(); ctx.close()"
-            >
-              <ng-icon [name]="hasChanges() ? 'lucideRotateCcw' : 'lucideRefreshCw'" />
-              {{ hasChanges() ? 'Discard and reload' : 'Reload' }}
-            </button>
-          </hlm-alert-dialog-footer>
+          @if (corefile.remoteChange()) {
+            <hlm-alert-dialog-header>
+              <hlm-alert-dialog-media class="bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                <ng-icon name="lucideDownload" />
+              </hlm-alert-dialog-media>
+              <h2 hlmAlertDialogTitle>The Corefile was changed in Kubernetes</h2>
+              <p hlmAlertDialogDescription>
+                You have local changes. Load the new Corefile to discard them, or keep your changes;
+                saving will then overwrite the change made in Kubernetes.
+              </p>
+            </hlm-alert-dialog-header>
+            <hlm-alert-dialog-footer>
+              <button hlmAlertDialogCancel id="keep-local" (click)="corefile.keepLocalChanges()">
+                <ng-icon name="lucidePencil" />
+                Keep my changes
+              </button>
+              <button
+                hlmAlertDialogAction
+                variant="destructive"
+                id="load-remote"
+                (click)="discard(); ctx.close()"
+              >
+                <ng-icon name="lucideDownload" />
+                Load changed Corefile
+              </button>
+            </hlm-alert-dialog-footer>
+          } @else {
+            <hlm-alert-dialog-header>
+              <hlm-alert-dialog-media
+                [class]="
+                  hasChanges() ? 'bg-destructive/10 text-destructive dark:bg-destructive/20' : ''
+                "
+              >
+                <ng-icon name="lucideRefreshCw" />
+              </hlm-alert-dialog-media>
+              <h2 hlmAlertDialogTitle>
+                {{ hasChanges() ? 'Discard changes and reload?' : 'Reload from Kubernetes?' }}
+              </h2>
+              <p hlmAlertDialogDescription>
+                The Corefile is loaded again from ConfigMap
+                <span class="font-mono">kube-system/coredns</span>.
+                @if (hasChanges()) {
+                  All unsaved changes and unapplied plugin edits will be lost.
+                }
+              </p>
+            </hlm-alert-dialog-header>
+            <hlm-alert-dialog-footer>
+              <button hlmAlertDialogCancel>
+                <ng-icon [name]="hasChanges() ? 'lucidePencil' : 'lucideX'" />
+                {{ hasChanges() ? 'Keep editing' : 'Cancel' }}
+              </button>
+              <button
+                hlmAlertDialogAction
+                id="confirm-reload"
+                [variant]="hasChanges() ? 'destructive' : 'default'"
+                (click)="discard(); ctx.close()"
+              >
+                <ng-icon [name]="hasChanges() ? 'lucideRotateCcw' : 'lucideRefreshCw'" />
+                {{ hasChanges() ? 'Discard and reload' : 'Reload' }}
+              </button>
+            </hlm-alert-dialog-footer>
+          }
         </hlm-alert-dialog-content>
       </hlm-alert-dialog>
       <hlm-alert-dialog>
@@ -168,7 +208,7 @@
               <ng-icon name="lucideX" />
               Cancel
             </button>
-            <button hlmAlertDialogAction id="confirm-save" (click)="corefile.save(); ctx.close()">
+            <button hlmAlertDialogAction id="confirm-save" (click)="save(); ctx.close()">
               <ng-icon name="lucideSave" />
               Save to Kubernetes
             </button>
@@ -177,25 +217,6 @@
       </hlm-alert-dialog>
     </div>
   </header>
-  @if (corefile.remoteChange()) {
-    <section role="alert" class="space-y-3 rounded-xl border border-primary p-4">
-      <p class="font-medium">The Corefile was changed in Kubernetes.</p>
-      <p class="text-sm text-muted-foreground">
-        You have local changes. Load the new Corefile to discard them, or keep your changes; saving
-        will then overwrite the change made in Kubernetes.
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <button hlmBtn id="load-remote" (click)="discard()">
-          <ng-icon name="lucideDownload" />
-          Load changed Corefile
-        </button>
-        <button hlmBtn variant="outline" (click)="corefile.keepLocalChanges()">
-          <ng-icon name="lucidePencil" />
-          Keep my changes
-        </button>
-      </div>
-    </section>
-  }
   @if (corefile.error()) {
     <p role="alert" class="rounded-lg border border-destructive p-4 text-destructive">
       {{ corefile.error() }}
@@ -211,3 +232,4 @@
   }
   <main><router-outlet /></main>
 </div>
+<hlm-toaster [theme]="theme.theme()" />
