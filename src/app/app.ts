@@ -1,17 +1,40 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideLoaderCircle,
+  lucideMoon,
+  lucidePencil,
+  lucideRefreshCw,
+  lucideRotateCcw,
+  lucideSave,
+  lucideSun,
+} from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { CorefileService } from './corefile/corefile.service';
+import { ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, HlmButtonImports],
+  imports: [RouterOutlet, RouterLink, NgIcon, HlmButtonImports],
+  providers: [
+    provideIcons({
+      lucideLoaderCircle,
+      lucideMoon,
+      lucidePencil,
+      lucideRefreshCw,
+      lucideRotateCcw,
+      lucideSave,
+      lucideSun,
+    }),
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class App {
   protected readonly corefile = inject(CorefileService);
+  protected readonly theme = inject(ThemeService);
   protected readonly confirmReload = signal(false);
 
   protected beforeUnload(event: BeforeUnloadEvent): void {

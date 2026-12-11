@@ -1,14 +1,36 @@
-import { Component, computed, inject, Injector, linkedSignal, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  Injector,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronsDownUp, lucideChevronsUpDown } from '@ng-icons/lucide';
+import {
+  lucideArrowLeft,
+  lucideCheck,
+  lucideChevronsDownUp,
+  lucideChevronsUpDown,
+  lucidePencil,
+  lucidePlus,
+  lucideX,
+} from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { pluginDefinitions } from '../../plugins';
-import { CorefileDocument, directiveHeader, moveDirectiveTo } from '../../shared/coredns/document';
+import {
+  blockAddresses,
+  CorefileDocument,
+  directiveHeader,
+  moveDirectiveTo,
+  replaceBlockAddresses,
+} from '../../shared/coredns/document';
 import { focusMoved } from '../reorder';
 import { CorefileService } from '../corefile/corefile.service';
 import { PluginEditor } from '../plugin-editor/plugin-editor';
@@ -26,7 +48,17 @@ import { PluginEditor } from '../plugin-editor/plugin-editor';
     HlmLabelImports,
     PluginEditor,
   ],
-  providers: [provideIcons({ lucideChevronsDownUp, lucideChevronsUpDown })],
+  providers: [
+    provideIcons({
+      lucideArrowLeft,
+      lucideCheck,
+      lucideChevronsDownUp,
+      lucideChevronsUpDown,
+      lucidePencil,
+      lucidePlus,
+      lucideX,
+    }),
+  ],
   templateUrl: './server-block.html',
   styleUrl: './server-block.css',
 })
@@ -50,6 +82,13 @@ export class ServerBlock {
   protected readonly definitions = [...pluginDefinitions.values()];
   protected readonly error = signal('');
   protected readonly moveError = signal('');
+  /** Address list being edited, or 
+ull while the editor is closed. */
+  protected readonly addressDraft = linkedSignal<number | undefined, string[] | null>({
+    source: this.blockIndex,
+    computation: () => null,
+  });
+  protected readonly addressError = signal('');
   /** Expanded state per plugin position; kept in sync when plugins move or are removed. */
   protected readonly expanded = linkedSignal<number | undefined, boolean[]>({
     source: this.blockIndex,
@@ -132,5 +171,55 @@ export class ServerBlock {
 
   protected dropped(event: CdkDragDrop<unknown>): void {
     this.movePlugin(event.previousIndex, event.currentIndex, false);
+  }
+
+  protected editAddresses(): void {
+    const block = this.block();
+    if (!block) return;
+    this.addressDraft.set(blockAddresses(block));
+    this.addressError.set('');
+    afterNextRender(() => document.getElementById('address-0')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected setAddress(index: number, value: string): void {
+    this.addressDraft.update(
+      (draft) => draft?.map((address, i) => (i === index ? value : address)) ?? null,
+    );
+  }
+
+  protected addAddress(): void {
+    const index = this.addressDraft()?.length ?? 0;
+    this.addressDraft.update((draft) => [...(draft ?? []), '']);
+    afterNextRender(() => document.getElementById(`address-${index}`)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected removeAddress(index: number): void {
+    this.addressDraft.update((draft) => draft?.filter((_, i) => i !== index) ?? null);
+  }
+
+  protected cancelAddresses(): void {
+    this.addressDraft.set(null);
+    this.addressError.set('');
+    afterNextRender(() => document.getElementById('edit-addresses')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected applyAddresses(): void {
+    const index = this.blockIndex();
+    const draft = this.addressDraft();
+    if (index === undefined || !draft) return;
+    try {
+      this.corefile.update(replaceBlockAddresses(this.corefile.source(), index, draft));
+      this.cancelAddresses();
+    } catch (error: unknown) {
+      this.addressError.set(
+        error instanceof Error ? error.message : 'Unable to apply the addresses.',
+      );
+    }
   }
 }

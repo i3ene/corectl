@@ -16,10 +16,15 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowDown,
   lucideArrowUp,
+  lucideBraces,
+  lucideCheck,
   lucideChevronRight,
   lucideExternalLink,
   lucideGripVertical,
+  lucideTrash2,
   lucideTriangleAlert,
+  lucideUndo2,
+  lucideX,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -71,10 +76,15 @@ function splitDeclaration(declaration: string): PluginEditorValue {
     provideIcons({
       lucideArrowDown,
       lucideArrowUp,
+      lucideBraces,
+      lucideCheck,
       lucideChevronRight,
       lucideExternalLink,
       lucideGripVertical,
+      lucideTrash2,
       lucideTriangleAlert,
+      lucideUndo2,
+      lucideX,
     }),
   ],
   templateUrl: './plugin-editor.html',

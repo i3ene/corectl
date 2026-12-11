@@ -273,3 +273,38 @@ export function moveDirectiveTo(
   }
   return next;
 }
+
+/** Addresses/zones of a server block header; CoreDNS accepts space- or comma-separated keys. */
+export function blockAddresses(node: CorefileDirective): string[] {
+  return [node.name, ...node.args.map((token) => token.text)]
+    .flatMap((key) => key.split(','))
+    .filter(Boolean);
+}
+
+/** Replaces the addresses of `serverBlocks[index]`, keeping its body and surrounding text. */
+export function replaceBlockAddresses(source: string, index: number, addresses: string[]): string {
+  const node = parseCorefile(source).serverBlocks[index];
+  if (!node) throw new CorefileSyntaxError('The server block does not exist.');
+  const keys = addresses.map((address) => address.trim()).filter(Boolean);
+  if (!keys.length) throw new CorefileSyntaxError('Enter at least one address or zone.');
+  for (const key of keys) {
+    if (
+      /[\s#",]/.test(key) ||
+      key === '{' ||
+      key === '}' ||
+      key.startsWith('(') ||
+      key === 'import'
+    ) {
+      throw new CorefileSyntaxError(`"${key}" is not a valid address or zone.`);
+    }
+  }
+  const duplicate = keys.find((key, i) => keys.indexOf(key) !== i);
+  if (duplicate) throw new CorefileSyntaxError(`"${duplicate}" is listed twice.`);
+  const headerEnd = node.args.at(-1)?.end ?? node.start + node.name.length;
+  const next = source.slice(0, node.start) + keys.join(' ') + source.slice(headerEnd);
+  const updated = parseCorefile(next).serverBlocks[index];
+  if (!updated || blockAddresses(updated).join(' ') !== keys.join(' ')) {
+    throw new CorefileSyntaxError('The addresses could not be applied to this server block.');
+  }
+  return next;
+}

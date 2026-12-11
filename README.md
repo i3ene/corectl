@@ -1,3 +1,5 @@
+![logo](/public/logo.svg)
+
 # Corectl
 
 Angular administration UI for the `Corefile` in Kubernetes ConfigMap
@@ -39,11 +41,18 @@ building does not contact Kubernetes.
   comment move with it; snippets and top-level imports stay in place. A server
   block cannot move above a snippet it imports. Reordering is disabled while a
   card has unapplied edits.
+- **Edit addresses** on a server block page changes its addresses/zones (for
+  example `.`, `example.org`, `.:5353`, `tls://example.org:853`). Each entry
+  must be a single token without whitespace or commas, and duplicates are
+  rejected. The block body and comments are kept.
 - **Apply to draft** applies a card's local edits. **Save to Kubernetes** is
   the only action that writes to the cluster. Unapplied card edits block saving
   and navigation; applied drafts survive navigation within the app.
 - **Reload** asks before discarding changes. A ConfigMap `resourceVersion`
   protects against concurrent writers; conflicts keep the local draft intact.
+- The sun/moon button in the header switches between light and dark mode. The
+  theme follows the operating system until you pick one; the choice is stored
+  in the browser (`localStorage`).
   Copy your changes before reloading after a conflict.
 
 Unedited source, comments, unknown options, quoted values, placeholders,

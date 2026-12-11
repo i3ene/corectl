@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
     <a routerLink="/corefile">
       <img src="/cube.svg" alt="corectl logo" class="inline-block h-6 mr-2" />
-      <span [style.color]="'#0B2A35'" [style.margin-right.px]="1" class="text-xl font-bold"
+      <span [style.margin-right.px]="1" class="text-xl font-bold text-[#0B2A35] dark:text-white"
         >core</span
       >
       <span
@@ -14,6 +14,20 @@
       >
     </a>
     <div class="flex flex-wrap items-center gap-3">
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        id="theme-toggle"
+        [attr.aria-label]="
+          theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+        "
+        [attr.title]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        (click)="theme.toggle()"
+      >
+        <ng-icon [name]="theme.theme() === 'dark' ? 'lucideSun' : 'lucideMoon'" />
+      </button>
       @if (corefile.dirty()) {
         <span class="text-sm text-muted-foreground">Unsaved changes</span>
       }
@@ -23,6 +37,7 @@
         (click)="reload()"
         [disabled]="corefile.loading() || corefile.saving()"
       >
+        <ng-icon name="lucideRefreshCw" />
         Reload
       </button>
       <button
@@ -36,6 +51,11 @@
           corefile.loading()
         "
       >
+        @if (corefile.saving()) {
+          <ng-icon name="lucideLoaderCircle" class="animate-spin" />
+        } @else {
+          <ng-icon name="lucideSave" />
+        }
         {{ corefile.saving() ? 'Saving...' : 'Save to Kubernetes' }}
       </button>
     </div>
@@ -43,8 +63,14 @@
   @if (confirmReload()) {
     <section role="alert" class="rounded-xl border p-4 space-y-3">
       <p>Reloading will discard all unsaved and unapplied changes.</p>
-      <button hlmBtn variant="destructive" (click)="discard()">Discard changes and reload</button>
-      <button hlmBtn variant="ghost" (click)="confirmReload.set(false)">Keep editing</button>
+      <button hlmBtn variant="destructive" (click)="discard()">
+        <ng-icon name="lucideRotateCcw" />
+        Discard changes and reload
+      </button>
+      <button hlmBtn variant="ghost" (click)="confirmReload.set(false)">
+        <ng-icon name="lucidePencil" />
+        Keep editing
+      </button>
     </section>
   }
   @if (corefile.error()) {

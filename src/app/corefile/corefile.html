@@ -71,8 +71,10 @@
                   variant="outline"
                   [routerLink]="['/corefile/blocks', $index]"
                   [attr.aria-label]="'Configure ' + header(corefile.source(), block)"
-                  >Configure plugins</a
                 >
+                  <ng-icon name="lucideSlidersHorizontal" />
+                  Configure plugins
+                </a>
               </td>
             </tr>
           } @empty {
@@ -106,8 +108,10 @@
                 variant="outline"
                 [routerLink]="['/corefile/snippets', $index]"
                 [attr.aria-label]="'Edit snippet ' + snippet.name"
-                >Edit {{ snippet.children.length }} plugins</a
               >
+                <ng-icon name="lucidePencil" />
+                Edit {{ snippet.children.length }} plugins
+              </a>
             </li>
           } @empty {
             <li class="text-muted-foreground">No snippets defined.</li>
@@ -122,6 +126,7 @@
             ><input hlmInput id="snippet-name" #snippetName placeholder="common" required />
           </div>
           <button hlmBtn variant="secondary" type="submit" [disabled]="corefile.saving()">
+            <ng-icon name="lucidePlus" />
             Create snippet
           </button>
         </form>

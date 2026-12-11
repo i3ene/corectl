@@ -1,7 +1,14 @@
 import { Component, inject, Injector, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
-import { lucideArrowDown, lucideArrowUp, lucideGripVertical } from '@ng-icons/lucide';
+import {
+  lucideArrowDown,
+  lucideArrowUp,
+  lucideGripVertical,
+  lucidePencil,
+  lucidePlus,
+  lucideSlidersHorizontal,
+} from '@ng-icons/lucide';
 import { RouterLink, Router } from '@angular/router';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -26,7 +33,16 @@ import { CorefileService } from './corefile.service';
     HlmInputImports,
     HlmLabelImports,
   ],
-  providers: [provideIcons({ lucideArrowDown, lucideArrowUp, lucideGripVertical })],
+  providers: [
+    provideIcons({
+      lucideArrowDown,
+      lucideArrowUp,
+      lucideGripVertical,
+      lucidePencil,
+      lucidePlus,
+      lucideSlidersHorizontal,
+    }),
+  ],
   templateUrl: './corefile.html',
   styleUrl: './corefile.css',
 })

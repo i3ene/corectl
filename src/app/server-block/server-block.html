@@ -1,5 +1,8 @@
 <div class="space-y-6">
-  <a hlmBtn variant="ghost" routerLink="/corefile">Back to server blocks</a>
+  <a hlmBtn variant="ghost" routerLink="/corefile">
+    <ng-icon name="lucideArrowLeft" />
+    Back to server blocks
+  </a>
   @if (corefile.loading()) {
     <p role="status">Loading Corefile...</p>
   }
@@ -9,9 +12,85 @@
         <p class="mb-2 text-sm text-muted-foreground">
           {{ isSnippet ? 'Reusable snippet' : 'Server block' }}
         </p>
-        <h1 class="break-words font-mono text-3xl font-semibold">
-          {{ header(corefile.source(), selected) }}
-        </h1>
+        <div class="flex flex-wrap items-start gap-3">
+          <h1 class="min-w-0 flex-1 break-words font-mono text-3xl font-semibold">
+            {{ header(corefile.source(), selected) }}
+          </h1>
+          @if (!isSnippet && addressDraft() === null) {
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              id="edit-addresses"
+              [disabled]="corefile.saving() || corefile.pending()"
+              (click)="editAddresses()"
+            >
+              <ng-icon name="lucidePencil" />
+              Edit addresses
+            </button>
+          }
+        </div>
+        @if (addressDraft(); as draft) {
+          <form
+            class="mt-4 space-y-3 rounded-xl border p-5"
+            aria-labelledby="addresses-label"
+            (submit)="$event.preventDefault(); applyAddresses()"
+          >
+            <p id="addresses-label" class="text-sm font-medium">Addresses / zones</p>
+            <p class="text-xs text-muted-foreground">
+              For example <code>.</code>, <code>example.org</code>, <code>.:5353</code>,
+              <code>tls://example.org:853</code> or <code>10.0.0.0/24</code>. CoreDNS serves the
+              block for every listed key.
+            </p>
+            <ul class="space-y-2">
+              @for (address of draft; track $index) {
+                <li class="flex gap-2">
+                  <input
+                    hlmInput
+                    #addressInput
+                    class="w-full max-w-md font-mono"
+                    spellcheck="false"
+                    [id]="'address-' + $index"
+                    [attr.aria-label]="'Address ' + ($index + 1)"
+                    [value]="address"
+                    (input)="setAddress($index, addressInput.value)"
+                  />
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                    [attr.aria-label]="'Remove address ' + ($index + 1)"
+                    [disabled]="draft.length === 1"
+                    (click)="removeAddress($index)"
+                  >
+                    <ng-icon name="lucideX" />
+                  </button>
+                </li>
+              }
+            </ul>
+            <div class="flex flex-wrap gap-2">
+              <button hlmBtn variant="outline" size="sm" type="button" (click)="addAddress()">
+                <ng-icon name="lucidePlus" />
+                Add address
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button hlmBtn type="submit" [disabled]="corefile.saving()">
+                <ng-icon name="lucideCheck" />
+                Apply to draft
+              </button>
+              <button hlmBtn variant="outline" type="button" (click)="cancelAddresses()">
+                <ng-icon name="lucideX" />
+                Cancel
+              </button>
+            </div>
+            @if (addressError()) {
+              <p role="alert" class="text-sm text-destructive">{{ addressError() }}</p>
+            }
+          </form>
+        }
         <p class="mt-2 text-muted-foreground">
           {{ selected.children.length }} plugins, in Corefile order. Drag the handle or use the
           arrows to reorder them. Apply edits to the draft, then save to Kubernetes.
@@ -81,18 +160,19 @@
             required
             [disabled]="corefile.saving() || corefile.pending()"
           />
-          <datalist id="plugin-names">
-            @for (definition of definitions; track definition.name) {
-              <option [value]="definition.name"></option>
-            }
-          </datalist>
         </div>
+        <datalist id="plugin-names">
+          @for (definition of definitions; track definition.name) {
+            <option [value]="definition.name"></option>
+          }
+        </datalist>
         <button
           hlmBtn
           variant="secondary"
           type="submit"
           [disabled]="corefile.saving() || corefile.pending()"
         >
+          <ng-icon name="lucidePlus" />
           Add plugin
         </button>
       </form>

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  blockAddresses,
   directiveHeader,
   insertSnippet,
   moveDirective,
   moveDirectiveTo,
   parseCorefile,
   parseDirectives,
+  replaceBlockAddresses,
   replaceDirective,
 } from './document';
 
@@ -151,5 +153,22 @@ import zones/*
     expect(moveDirectiveTo(input, (document) => document.serverBlocks[0].children, 1, 1)).toBe(
       input,
     );
+  });
+
+  it('changes server block addresses without touching the body or other blocks', () => {
+    const input =
+      '(common) {\n  errors\n}\n. example.org:53, example.net { # main\n  log\n}\nb.org {\n  import common\n}\n';
+    expect(blockAddresses(parseCorefile(input).serverBlocks[0])).toEqual([
+      '.',
+      'example.org:53',
+      'example.net',
+    ]);
+    const next = replaceBlockAddresses(input, 0, [' .:5353 ', '', 'dns://{$ZONE}']);
+    expect(next).toBe(input.replace('. example.org:53, example.net', '.:5353 dns://{$ZONE}'));
+    expect(replaceBlockAddresses(input, 1, ['c.org'])).toContain('c.org {\n  import common');
+    expect(() => replaceBlockAddresses(input, 0, [' '])).toThrow('at least one');
+    expect(() => replaceBlockAddresses(input, 0, ['a.org', 'a.org'])).toThrow('twice');
+    expect(() => replaceBlockAddresses(input, 0, ['(common)'])).toThrow('not a valid');
+    expect(() => replaceBlockAddresses(input, 0, ['a b'])).toThrow('not a valid');
   });
 });
