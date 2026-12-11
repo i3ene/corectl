@@ -1,8 +1,18 @@
 <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
-    <a routerLink="/corefile" class="text-xl font-semibold tracking-tight"
-      >corectl <span class="text-muted-foreground text-sm font-normal">/ CoreDNS</span></a
-    >
+    <a routerLink="/corefile">
+      <img src="/cube.svg" alt="corectl logo" class="inline-block h-6 mr-2" />
+      <span [style.color]="'#0B2A35'" [style.margin-right.px]="1" class="text-xl font-bold"
+        >core</span
+      >
+      <span
+        class="text-lg font-semibold tracking-wider"
+        [style.background-image]="'linear-gradient(to right, #0E9AA7, #2DD4BF)'"
+        [style.color]="'transparent'"
+        [style.background-clip]="'text'"
+        >ctl</span
+      >
+    </a>
     <div class="flex flex-wrap items-center gap-3">
       @if (corefile.dirty()) {
         <span class="text-sm text-muted-foreground">Unsaved changes</span>
