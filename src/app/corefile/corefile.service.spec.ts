@@ -40,4 +40,35 @@ describe('Corefile drafts', () => {
     expect(service.dirty()).toBe(false);
     http.verify();
   });
+
+  it('adopts remote changes when clean and lets dirty clients keep or discard their draft', async () => {
+    const load = service.load();
+    http.expectOne('/api/corefile').flush({ source: '. {\n errors\n}', resourceVersion: '1' });
+    await load;
+
+    service.receiveRemote({ source: '. {\n log\n}', resourceVersion: '2' });
+    expect(service.source()).toBe('. {\n log\n}');
+    expect(service.dirty()).toBe(false);
+    expect(service.remoteChange()).toBeNull();
+
+    service.update('. {\n log\n cache\n}');
+    const remote = { source: '. {\n whoami\n}', resourceVersion: '3' };
+    service.receiveRemote(remote);
+    expect(service.remoteChange()).toEqual(remote);
+    expect(service.source()).toContain('cache');
+
+    service.keepLocalChanges();
+    expect(service.remoteChange()).toBeNull();
+    expect(service.dirty()).toBe(true);
+    const save = service.save();
+    // The server announces the saved revision before the PUT response arrives.
+    service.receiveRemote({ source: service.source(), resourceVersion: '4' });
+    const request = http.expectOne('/api/corefile');
+    expect(request.request.body.resourceVersion).toBe('3');
+    request.flush({ source: service.source(), resourceVersion: '4' });
+    await save;
+    expect(service.remoteChange()).toBeNull();
+    expect(service.dirty()).toBe(false);
+    http.verify();
+  });
 });

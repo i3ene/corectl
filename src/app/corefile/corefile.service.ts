@@ -1,7 +1,14 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { computed, inject, Service, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { computed, DestroyRef, inject, PLATFORM_ID, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CorefileResponse, parseCorefile } from '../../shared/coredns/document';
+
+/** A Corefile revision pushed by the server when the ConfigMap changes in Kubernetes. */
+export interface CorefileSnapshot {
+  source: string;
+  resourceVersion: string;
+}
 
 @Service()
 export class CorefileService {
@@ -18,6 +25,27 @@ export class CorefileService {
   readonly document = computed(() => parseCorefile(this.source()));
   readonly dirty = computed(() => this.source() !== this.savedSource());
   readonly pending = computed(() => this.pendingEditors().size > 0);
+  /** Newer Corefile from Kubernetes that was not applied because local changes exist. */
+  readonly remoteChange = signal<CorefileSnapshot | null>(null);
+  /** Whether the live update stream from the server is connected. */
+  readonly syncConnected = signal(false);
+  private deferredRemote: CorefileSnapshot | null = null;
+
+  constructor() {
+    if (isPlatformBrowser(inject(PLATFORM_ID)) && typeof EventSource !== 'undefined') {
+      const events = new EventSource('/api/corefile/events');
+      events.onopen = () => this.syncConnected.set(true);
+      events.onerror = () => this.syncConnected.set(false);
+      events.addEventListener('corefile', (event) => {
+        try {
+          this.receiveRemote(JSON.parse((event as MessageEvent<string>).data));
+        } catch (error: unknown) {
+          console.error('Ignoring invalid Corefile update', error);
+        }
+      });
+      inject(DestroyRef).onDestroy(() => events.close());
+    }
+  }
 
   async load(force = false): Promise<void> {
     if (this.loading() || (this.loaded() && !force)) return;
@@ -71,6 +99,7 @@ export class CorefileService {
       }
       this.resourceVersion = response.resourceVersion;
       this.savedSource.set(source);
+      this.remoteChange.set(null);
       this.message.set(
         'Saved to Kubernetes. CoreDNS must reload the configuration to activate it.',
       );
@@ -78,7 +107,48 @@ export class CorefileService {
       this.error.set(this.errorMessage(error, 'Unable to save the Corefile.'));
     } finally {
       this.saving.set(false);
+      const deferred = this.deferredRemote;
+      this.deferredRemote = null;
+      if (deferred) this.receiveRemote(deferred);
     }
+  }
+
+  /**
+   * Handles a revision announced by the server. Clean clients adopt it directly;
+   * clients with local changes get `remoteChange` set so the user can decide.
+   */
+  receiveRemote(snapshot: CorefileSnapshot): void {
+    if (typeof snapshot?.source !== 'string' || !snapshot.resourceVersion) return;
+    if (!this.loaded() || this.loading()) return;
+    if (this.saving()) {
+      this.deferredRemote = snapshot;
+      return;
+    }
+    if (snapshot.resourceVersion === this.resourceVersion) {
+      this.remoteChange.set(null);
+      return;
+    }
+    if (!this.dirty() && !this.pending()) {
+      parseCorefile(snapshot.source);
+      this.accept(snapshot);
+      this.error.set('');
+      this.message.set('The Corefile was updated in Kubernetes and has been reloaded.');
+      return;
+    }
+    this.remoteChange.set(snapshot);
+  }
+
+  /**
+   * Keeps local changes and rebases them on the remote revision, so the next
+   * save overwrites the change made in Kubernetes instead of failing with a conflict.
+   */
+  keepLocalChanges(): void {
+    const remote = this.remoteChange();
+    if (!remote) return;
+    this.resourceVersion = remote.resourceVersion;
+    this.savedSource.set(remote.source);
+    this.remoteChange.set(null);
+    this.error.set('');
   }
 
   private accept(response: CorefileResponse): void {
@@ -87,6 +157,7 @@ export class CorefileService {
     this.resourceVersion = response.resourceVersion;
     this.source.set(response.source);
     this.savedSource.set(response.source);
+    this.remoteChange.set(null);
     this.loaded.set(true);
   }
 

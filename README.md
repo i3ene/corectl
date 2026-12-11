@@ -16,8 +16,8 @@ npm run build
 ```
 
 Configure the Kubernetes client in `src/server/k8s/connection.ts` for your
-environment. The application backend needs permission to get and update the
-ConfigMap. Routes render on the client and fetch configuration at runtime;
+environment. The application backend needs permission to get, update, and
+watch the ConfigMap. Routes render on the client and fetch configuration at runtime;
 building does not contact Kubernetes.
 
 ## Editing
@@ -50,6 +50,13 @@ building does not contact Kubernetes.
   and navigation; applied drafts survive navigation within the app.
 - **Reload** asks before discarding changes. A ConfigMap `resourceVersion`
   protects against concurrent writers; conflicts keep the local draft intact.
+- Live sync: the server watches the ConfigMap and pushes every change to all
+  open clients via Server-Sent Events (`GET /api/corefile/events`). Clients
+  without local changes reload automatically. Clients with saved-draft or
+  unapplied card edits get a prompt: **Load changed Corefile** discards the
+  local changes, **Keep my changes** keeps them and bases them on the new
+  revision, so the next save overwrites the change made in Kubernetes. The
+  header shows **Live** while the stream is connected.
 - The sun/moon button in the header switches between light and dark mode. The
   theme follows the operating system until you pick one; the choice is stored
   in the browser (`localStorage`).

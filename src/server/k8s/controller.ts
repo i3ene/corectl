@@ -5,6 +5,7 @@ import { parseCorefile } from '../../shared/coredns/document';
 
 export function createCorefileHandlers(
   k8sApi: Pick<CoreV1Api, 'readNamespacedConfigMap' | 'replaceNamespacedConfigMap'>,
+  onSaved?: (snapshot: { source: string; resourceVersion: string }) => void,
 ) {
   async function getCorefile(req: Request, res: Response): Promise<void> {
     const configMap = await k8sApi.readNamespacedConfigMap({
@@ -55,9 +56,9 @@ export function createCorefileHandlers(
       namespace: 'kube-system',
       body: { ...current, data: { ...current.data, Corefile: body.source } },
     });
-    res
-      .status(200)
-      .json({ source: body.source, resourceVersion: updated.metadata?.resourceVersion });
+    const resourceVersion = updated.metadata?.resourceVersion;
+    if (resourceVersion) onSaved?.({ source: body.source, resourceVersion });
+    res.status(200).json({ source: body.source, resourceVersion });
   }
 
   return { getCorefile, saveCorefile };

@@ -31,6 +31,22 @@
       @if (corefile.dirty()) {
         <span class="text-sm text-muted-foreground">Unsaved changes</span>
       }
+      <span
+        class="flex items-center gap-1.5 text-sm text-muted-foreground"
+        role="status"
+        [attr.title]="
+          corefile.syncConnected()
+            ? 'Changes made in Kubernetes appear automatically'
+            : 'Not receiving live updates; use Reload to fetch changes'
+        "
+      >
+        <span
+          class="size-2 rounded-full bg-muted-foreground"
+          [class.bg-emerald-500]="corefile.syncConnected()"
+          [class.bg-muted-foreground]="!corefile.syncConnected()"
+        ></span>
+        {{ corefile.syncConnected() ? 'Live' : 'Offline' }}
+      </span>
       <button
         hlmBtn
         variant="outline"
@@ -71,6 +87,25 @@
         <ng-icon name="lucidePencil" />
         Keep editing
       </button>
+    </section>
+  }
+  @if (corefile.remoteChange()) {
+    <section role="alert" class="space-y-3 rounded-xl border border-primary p-4">
+      <p class="font-medium">The Corefile was changed in Kubernetes.</p>
+      <p class="text-sm text-muted-foreground">
+        You have local changes. Load the new Corefile to discard them, or keep your changes; saving
+        will then overwrite the change made in Kubernetes.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn id="load-remote" (click)="discard()">
+          <ng-icon name="lucideDownload" />
+          Load changed Corefile
+        </button>
+        <button hlmBtn variant="outline" (click)="corefile.keepLocalChanges()">
+          <ng-icon name="lucidePencil" />
+          Keep my changes
+        </button>
+      </div>
     </section>
   }
   @if (corefile.error()) {

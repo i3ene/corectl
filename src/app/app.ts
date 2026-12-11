@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideDownload,
   lucideLoaderCircle,
   lucideMoon,
   lucidePencil,
@@ -19,6 +20,7 @@ import { ThemeService } from './theme.service';
   imports: [RouterOutlet, RouterLink, NgIcon, HlmButtonImports],
   providers: [
     provideIcons({
+      lucideDownload,
       lucideLoaderCircle,
       lucideMoon,
       lucidePencil,
