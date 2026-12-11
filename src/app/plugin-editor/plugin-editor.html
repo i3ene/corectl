@@ -7,81 +7,78 @@
 >
   <div hlmCardHeader>
     <div class="flex min-w-0 items-start gap-2">
-      <span
-        cdkDragHandle
-        hlmTooltip="Drag to reorder"
-        aria-hidden="true"
-        class="-ms-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
-        [class.cursor-grab]="!moveDisabled()"
-        [class.opacity-40]="moveDisabled()"
-      >
-        <ng-icon name="lucideGripVertical" />
-      </span>
-      <h2 hlmCardTitle class="min-w-0 flex-1">
-        <button
-          hlmCollapsibleTrigger
-          class="flex w-full min-w-0 flex-col rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          [id]="'plugin-' + index() + '-toggle'"
-          [attr.aria-controls]="'plugin-' + index() + '-content'"
+      @if (!single()) {
+        <span
+          cdkDragHandle
+          hlmTooltip="Drag to reorder"
+          aria-hidden="true"
+          class="-ms-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+          [class.cursor-grab]="!moveDisabled()"
+          [class.opacity-40]="moveDisabled()"
         >
+          <ng-icon name="lucideGripVertical" />
+        </span>
+      }
+      <h2 hlmCardTitle class="min-w-0 flex-1">
+        @if (single()) {
           <span class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
-            <ng-icon
-              name="lucideChevronRight"
-              class="shrink-0 transition-transform"
-              [class.rotate-90]="expanded()"
-            />
-            <span class="font-mono">{{ node().name }}</span>
-            @if (definition().title) {
-              <span class="text-sm font-normal text-muted-foreground">{{
-                definition().title
-              }}</span>
-            }
-            @if (external()) {
-              <span hlmBadge variant="secondary">External</span>
-            } @else if (!registered()) {
-              <span hlmBadge variant="outline">Unregistered</span>
-            }
-            @if (changed()) {
-              <span hlmBadge>Unapplied changes</span>
-            }
+            <ng-container *ngTemplateOutlet="titleRow" />
           </span>
-          @if (!expanded() && summary()) {
-            <span
-              class="w-full truncate ps-6 font-mono text-xs font-normal text-muted-foreground"
-              >{{ summary() }}</span
-            >
-          }
-        </button>
+        } @else {
+          <button
+            hlmCollapsibleTrigger
+            class="flex w-full min-w-0 flex-col rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            [id]="'plugin-' + index() + '-toggle'"
+            [attr.aria-controls]="'plugin-' + index() + '-content'"
+          >
+            <span class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+              <ng-icon
+                name="lucideChevronRight"
+                class="shrink-0 transition-transform"
+                [class.rotate-90]="expanded()"
+              />
+              <ng-container *ngTemplateOutlet="titleRow" />
+            </span>
+            @if (!expanded() && summary()) {
+              <span
+                class="w-full truncate ps-6 font-mono text-xs font-normal text-muted-foreground"
+                >{{ summary() }}</span
+              >
+            }
+          </button>
+        }
       </h2>
     </div>
-    <div hlmCardAction class="flex gap-1">
-      <button
-        hlmBtn
-        variant="ghost"
-        size="icon-sm"
-        type="button"
-        [id]="'plugin-' + index() + '-move-up'"
-        [attr.aria-label]="'Move ' + node().name + ' up'"
-        [hlmTooltip]="'Move ' + node().name + ' up'"
-        [disabled]="first() || moveDisabled()"
-        (click)="moved.emit(-1)"
-      >
-        <ng-icon name="lucideArrowUp" />
-      </button>
-      <button
-        hlmBtn
-        variant="ghost"
-        size="icon-sm"
-        type="button"
-        [id]="'plugin-' + index() + '-move-down'"
-        [attr.aria-label]="'Move ' + node().name + ' down'"
-        [hlmTooltip]="'Move ' + node().name + ' down'"
-        [disabled]="last() || moveDisabled()"
-        (click)="moved.emit(1)"
-      >
-        <ng-icon name="lucideArrowDown" />
-      </button>
-    </div>
+    @if (!single()) {
+      <div hlmCardAction class="flex gap-1">
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          [id]="'plugin-' + index() + '-move-up'"
+          [attr.aria-label]="'Move ' + node().name + ' up'"
+          [hlmTooltip]="'Move ' + node().name + ' up'"
+          [disabled]="first() || moveDisabled()"
+          (click)="moved.emit(-1)"
+        >
+          <ng-icon name="lucideArrowUp" />
+        </button>
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          [id]="'plugin-' + index() + '-move-down'"
+          [attr.aria-label]="'Move ' + node().name + ' down'"
+          [hlmTooltip]="'Move ' + node().name + ' down'"
+          [disabled]="last() || moveDisabled()"
+          (click)="moved.emit(1)"
+        >
+          <ng-icon name="lucideArrowDown" />
+        </button>
+      </div>
+    }
   </div>
   <div
     hlmCardContent
@@ -237,4 +234,19 @@
       </button>
     }
   </div>
+</ng-template>
+
+<ng-template #titleRow>
+  <span class="font-mono">{{ node().name }}</span>
+  @if (definition().title) {
+    <span class="text-sm font-normal text-muted-foreground">{{ definition().title }}</span>
+  }
+  @if (external()) {
+    <span hlmBadge variant="secondary">External</span>
+  } @else if (!registered()) {
+    <span hlmBadge variant="outline">Unregistered</span>
+  }
+  @if (changed()) {
+    <span hlmBadge>Unapplied changes</span>
+  }
 </ng-template>

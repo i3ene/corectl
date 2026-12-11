@@ -1,6 +1,13 @@
 import { afterNextRender, Component, inject, Injector, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDragPlaceholder,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
 import {
   lucideArrowDown,
   lucideArrowUp,
@@ -12,6 +19,7 @@ import {
   lucideX,
 } from '@ng-icons/lucide';
 import { RouterLink, Router } from '@angular/router';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
@@ -27,16 +35,21 @@ import {
   removeServerBlock,
 } from '../../shared/coredns/document';
 import { focusMoved } from '../reorder';
+import { ViewModeService } from '../view-mode.service';
+import { ViewToggle } from '../view-toggle/view-toggle';
 import { CorefileService } from './corefile.service';
 
 @Component({
   selector: 'app-corefile',
   imports: [
     RouterLink,
+    NgTemplateOutlet,
     NgIcon,
     CdkDrag,
     CdkDragHandle,
+    CdkDragPlaceholder,
     CdkDropList,
+    HlmBadgeImports,
     HlmTableImports,
     HlmButtonImports,
     HlmTooltipImports,
@@ -44,6 +57,7 @@ import { CorefileService } from './corefile.service';
     HlmInputImports,
     HlmLabelImports,
     HlmAlertDialogImports,
+    ViewToggle,
   ],
   providers: [
     provideIcons({
@@ -62,6 +76,7 @@ import { CorefileService } from './corefile.service';
 })
 export class Corefile {
   protected readonly corefile = inject(CorefileService);
+  protected readonly views = inject(ViewModeService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   protected readonly error = signal('');

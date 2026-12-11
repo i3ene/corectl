@@ -9,136 +9,147 @@
     <p role="status">Loading Corefile...</p>
   }
   @if (corefile.loaded()) {
-    <div hlmTableContainer class="rounded-xl border">
-      <table hlmTable>
-        <thead hlmTableHeader>
-          <tr hlmTableRow>
-            <th hlmTableHead>Order</th>
-            <th hlmTableHead>Addresses / zones</th>
-            <th hlmTableHead>Plugins</th>
-            <th hlmTableHead><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody
-          hlmTableBody
-          cdkDropList
-          [cdkDropListDisabled]="corefile.saving()"
-          (cdkDropListDropped)="dropBlock($event)"
-        >
-          @for (block of corefile.document().serverBlocks; track $index) {
-            <tr hlmTableRow cdkDrag cdkDragLockAxis="y" class="bg-background">
-              <td hlmTableCell>
-                <div class="flex items-center gap-1">
-                  <span
-                    cdkDragHandle
-                    hlmTooltip="Drag to reorder"
-                    aria-hidden="true"
-                    class="flex size-8 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
-                  >
-                    <ng-icon name="lucideGripVertical" />
-                  </span>
-                  <button
-                    hlmBtn
-                    variant="ghost"
-                    size="icon-sm"
-                    type="button"
-                    [id]="'block-' + $index + '-move-up'"
-                    [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' up'"
-                    [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' up'"
-                    [disabled]="$first || corefile.saving()"
-                    (click)="moveBlock($index, $index - 1)"
-                  >
-                    <ng-icon name="lucideArrowUp" />
-                  </button>
-                  <button
-                    hlmBtn
-                    variant="ghost"
-                    size="icon-sm"
-                    type="button"
-                    [id]="'block-' + $index + '-move-down'"
-                    [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' down'"
-                    [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' down'"
-                    [disabled]="$last || corefile.saving()"
-                    (click)="moveBlock($index, $index + 1)"
-                  >
-                    <ng-icon name="lucideArrowDown" />
-                  </button>
-                </div>
-              </td>
-              <td hlmTableCell class="font-mono">{{ header(corefile.source(), block) }}</td>
-              <td hlmTableCell>{{ block.children.length }}</td>
-              <td hlmTableCell>
-                <div class="flex justify-end gap-1">
-                  <a
-                    hlmBtn
-                    variant="outline"
-                    size="icon"
-                    [routerLink]="['/corefile/blocks', $index]"
-                    [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
-                    [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
-                  >
-                    <ng-icon name="lucideSlidersHorizontal" />
-                  </a>
-                  <hlm-alert-dialog>
-                    <button
-                      hlmAlertDialogTrigger
-                      hlmBtn
-                      variant="ghost"
-                      size="icon"
-                      type="button"
-                      class="text-destructive hover:text-destructive"
-                      [id]="'block-' + $index + '-remove'"
-                      [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
-                      [hlmTooltip]="'Remove ' + header(corefile.source(), block)"
-                      [disabled]="corefile.saving()"
-                    >
-                      <ng-icon name="lucideTrash2" />
-                    </button>
-                    <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
-                      <hlm-alert-dialog-header>
-                        <hlm-alert-dialog-media
-                          class="bg-destructive/10 text-destructive dark:bg-destructive/20"
-                        >
-                          <ng-icon name="lucideTrash2" />
-                        </hlm-alert-dialog-media>
-                        <h2 hlmAlertDialogTitle>Remove server block?</h2>
-                        <p hlmAlertDialogDescription>
-                          <span class="font-mono">{{ header(corefile.source(), block) }}</span>
-                          and its {{ block.children.length }}
-                          {{ block.children.length === 1 ? 'plugin' : 'plugins' }} will be removed
-                          from the draft. Nothing changes in Kubernetes until you save.
-                        </p>
-                      </hlm-alert-dialog-header>
-                      <hlm-alert-dialog-footer>
-                        <button hlmAlertDialogCancel>
-                          <ng-icon name="lucideX" />
-                          Cancel
-                        </button>
-                        <button
-                          hlmAlertDialogAction
-                          variant="destructive"
-                          id="confirm-remove-block"
-                          (click)="removeBlock($index); ctx.close()"
-                        >
-                          <ng-icon name="lucideTrash2" />
-                          Remove
-                        </button>
-                      </hlm-alert-dialog-footer>
-                    </hlm-alert-dialog-content>
-                  </hlm-alert-dialog>
-                </div>
-              </td>
-            </tr>
-          } @empty {
-            <tr hlmTableRow>
-              <td hlmTableCell colspan="4">
-                No local server blocks. Imported files are not expanded.
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <div class="flex items-center justify-between gap-3">
+      <p class="text-sm text-muted-foreground">
+        {{ corefile.document().serverBlocks.length }}
+        {{ corefile.document().serverBlocks.length === 1 ? 'server block' : 'server blocks' }}, in
+        Corefile order.
+      </p>
+      <app-view-toggle
+        id="blocks-view"
+        label="Server block layout"
+        [mode]="views.blocks()"
+        (modeChange)="views.set('blocks', $event)"
+      />
     </div>
+    @if (views.blocks() === 'table') {
+      <div hlmTableContainer class="rounded-xl border">
+        <table hlmTable>
+          <thead hlmTableHeader>
+            <tr hlmTableRow>
+              <th hlmTableHead>Order</th>
+              <th hlmTableHead>Addresses / zones</th>
+              <th hlmTableHead>Plugins</th>
+              <th hlmTableHead><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody
+            hlmTableBody
+            cdkDropList
+            [cdkDropListDisabled]="corefile.saving()"
+            (cdkDropListDropped)="dropBlock($event)"
+          >
+            @for (block of corefile.document().serverBlocks; track $index) {
+              <tr hlmTableRow cdkDrag cdkDragLockAxis="y" class="bg-background">
+                <td hlmTableCell>
+                  <div class="flex items-center gap-1">
+                    <span
+                      cdkDragHandle
+                      hlmTooltip="Drag to reorder"
+                      aria-hidden="true"
+                      class="flex size-8 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+                    >
+                      <ng-icon name="lucideGripVertical" />
+                    </span>
+                    <ng-container
+                      *ngTemplateOutlet="
+                        moveButtons;
+                        context: { $implicit: block, index: $index, first: $first, last: $last }
+                      "
+                    />
+                  </div>
+                </td>
+                <td hlmTableCell class="font-mono">{{ header(corefile.source(), block) }}</td>
+                <td hlmTableCell>{{ block.children.length }}</td>
+                <td hlmTableCell>
+                  <ng-container
+                    *ngTemplateOutlet="blockActions; context: { $implicit: block, index: $index }"
+                  />
+                </td>
+              </tr>
+            } @empty {
+              <tr hlmTableRow>
+                <td hlmTableCell colspan="4">
+                  No local server blocks. Imported files are not expanded.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div
+        cdkDropList
+        class="space-y-3"
+        [cdkDropListDisabled]="corefile.saving()"
+        (cdkDropListDropped)="dropBlock($event)"
+      >
+        @for (block of corefile.document().serverBlocks; track $index) {
+          <section
+            hlmCard
+            cdkDrag
+            cdkDragLockAxis="y"
+            cdkDragBoundary=".cdk-drop-list"
+            class="gap-3"
+            [attr.aria-labelledby]="'block-' + $index + '-title'"
+          >
+            <div hlmCardHeader>
+              <div class="flex min-w-0 items-start gap-2">
+                <span
+                  cdkDragHandle
+                  hlmTooltip="Drag to reorder"
+                  aria-hidden="true"
+                  class="-ms-2 flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+                >
+                  <ng-icon name="lucideGripVertical" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <h2
+                    hlmCardTitle
+                    class="flex min-h-8 items-center break-all font-mono"
+                    [id]="'block-' + $index + '-title'"
+                  >
+                    {{ header(corefile.source(), block) }}
+                  </h2>
+                  <p hlmCardDescription>
+                    {{ block.children.length }}
+                    {{ block.children.length === 1 ? 'plugin' : 'plugins' }}
+                  </p>
+                </div>
+              </div>
+              <div hlmCardAction class="flex flex-wrap justify-end gap-1">
+                <ng-container
+                  *ngTemplateOutlet="
+                    moveButtons;
+                    context: { $implicit: block, index: $index, first: $first, last: $last }
+                  "
+                />
+                <ng-container
+                  *ngTemplateOutlet="blockActions; context: { $implicit: block, index: $index }"
+                />
+              </div>
+            </div>
+            @if (block.children.length) {
+              <div hlmCardContent>
+                <ul class="flex flex-wrap gap-1.5 ps-8" aria-label="Plugins">
+                  @for (plugin of block.children; track $index) {
+                    <li hlmBadge variant="outline" class="font-mono">{{ plugin.name }}</li>
+                  }
+                </ul>
+              </div>
+            }
+            <div
+              *cdkDragPlaceholder
+              class="h-24 rounded-xl border-2 border-dashed border-muted-foreground/30"
+            ></div>
+          </section>
+        } @empty {
+          <p class="rounded-xl border border-dashed p-6 text-muted-foreground">
+            No local server blocks. Imported files are not expanded.
+          </p>
+        }
+      </div>
+    }
     @if (blockError()) {
       <p role="alert" class="text-destructive">{{ blockError() }}</p>
     }
@@ -260,3 +271,92 @@
     }
   }
 </div>
+
+<ng-template #moveButtons let-block let-index="index" let-first="first" let-last="last">
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
+    [id]="'block-' + index + '-move-up'"
+    [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' up'"
+    [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' up'"
+    [disabled]="first || corefile.saving()"
+    (click)="moveBlock(index, index - 1)"
+  >
+    <ng-icon name="lucideArrowUp" />
+  </button>
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
+    [id]="'block-' + index + '-move-down'"
+    [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' down'"
+    [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' down'"
+    [disabled]="last || corefile.saving()"
+    (click)="moveBlock(index, index + 1)"
+  >
+    <ng-icon name="lucideArrowDown" />
+  </button>
+</ng-template>
+
+<ng-template #blockActions let-block let-index="index">
+  <div class="flex justify-end gap-1">
+    <a
+      hlmBtn
+      variant="outline"
+      size="icon"
+      [routerLink]="['/corefile/blocks', index]"
+      [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
+      [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
+    >
+      <ng-icon name="lucideSlidersHorizontal" />
+    </a>
+    <hlm-alert-dialog>
+      <button
+        hlmAlertDialogTrigger
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        class="text-destructive hover:text-destructive"
+        [id]="'block-' + index + '-remove'"
+        [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
+        [hlmTooltip]="'Remove ' + header(corefile.source(), block)"
+        [disabled]="corefile.saving()"
+      >
+        <ng-icon name="lucideTrash2" />
+      </button>
+      <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
+        <hlm-alert-dialog-header>
+          <hlm-alert-dialog-media class="bg-destructive/10 text-destructive dark:bg-destructive/20">
+            <ng-icon name="lucideTrash2" />
+          </hlm-alert-dialog-media>
+          <h2 hlmAlertDialogTitle>Remove server block?</h2>
+          <p hlmAlertDialogDescription>
+            <span class="font-mono">{{ header(corefile.source(), block) }}</span>
+            and its {{ block.children.length }}
+            {{ block.children.length === 1 ? 'plugin' : 'plugins' }} will be removed from the draft.
+            Nothing changes in Kubernetes until you save.
+          </p>
+        </hlm-alert-dialog-header>
+        <hlm-alert-dialog-footer>
+          <button hlmAlertDialogCancel>
+            <ng-icon name="lucideX" />
+            Cancel
+          </button>
+          <button
+            hlmAlertDialogAction
+            variant="destructive"
+            id="confirm-remove-block"
+            (click)="removeBlock(index); ctx.close()"
+          >
+            <ng-icon name="lucideTrash2" />
+            Remove
+          </button>
+        </hlm-alert-dialog-footer>
+      </hlm-alert-dialog-content>
+    </hlm-alert-dialog>
+  </div>
+</ng-template>

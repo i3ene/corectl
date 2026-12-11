@@ -9,22 +9,34 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDragPlaceholder,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideArrowDown,
   lucideArrowLeft,
+  lucideArrowUp,
   lucideCheck,
   lucideChevronsDownUp,
   lucideChevronsUpDown,
+  lucideGripVertical,
   lucidePencil,
   lucidePlus,
+  lucideTrash2,
   lucideX,
 } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { pluginDefinitions } from '../../plugins';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { externalPlugins, pluginDefinition, pluginDefinitions } from '../../plugins';
 import {
   blockAddresses,
   CorefileDocument,
@@ -34,30 +46,40 @@ import {
 } from '../../shared/coredns/document';
 import { focusMoved } from '../reorder';
 import { CorefileService } from '../corefile/corefile.service';
-import { PluginEditor } from '../plugin-editor/plugin-editor';
+import { PluginEditor, splitDeclaration } from '../plugin-editor/plugin-editor';
+import { ViewModeService } from '../view-mode.service';
+import { ViewToggle } from '../view-toggle/view-toggle';
 
 @Component({
   selector: 'app-server-block',
   imports: [
     RouterLink,
     CdkDrag,
+    CdkDragHandle,
     CdkDragPlaceholder,
     CdkDropList,
     NgIcon,
+    HlmBadgeImports,
     HlmButtonImports,
     HlmTooltipImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmTableImports,
     PluginEditor,
+    ViewToggle,
   ],
   providers: [
     provideIcons({
+      lucideArrowDown,
       lucideArrowLeft,
+      lucideArrowUp,
       lucideCheck,
       lucideChevronsDownUp,
       lucideChevronsUpDown,
+      lucideGripVertical,
       lucidePencil,
       lucidePlus,
+      lucideTrash2,
       lucideX,
     }),
   ],
@@ -66,6 +88,7 @@ import { PluginEditor } from '../plugin-editor/plugin-editor';
 })
 export class ServerBlock {
   protected readonly corefile = inject(CorefileService);
+  protected readonly views = inject(ViewModeService);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly params = toSignal(this.route.paramMap, {
@@ -80,6 +103,21 @@ export class ServerBlock {
     const index = this.blockIndex();
     return index === undefined ? undefined : this.siblings(this.corefile.document())[index];
   });
+  /** Overview data for the plugin table. */
+  protected readonly pluginRows = computed(() =>
+    (this.block()?.children ?? []).map((node) => {
+      const definition = pluginDefinition(node.name);
+      const { arguments: summary, body } = splitDeclaration(node.declaration);
+      return {
+        name: node.name,
+        title: definition.title,
+        external: externalPlugins.includes(definition),
+        registered: definition.docs !== undefined,
+        summary,
+        hasBlock: body !== null,
+      };
+    }),
+  );
   protected readonly header = directiveHeader;
   protected readonly definitions = [...pluginDefinitions.values()];
   protected readonly error = signal('');
@@ -148,6 +186,36 @@ ull while the editor is closed. */
     this.corefile.update(source.slice(0, block.close) + `  ${name}\n` + source.slice(block.close));
     this.setExpanded(block.children.length, true);
     this.error.set('');
+  }
+
+  /** Route of a plugin's own page, opened from the table layout. */
+  protected pluginLink(index: number): (string | number)[] {
+    return [
+      '/corefile',
+      this.isSnippet ? 'snippets' : 'blocks',
+      this.blockIndex() ?? '',
+      'plugins',
+      index,
+    ];
+  }
+
+  protected removePlugin(index: number): void {
+    const node = this.block()?.children[index];
+    if (!node) return;
+    const source = this.corefile.source();
+    this.corefile.update(source.slice(0, node.start) + source.slice(node.end));
+    this.removed(index);
+    // Rows are tracked by position, so focus stays on the row that now shows the next plugin.
+    const remaining = this.block()?.children.length ?? 0;
+    if (index >= remaining) {
+      afterNextRender(
+        () =>
+          document
+            .getElementById(remaining ? `plugin-${remaining - 1}-remove` : 'new-plugin')
+            ?.focus(),
+        { injector: this.injector },
+      );
+    }
   }
 
   protected removed(index: number): void {

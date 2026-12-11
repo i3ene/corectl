@@ -48,7 +48,8 @@ import { FormValue, SchemaForm } from '../schema-form/schema-form';
 
 type Mode = 'form' | 'raw';
 
-function splitDeclaration(declaration: string): PluginEditorValue {
+/** Splits a declaration into its argument text and block body (`null` without a block). */
+export function splitDeclaration(declaration: string): PluginEditorValue {
   const node = parseDirectives(declaration)[0];
   return {
     arguments: node.args.length ? declaration.slice(node.args[0].start, node.args.at(-1)!.end) : '',
@@ -97,6 +98,8 @@ export class PluginEditor {
   readonly index = input.required<number>();
   readonly first = input(false);
   readonly last = input(false);
+  /** Shown alone on its own page: always expanded, without reorder controls. */
+  readonly single = input(false);
   readonly moved = output<-1 | 1>();
   readonly removed = output<void>();
   readonly expanded = model(false);

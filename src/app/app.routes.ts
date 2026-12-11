@@ -18,5 +18,17 @@ export const routes: Routes = [
     data: { kind: 'snippets' },
     canDeactivate: [appliedEdits],
   },
+  {
+    path: 'corefile/blocks/:index/plugins/:plugin',
+    loadComponent: () => import('./plugin-page/plugin-page').then((m) => m.PluginPage),
+    data: { kind: 'serverBlocks' },
+    canDeactivate: [appliedEdits],
+  },
+  {
+    path: 'corefile/snippets/:index/plugins/:plugin',
+    loadComponent: () => import('./plugin-page/plugin-page').then((m) => m.PluginPage),
+    data: { kind: 'snippets' },
+    canDeactivate: [appliedEdits],
+  },
   { path: '**', redirectTo: 'corefile' },
 ];

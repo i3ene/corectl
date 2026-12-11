@@ -116,51 +116,183 @@
         <p role="alert" class="text-destructive">{{ moveError() }}</p>
       }
       @if (selected.children.length) {
-        <div class="flex justify-end">
-          <button
-            hlmBtn
-            variant="outline"
-            size="sm"
-            type="button"
-            [attr.aria-expanded]="allExpanded()"
-            (click)="toggleAll()"
-          >
-            <ng-icon [name]="allExpanded() ? 'lucideChevronsDownUp' : 'lucideChevronsUpDown'" />
-            {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
-          </button>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          @if (views.plugins() === 'cards') {
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              [attr.aria-expanded]="allExpanded()"
+              (click)="toggleAll()"
+            >
+              <ng-icon [name]="allExpanded() ? 'lucideChevronsDownUp' : 'lucideChevronsUpDown'" />
+              {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
+            </button>
+          }
+          <app-view-toggle
+            id="plugins-view"
+            label="Plugin layout"
+            [mode]="views.plugins()"
+            [disabledReason]="
+              corefile.pending() ? 'Apply or reset plugin edits before switching the layout' : ''
+            "
+            (modeChange)="views.set('plugins', $event)"
+          />
         </div>
       }
-      <div
-        cdkDropList
-        class="space-y-4"
-        [cdkDropListDisabled]="moveDisabled()"
-        (cdkDropListDropped)="dropped($event)"
-      >
-        @for (plugin of selected.children; track $index) {
-          <app-plugin-editor
-            cdkDrag
-            cdkDragLockAxis="y"
-            cdkDragBoundary=".cdk-drop-list"
-            [node]="plugin"
-            [index]="$index"
-            [first]="$first"
-            [last]="$last"
-            [expanded]="isExpanded($index)"
-            (expandedChange)="setExpanded($index, $event)"
-            (moved)="movePlugin($index, $index + $event)"
-            (removed)="removed($index)"
-          >
-            <div
-              *cdkDragPlaceholder
-              class="h-16 rounded-xl border-2 border-dashed border-muted-foreground/30"
-            ></div>
-          </app-plugin-editor>
-        } @empty {
-          <p class="rounded-xl border border-dashed p-6 text-muted-foreground">
-            No plugins yet. Add one below.
-          </p>
-        }
-      </div>
+      @if (views.plugins() === 'table' && selected.children.length) {
+        <div hlmTableContainer class="rounded-xl border">
+          <table hlmTable>
+            <thead hlmTableHeader>
+              <tr hlmTableRow>
+                <th hlmTableHead>Order</th>
+                <th hlmTableHead>Plugin</th>
+                <th hlmTableHead>Arguments</th>
+                <th hlmTableHead><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody
+              hlmTableBody
+              cdkDropList
+              [cdkDropListDisabled]="moveDisabled()"
+              (cdkDropListDropped)="dropped($event)"
+            >
+              @for (plugin of pluginRows(); track $index) {
+                <tr hlmTableRow cdkDrag cdkDragLockAxis="y" class="bg-background">
+                  <td hlmTableCell class="w-0">
+                    <div class="flex items-center gap-1">
+                      <span
+                        cdkDragHandle
+                        hlmTooltip="Drag to reorder"
+                        aria-hidden="true"
+                        class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+                        [class.cursor-grab]="!moveDisabled()"
+                        [class.opacity-40]="moveDisabled()"
+                      >
+                        <ng-icon name="lucideGripVertical" />
+                      </span>
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        [id]="'plugin-' + $index + '-move-up'"
+                        [attr.aria-label]="'Move ' + plugin.name + ' up'"
+                        [hlmTooltip]="'Move ' + plugin.name + ' up'"
+                        [disabled]="$first || moveDisabled()"
+                        (click)="movePlugin($index, $index - 1)"
+                      >
+                        <ng-icon name="lucideArrowUp" />
+                      </button>
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        [id]="'plugin-' + $index + '-move-down'"
+                        [attr.aria-label]="'Move ' + plugin.name + ' down'"
+                        [hlmTooltip]="'Move ' + plugin.name + ' down'"
+                        [disabled]="$last || moveDisabled()"
+                        (click)="movePlugin($index, $index + 1)"
+                      >
+                        <ng-icon name="lucideArrowDown" />
+                      </button>
+                    </div>
+                  </td>
+                  <td hlmTableCell>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span class="font-mono font-medium">{{ plugin.name }}</span>
+                      @if (plugin.title) {
+                        <span class="text-muted-foreground">{{ plugin.title }}</span>
+                      }
+                      @if (plugin.external) {
+                        <span hlmBadge variant="secondary">External</span>
+                      } @else if (!plugin.registered) {
+                        <span hlmBadge variant="outline">Unregistered</span>
+                      }
+                    </div>
+                  </td>
+                  <td
+                    hlmTableCell
+                    class="max-w-80 truncate font-mono text-xs text-muted-foreground"
+                  >
+                    @if (plugin.hasBlock) {
+                      <span
+                        >{{ plugin.summary ? plugin.summary + ' ' : '' }}&#123; &hellip;
+                        &#125;</span
+                      >
+                    } @else {
+                      {{ plugin.summary }}
+                    }
+                  </td>
+                  <td hlmTableCell class="w-0">
+                    <div class="flex justify-end gap-1">
+                      <a
+                        hlmBtn
+                        variant="outline"
+                        size="icon"
+                        [id]="'plugin-' + $index + '-edit'"
+                        [routerLink]="pluginLink($index)"
+                        [attr.aria-label]="'Edit ' + plugin.name"
+                        [hlmTooltip]="'Edit ' + plugin.name"
+                      >
+                        <ng-icon name="lucidePencil" />
+                      </a>
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon"
+                        type="button"
+                        class="text-destructive hover:text-destructive"
+                        [id]="'plugin-' + $index + '-remove'"
+                        [attr.aria-label]="'Remove ' + plugin.name"
+                        [hlmTooltip]="'Remove ' + plugin.name"
+                        [disabled]="corefile.saving()"
+                        (click)="removePlugin($index)"
+                      >
+                        <ng-icon name="lucideTrash2" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div
+          cdkDropList
+          class="space-y-4"
+          [cdkDropListDisabled]="moveDisabled()"
+          (cdkDropListDropped)="dropped($event)"
+        >
+          @for (plugin of selected.children; track $index) {
+            <app-plugin-editor
+              cdkDrag
+              cdkDragLockAxis="y"
+              cdkDragBoundary=".cdk-drop-list"
+              [node]="plugin"
+              [index]="$index"
+              [first]="$first"
+              [last]="$last"
+              [expanded]="isExpanded($index)"
+              (expandedChange)="setExpanded($index, $event)"
+              (moved)="movePlugin($index, $index + $event)"
+              (removed)="removed($index)"
+            >
+              <div
+                *cdkDragPlaceholder
+                class="h-16 rounded-xl border-2 border-dashed border-muted-foreground/30"
+              ></div>
+            </app-plugin-editor>
+          } @empty {
+            <p class="rounded-xl border border-dashed p-6 text-muted-foreground">
+              No plugins yet. Add one below.
+            </p>
+          }
+        </div>
+      }
       <form
         class="flex flex-wrap items-end gap-3 rounded-xl border p-5"
         (submit)="$event.preventDefault(); addPlugin(pluginName.value)"

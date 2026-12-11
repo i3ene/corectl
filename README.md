@@ -36,6 +36,12 @@ building does not contact Kubernetes.
 - Plugin cards start collapsed and show their arguments; click a card title to
   expand it, or use **Expand all** / **Collapse all**. Collapsed cards keep
   unapplied edits and mark them with a badge.
+- Server blocks and plugins can each be shown as cards or as a table; switch with
+  the layout toggle above the list. The choice is remembered per list in the
+  browser. The plugin table shows each plugin's arguments; its pencil button
+  opens the plugin on its own page
+  (`/corefile/blocks/<block>/plugins/<plugin>`, or `/corefile/snippets/...`).
+  Switching the plugin layout is disabled while a card has unapplied edits.
 - Drag the grip handle or use the arrow buttons to reorder server blocks on the
   first page and plugins within a block or snippet. Comment lines directly above a directive and a trailing
   comment move with it; snippets and top-level imports stay in place. A server
