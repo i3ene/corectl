@@ -68,16 +68,65 @@
               <td hlmTableCell class="font-mono">{{ header(corefile.source(), block) }}</td>
               <td hlmTableCell>{{ block.children.length }}</td>
               <td hlmTableCell>
-                <a
-                  hlmBtn
-                  variant="outline"
-                  size="icon"
-                  [routerLink]="['/corefile/blocks', $index]"
-                  [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
-                  [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
-                >
-                  <ng-icon name="lucideSlidersHorizontal" />
-                </a>
+                <div class="flex justify-end gap-1">
+                  <a
+                    hlmBtn
+                    variant="outline"
+                    size="icon"
+                    [routerLink]="['/corefile/blocks', $index]"
+                    [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
+                    [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
+                  >
+                    <ng-icon name="lucideSlidersHorizontal" />
+                  </a>
+                  <hlm-alert-dialog>
+                    <button
+                      hlmAlertDialogTrigger
+                      hlmBtn
+                      variant="ghost"
+                      size="icon"
+                      type="button"
+                      class="text-destructive hover:text-destructive"
+                      [id]="'block-' + $index + '-remove'"
+                      [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
+                      [hlmTooltip]="'Remove ' + header(corefile.source(), block)"
+                      [disabled]="corefile.saving()"
+                    >
+                      <ng-icon name="lucideTrash2" />
+                    </button>
+                    <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
+                      <hlm-alert-dialog-header>
+                        <hlm-alert-dialog-media
+                          class="bg-destructive/10 text-destructive dark:bg-destructive/20"
+                        >
+                          <ng-icon name="lucideTrash2" />
+                        </hlm-alert-dialog-media>
+                        <h2 hlmAlertDialogTitle>Remove server block?</h2>
+                        <p hlmAlertDialogDescription>
+                          <span class="font-mono">{{ header(corefile.source(), block) }}</span>
+                          and its {{ block.children.length }}
+                          {{ block.children.length === 1 ? 'plugin' : 'plugins' }} will be removed
+                          from the draft. Nothing changes in Kubernetes until you save.
+                        </p>
+                      </hlm-alert-dialog-header>
+                      <hlm-alert-dialog-footer>
+                        <button hlmAlertDialogCancel>
+                          <ng-icon name="lucideX" />
+                          Cancel
+                        </button>
+                        <button
+                          hlmAlertDialogAction
+                          variant="destructive"
+                          id="confirm-remove-block"
+                          (click)="removeBlock($index); ctx.close()"
+                        >
+                          <ng-icon name="lucideTrash2" />
+                          Remove
+                        </button>
+                      </hlm-alert-dialog-footer>
+                    </hlm-alert-dialog-content>
+                  </hlm-alert-dialog>
+                </div>
               </td>
             </tr>
           } @empty {
@@ -92,6 +141,49 @@
     </div>
     @if (blockError()) {
       <p role="alert" class="text-destructive">{{ blockError() }}</p>
+    }
+    <form
+      class="flex flex-wrap items-end gap-3"
+      (submit)="$event.preventDefault(); addBlock(blockAddresses)"
+    >
+      <div class="space-y-2">
+        <label hlmLabel for="block-addresses">New server block addresses / zones</label
+        ><input
+          hlmInput
+          id="block-addresses"
+          class="w-72 font-mono"
+          #blockAddresses
+          placeholder="example.org:53"
+          required
+          aria-describedby="block-addresses-hint"
+        />
+      </div>
+      <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
+      <span
+        class="inline-flex"
+        hlmTooltip="Add server block"
+        [tooltipDisabled]="!corefile.saving()"
+      >
+        <button
+          hlmBtn
+          variant="secondary"
+          size="icon"
+          type="submit"
+          id="add-block"
+          aria-label="Add server block"
+          hlmTooltip="Add server block"
+          [disabled]="corefile.saving()"
+        >
+          <ng-icon name="lucidePlus" />
+        </button>
+      </span>
+      <p id="block-addresses-hint" class="basis-full text-sm text-muted-foreground">
+        Separate multiple addresses with spaces. The new block is added at the end and starts
+        without plugins.
+      </p>
+    </form>
+    @if (addError()) {
+      <p role="alert" class="text-destructive">{{ addError() }}</p>
     }
     <section hlmCard>
       <div hlmCardHeader>

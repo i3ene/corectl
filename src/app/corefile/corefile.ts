@@ -1,4 +1,4 @@
-import { Component, inject, Injector, signal } from '@angular/core';
+import { afterNextRender, Component, inject, Injector, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import {
@@ -8,6 +8,8 @@ import {
   lucidePencil,
   lucidePlus,
   lucideSlidersHorizontal,
+  lucideTrash2,
+  lucideX,
 } from '@ng-icons/lucide';
 import { RouterLink, Router } from '@angular/router';
 import { HlmTableImports } from '@spartan-ng/helm/table';
@@ -16,7 +18,14 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { directiveHeader, insertSnippet, moveDirectiveTo } from '../../shared/coredns/document';
+import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
+import {
+  directiveHeader,
+  insertServerBlock,
+  insertSnippet,
+  moveDirectiveTo,
+  removeServerBlock,
+} from '../../shared/coredns/document';
 import { focusMoved } from '../reorder';
 import { CorefileService } from './corefile.service';
 
@@ -34,6 +43,7 @@ import { CorefileService } from './corefile.service';
     HlmCardImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmAlertDialogImports,
   ],
   providers: [
     provideIcons({
@@ -43,6 +53,8 @@ import { CorefileService } from './corefile.service';
       lucidePencil,
       lucidePlus,
       lucideSlidersHorizontal,
+      lucideTrash2,
+      lucideX,
     }),
   ],
   templateUrl: './corefile.html',
@@ -54,6 +66,7 @@ export class Corefile {
   private readonly injector = inject(Injector);
   protected readonly error = signal('');
   protected readonly blockError = signal('');
+  protected readonly addError = signal('');
   protected readonly header = directiveHeader;
 
   constructor() {
@@ -69,6 +82,44 @@ export class Corefile {
       void this.router.navigate(['/corefile/snippets', index]);
     } catch (error: unknown) {
       this.error.set(error instanceof Error ? error.message : 'Unable to create the snippet.');
+    }
+  }
+
+  protected addBlock(input: HTMLInputElement): void {
+    try {
+      const { source, index } = insertServerBlock(
+        this.corefile.source(),
+        input.value.split(/[\s,]+/),
+      );
+      this.corefile.update(source);
+      this.addError.set('');
+      input.value = '';
+      void this.router.navigate(['/corefile/blocks', index]);
+    } catch (error: unknown) {
+      this.addError.set(error instanceof Error ? error.message : 'Unable to add the server block.');
+    }
+  }
+
+  protected removeBlock(index: number): void {
+    try {
+      this.corefile.update(removeServerBlock(this.corefile.source(), index));
+      this.blockError.set('');
+      // Rows are tracked by position: the dialog returns focus to the same row, which now shows
+      // the next block. When the last row is gone, move focus to the new last row or the form.
+      const remaining = this.corefile.document().serverBlocks.length;
+      if (index >= remaining) {
+        afterNextRender(
+          () =>
+            document
+              .getElementById(remaining ? `block-${remaining - 1}-remove` : 'block-addresses')
+              ?.focus(),
+          { injector: this.injector },
+        );
+      }
+    } catch (error: unknown) {
+      this.blockError.set(
+        error instanceof Error ? error.message : 'Unable to remove the server block.',
+      );
     }
   }
 

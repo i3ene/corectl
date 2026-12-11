@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   blockAddresses,
   directiveHeader,
+  insertServerBlock,
   insertSnippet,
   moveDirective,
   moveDirectiveTo,
   parseCorefile,
   parseDirectives,
+  removeServerBlock,
   replaceBlockAddresses,
   replaceDirective,
 } from './document';
@@ -170,5 +172,32 @@ import zones/*
     expect(() => replaceBlockAddresses(input, 0, ['a.org', 'a.org'])).toThrow('twice');
     expect(() => replaceBlockAddresses(input, 0, ['(common)'])).toThrow('not a valid');
     expect(() => replaceBlockAddresses(input, 0, ['a b'])).toThrow('not a valid');
+  });
+
+  it('appends server blocks and rejects addresses another block already serves', () => {
+    const input = '.:53 {\n  errors\n}\n';
+    const added = insertServerBlock(input, ['example.org', 'tls://example.net']);
+    expect(added).toEqual({
+      source: '.:53 {\n  errors\n}\n\nexample.org tls://example.net {\n}\n',
+      index: 1,
+    });
+    expect(insertServerBlock('', ['.'])).toEqual({ source: '. {\n}\n', index: 0 });
+    expect(() => insertServerBlock(input, ['dns://.'])).toThrow('already exists');
+    expect(() => insertServerBlock(added.source, ['example.org.:53'])).toThrow('already exists');
+    expect(insertServerBlock(input, ['.:5353']).index).toBe(1);
+    expect(() => insertServerBlock(input, ['(x)'])).toThrow('not a valid');
+  });
+
+  it('removes server blocks with their leading comments and tidies blank lines', () => {
+    const input =
+      '(common) {\n  errors\n}\n\n# primary\n.:53 {\n  import common\n}\n\nexample.org {\n  log\n}\n';
+    expect(removeServerBlock(input, 0)).toBe(
+      '(common) {\n  errors\n}\n\nexample.org {\n  log\n}\n',
+    );
+    expect(removeServerBlock(input, 1)).toBe(
+      '(common) {\n  errors\n}\n\n# primary\n.:53 {\n  import common\n}\n',
+    );
+    expect(removeServerBlock('. {\n}\n', 0)).toBe('');
+    expect(() => removeServerBlock(input, 5)).toThrow('does not exist');
   });
 });

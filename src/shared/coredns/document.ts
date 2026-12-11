@@ -281,10 +281,8 @@ export function blockAddresses(node: CorefileDirective): string[] {
     .filter(Boolean);
 }
 
-/** Replaces the addresses of `serverBlocks[index]`, keeping its body and surrounding text. */
-export function replaceBlockAddresses(source: string, index: number, addresses: string[]): string {
-  const node = parseCorefile(source).serverBlocks[index];
-  if (!node) throw new CorefileSyntaxError('The server block does not exist.');
+/** Trims and validates server block addresses/zones, throwing on invalid or duplicate keys. */
+function validateAddresses(addresses: string[]): string[] {
   const keys = addresses.map((address) => address.trim()).filter(Boolean);
   if (!keys.length) throw new CorefileSyntaxError('Enter at least one address or zone.');
   for (const key of keys) {
@@ -300,11 +298,90 @@ export function replaceBlockAddresses(source: string, index: number, addresses: 
   }
   const duplicate = keys.find((key, i) => keys.indexOf(key) !== i);
   if (duplicate) throw new CorefileSyntaxError(`"${duplicate}" is listed twice.`);
+  return keys;
+}
+
+/** Replaces the addresses of `serverBlocks[index]`, keeping its body and surrounding text. */
+export function replaceBlockAddresses(source: string, index: number, addresses: string[]): string {
+  const node = parseCorefile(source).serverBlocks[index];
+  if (!node) throw new CorefileSyntaxError('The server block does not exist.');
+  const keys = validateAddresses(addresses);
   const headerEnd = node.args.at(-1)?.end ?? node.start + node.name.length;
   const next = source.slice(0, node.start) + keys.join(' ') + source.slice(headerEnd);
   const updated = parseCorefile(next).serverBlocks[index];
   if (!updated || blockAddresses(updated).join(' ') !== keys.join(' ')) {
     throw new CorefileSyntaxError('The addresses could not be applied to this server block.');
+  }
+  return next;
+}
+
+const DEFAULT_PORTS: Record<string, string> = {
+  dns: '53',
+  tls: '853',
+  quic: '853',
+  grpc: '443',
+  https: '443',
+};
+
+/** Canonical `scheme://zone.:port` form, so `.` and `dns://.:53` compare equal like in CoreDNS. */
+function addressKey(address: string): string {
+  const match = /^([a-z0-9+]+):\/\/(.*)$/i.exec(address);
+  const scheme = (match?.[1] ?? 'dns').toLowerCase();
+  let host = (match?.[2] ?? address).toLowerCase();
+  let port = DEFAULT_PORTS[scheme] ?? '';
+  const portMatch = /^(.*):(\d+)$/.exec(host);
+  if (portMatch && !host.includes('[')) [, host, port] = portMatch;
+  if (!host.endsWith('.') && !host.includes('/')) host += '.';
+  return `${scheme}://${host}:${port}`;
+}
+
+/** Appends an empty server block for `addresses` to the end of the Corefile. */
+export function insertServerBlock(
+  source: string,
+  addresses: string[],
+): { source: string; index: number } {
+  const keys = validateAddresses(addresses);
+  const document = parseCorefile(source);
+  const existing = new Set(document.serverBlocks.flatMap(blockAddresses).map(addressKey));
+  const taken = keys.find((key) => existing.has(addressKey(key)));
+  if (taken) throw new CorefileSyntaxError(`A server block for "${taken}" already exists.`);
+  const trimmed = source.trimEnd();
+  const next = `${trimmed}${trimmed ? '\n\n' : ''}${keys.join(' ')} {\n}\n`;
+  const index = parseCorefile(next).serverBlocks.length - 1;
+  if (index !== document.serverBlocks.length) {
+    throw new CorefileSyntaxError('The server block could not be added.');
+  }
+  return { source: next, index };
+}
+
+/**
+ * Removes `serverBlocks[index]` together with comment lines directly above it, without leaving
+ * extra blank lines behind.
+ */
+export function removeServerBlock(source: string, index: number): string {
+  const document = parseCorefile(source);
+  const node = document.serverBlocks[index];
+  if (!node) throw new CorefileSyntaxError('The server block does not exist.');
+  let { start, end } = directiveSpan(source, node);
+  const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  const lineEnd = source.indexOf('\n', end);
+  const restOfLine = source.slice(end, lineEnd === -1 ? source.length : lineEnd);
+  if (!source.slice(lineStart, start).trim() && !restOfLine.trim()) {
+    start = lineStart;
+    end = lineEnd === -1 ? source.length : lineEnd + 1;
+  }
+  let before = source.slice(0, start);
+  let after = source.slice(end);
+  if (!before.trim()) {
+    before = '';
+    after = after.replace(/^(?:[ \t]*\r?\n)+/, '');
+  } else if (/\n[ \t]*\r?\n$/.test(before)) {
+    after = after.replace(/^(?:[ \t]*\r?\n)+/, '');
+  }
+  if (!after.trim()) before = before.replace(/\s*$/, before.trim() ? '\n' : '');
+  const next = before + after;
+  if (parseCorefile(next).serverBlocks.length !== document.serverBlocks.length - 1) {
+    throw new CorefileSyntaxError('The server block could not be removed.');
   }
   return next;
 }
