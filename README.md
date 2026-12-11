@@ -45,6 +45,11 @@ building does not contact Kubernetes.
   example `.`, `example.org`, `.:5353`, `tls://example.org:853`). Each entry
   must be a single token without whitespace or commas, and duplicates are
   rejected. The block body and comments are kept.
+- Add a server block on the first page by entering its addresses/zones
+  (space-separated); it is appended at the end without plugins and opens for
+  configuration. Addresses another block already serves are rejected (`.` and
+  `dns://.:53` count as the same). The trash icon in a row removes a block,
+  including comment lines directly above it, after a confirmation.
 - **Apply to draft** applies a card's local edits. **Save to Kubernetes** (the
   save icon in the header) is the only action that writes to the cluster.
   Unapplied card edits block saving and navigation; applied drafts survive
