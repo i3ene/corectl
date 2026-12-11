@@ -22,7 +22,8 @@ building does not contact Kubernetes.
 
 ## Editing
 
-- The first page lists server blocks, reusable snippets, and top-level imports.
+- The first page lists server blocks and reusable snippets together in Corefile
+  order, with top-level imports shown separately.
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
 - Every plugin card has a **Form** tab generated from the plugin's typed
@@ -36,17 +37,17 @@ building does not contact Kubernetes.
 - Plugin cards start collapsed and show their arguments; click a card title to
   expand it, or use **Expand all** / **Collapse all**. Collapsed cards keep
   unapplied edits and mark them with a badge.
-- Server blocks and plugins can each be shown as cards or as a table; switch with
-  the layout toggle above the list. The choice is remembered per list in the
-  browser. The plugin table shows each plugin's arguments; its pencil button
-  opens the plugin on its own page
+- The server block and snippet list and the plugin list can each be shown as cards
+  or as a table. Switch with the layout toggle above the list. The choice is
+  remembered per list in the browser. The plugin table shows each plugin's
+  arguments; its pencil button opens the plugin on its own page
   (`/corefile/blocks/<block>/plugins/<plugin>`, or `/corefile/snippets/...`).
   Switching the plugin layout is disabled while a card has unapplied edits.
-- Drag the grip handle or use the arrow buttons to reorder server blocks on the
-  first page and plugins within a block or snippet. Comment lines directly above a directive and a trailing
-  comment move with it; snippets and top-level imports stay in place. A server
-  block cannot move above a snippet it imports. Reordering is disabled while a
-  card has unapplied edits.
+- Drag the grip handle or use the arrow buttons to reorder server blocks and
+  snippets on the first page, or plugins within a block or snippet. Leading and
+  trailing comments move with their directive; top-level imports stay in place.
+  A snippet definition must remain above its imports. Reordering is disabled
+  while a card has unapplied edits.
 - **Edit addresses** (the pencil icon next to the heading) on a server block page changes its addresses/zones (for
   example `.`, `example.org`, `.:5353`, `tls://example.org:853`). Each entry
   must be a single token without whitespace or commas, and duplicates are
@@ -54,8 +55,9 @@ building does not contact Kubernetes.
 - Add a server block on the first page by entering its addresses/zones
   (space-separated); it is appended at the end without plugins and opens for
   configuration. Addresses another block already serves are rejected (`.` and
-  `dns://.:53` count as the same). The trash icon in a row removes a block,
-  including comment lines directly above it, after a confirmation.
+  `dns://.:53` count as the same). The trash action removes a server block or
+  snippet and its attached comments from the draft after confirmation. Remove
+  local imports of a snippet before removing its definition.
 - **Apply to draft** applies a card's local edits. **Save to Kubernetes** (the
   save icon in the header) is the only action that writes to the cluster. It
   first opens a confirmation dialog with a line diff of the changes since the

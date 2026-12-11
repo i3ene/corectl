@@ -1,22 +1,24 @@
 <div class="space-y-8">
   <div>
-    <h1 class="text-3xl font-semibold tracking-tight">Server blocks</h1>
+    <h1 class="text-3xl font-semibold tracking-tight">Server blocks and snippets</h1>
     <p class="mt-2 text-muted-foreground">
-      Choose a server block to configure its plugins. Changes are drafts until saved to Kubernetes.
+      Choose a server block or snippet to configure its plugins. Changes are drafts until saved to
+      Kubernetes.
     </p>
   </div>
   @if (corefile.loading()) {
     <p role="status">Loading Corefile...</p>
   }
   @if (corefile.loaded()) {
+    @let blockCount = corefile.document().serverBlocks.length;
+    @let snippetCount = corefile.document().snippets.length;
     <div class="flex items-center justify-between gap-3">
       <p class="text-sm text-muted-foreground">
-        {{ corefile.document().serverBlocks.length }}
-        {{ corefile.document().serverBlocks.length === 1 ? 'server block' : 'server blocks' }}, in
-        Corefile order.
+        {{ blockCount }} {{ blockCount === 1 ? 'server block' : 'server blocks' }},
+        {{ snippetCount }} {{ snippetCount === 1 ? 'snippet' : 'snippets' }}, in Corefile order.
       </p>
       <div class="flex flex-wrap items-center justify-end gap-2">
-        @if (views.blocks() === 'cards' && corefile.document().serverBlocks.length) {
+        @if (views.blocks() === 'cards' && entries().length) {
           <button
             hlmBtn
             variant="outline"
@@ -31,7 +33,7 @@
         }
         <app-view-toggle
           id="blocks-view"
-          label="Server block layout"
+          label="Server block and snippet layout"
           [mode]="views.blocks()"
           (modeChange)="views.set('blocks', $event)"
         />
@@ -43,7 +45,8 @@
           <thead hlmTableHeader>
             <tr hlmTableRow>
               <th hlmTableHead>Order</th>
-              <th hlmTableHead>Addresses / zones</th>
+              <th hlmTableHead>Addresses / zones or snippet name</th>
+              <th hlmTableHead>Type</th>
               <th hlmTableHead>Plugins</th>
               <th hlmTableHead><span class="sr-only">Actions</span></th>
             </tr>
@@ -52,9 +55,9 @@
             hlmTableBody
             cdkDropList
             [cdkDropListDisabled]="corefile.saving()"
-            (cdkDropListDropped)="dropBlock($event)"
+            (cdkDropListDropped)="dropEntry($event)"
           >
-            @for (block of corefile.document().serverBlocks; track $index) {
+            @for (entry of entries(); track $index) {
               <tr hlmTableRow cdkDrag cdkDragLockAxis="y" class="bg-background">
                 <td hlmTableCell>
                   <div class="flex items-center gap-1">
@@ -69,23 +72,34 @@
                     <ng-container
                       *ngTemplateOutlet="
                         moveButtons;
-                        context: { $implicit: block, index: $index, first: $first, last: $last }
+                        context: {
+                          $implicit: entry.node,
+                          index: $index,
+                          first: $first,
+                          last: $last,
+                        }
                       "
                     />
                   </div>
                 </td>
-                <td hlmTableCell class="font-mono">{{ header(corefile.source(), block) }}</td>
-                <td hlmTableCell>{{ block.children.length }}</td>
+                <td hlmTableCell class="font-mono">{{ header(corefile.source(), entry.node) }}</td>
+                <td hlmTableCell>
+                  <ng-container *ngTemplateOutlet="entryType; context: { $implicit: entry }" />
+                </td>
+                <td hlmTableCell>{{ entry.node.children.length }}</td>
                 <td hlmTableCell>
                   <ng-container
-                    *ngTemplateOutlet="blockActions; context: { $implicit: block, index: $index }"
+                    *ngTemplateOutlet="
+                      entryActions;
+                      context: { $implicit: entry, position: $index, labeled: false }
+                    "
                   />
                 </td>
               </tr>
             } @empty {
               <tr hlmTableRow>
-                <td hlmTableCell colspan="4">
-                  No local server blocks. Imported files are not expanded.
+                <td hlmTableCell colspan="5">
+                  No local server blocks or snippets. Imported files are not expanded.
                 </td>
               </tr>
             }
@@ -97,9 +111,10 @@
         cdkDropList
         class="space-y-3"
         [cdkDropListDisabled]="corefile.saving()"
-        (cdkDropListDropped)="dropBlock($event)"
+        (cdkDropListDropped)="dropEntry($event)"
       >
-        @for (block of corefile.document().serverBlocks; track $index) {
+        @for (entry of entries(); track $index) {
+          @let block = entry.node;
           <section
             hlmCard
             hlmCollapsible
@@ -137,6 +152,7 @@
                       <span class="break-all font-mono">{{
                         header(corefile.source(), block)
                       }}</span>
+                      <ng-container *ngTemplateOutlet="entryType; context: { $implicit: entry }" />
                       <span class="text-sm font-normal text-muted-foreground">
                         {{ block.children.length }}
                         {{ block.children.length === 1 ? 'plugin' : 'plugins' }}
@@ -177,8 +193,8 @@
               }
               <ng-container
                 *ngTemplateOutlet="
-                  blockActions;
-                  context: { $implicit: block, index: $index, labeled: true }
+                  entryActions;
+                  context: { $implicit: entry, position: $index, labeled: true }
                 "
               />
             </div>
@@ -189,13 +205,13 @@
           </section>
         } @empty {
           <p class="rounded-xl border border-dashed p-6 text-muted-foreground">
-            No local server blocks. Imported files are not expanded.
+            No local server blocks or snippets. Imported files are not expanded.
           </p>
         }
       </div>
     }
-    @if (blockError()) {
-      <p role="alert" class="text-destructive">{{ blockError() }}</p>
+    @if (listError()) {
+      <p role="alert" class="text-destructive">{{ listError() }}</p>
     }
     <form
       class="flex flex-wrap items-end gap-3"
@@ -240,66 +256,44 @@
     @if (addError()) {
       <p role="alert" class="text-destructive">{{ addError() }}</p>
     }
-    <section hlmCard>
-      <div hlmCardHeader>
-        <h2 hlmCardTitle>Snippets</h2>
-        <p hlmCardDescription>
-          Reusable plugin groups. Add an import plugin to a server block and use the snippet name as
-          its argument.
-        </p>
+    <form
+      class="flex flex-wrap items-end gap-3"
+      (submit)="$event.preventDefault(); createSnippet(snippetName)"
+    >
+      <div class="space-y-2">
+        <label hlmLabel for="snippet-name">New snippet name</label
+        ><input
+          hlmInput
+          id="snippet-name"
+          class="w-72 font-mono"
+          #snippetName
+          placeholder="common"
+          required
+          aria-describedby="snippet-name-hint"
+        />
       </div>
-      <div hlmCardContent class="space-y-5">
-        <ul class="space-y-2">
-          @for (snippet of corefile.document().snippets; track $index) {
-            <li class="flex items-center justify-between gap-3 rounded-lg border p-3">
-              <span class="font-mono">{{ snippet.name }}</span>
-              <a
-                hlmBtn
-                variant="outline"
-                [routerLink]="['/corefile/snippets', $index]"
-                [attr.aria-label]="'Edit snippet ' + snippet.name"
-              >
-                <ng-icon name="lucidePencil" />
-                Edit {{ snippet.children.length }} plugins
-              </a>
-            </li>
-          } @empty {
-            <li class="text-muted-foreground">No snippets defined.</li>
-          }
-        </ul>
-        <form
-          class="flex flex-wrap items-end gap-3"
-          (submit)="$event.preventDefault(); createSnippet(snippetName)"
+      <span class="inline-flex" hlmTooltip="Create snippet" [tooltipDisabled]="!corefile.saving()">
+        <button
+          hlmBtn
+          variant="secondary"
+          size="icon"
+          type="submit"
+          id="create-snippet"
+          aria-label="Create snippet"
+          hlmTooltip="Create snippet"
+          [disabled]="corefile.saving()"
         >
-          <div class="space-y-2">
-            <label hlmLabel for="snippet-name">New snippet name</label
-            ><input hlmInput id="snippet-name" #snippetName placeholder="common" required />
-          </div>
-          <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
-          <span
-            class="inline-flex"
-            hlmTooltip="Create snippet"
-            [tooltipDisabled]="!corefile.saving()"
-          >
-            <button
-              hlmBtn
-              variant="secondary"
-              size="icon"
-              type="submit"
-              id="create-snippet"
-              aria-label="Create snippet"
-              hlmTooltip="Create snippet"
-              [disabled]="corefile.saving()"
-            >
-              <ng-icon name="lucidePlus" />
-            </button>
-          </span>
-        </form>
-        @if (error()) {
-          <p role="alert" class="text-destructive">{{ error() }}</p>
-        }
-      </div>
-    </section>
+          <ng-icon name="lucidePlus" />
+        </button>
+      </span>
+      <p id="snippet-name-hint" class="basis-full text-sm text-muted-foreground">
+        Snippets are reusable plugin groups. Add an import plugin to a server block and use the
+        snippet name as its argument.
+      </p>
+    </form>
+    @if (snippetError()) {
+      <p role="alert" class="text-destructive">{{ snippetError() }}</p>
+    }
     @if (corefile.document().imports.length) {
       <section class="space-y-3">
         <h2 class="text-xl font-semibold">Top-level imports</h2>
@@ -316,6 +310,14 @@
   }
 </div>
 
+<ng-template #entryType let-entry>
+  @if (entry.kind === 'snippets') {
+    <span hlmBadge variant="secondary">Snippet</span>
+  } @else {
+    <span hlmBadge variant="outline">Server block</span>
+  }
+</ng-template>
+
 <ng-template #moveButtons let-block let-index="index" let-first="first" let-last="last">
   <button
     hlmBtn
@@ -326,7 +328,7 @@
     [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' up'"
     [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' up'"
     [disabled]="first || corefile.saving()"
-    (click)="moveBlock(index, index - 1)"
+    (click)="moveEntry(index, index - 1)"
   >
     <ng-icon name="lucideArrowUp" />
   </button>
@@ -339,78 +341,63 @@
     [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' down'"
     [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' down'"
     [disabled]="last || corefile.saving()"
-    (click)="moveBlock(index, index + 1)"
+    (click)="moveEntry(index, index + 1)"
   >
     <ng-icon name="lucideArrowDown" />
   </button>
 </ng-template>
 
 <!-- Icon-only buttons in the table; labeled buttons spread across the card footer. -->
-<ng-template #blockActions let-block let-index="index" let-labeled="labeled">
+<ng-template #entryActions let-entry let-position="position" let-labeled="labeled">
+  @let name = header(corefile.source(), entry.node);
+  @let isSnippet = entry.kind === 'snippets';
+  @let editLabel = isSnippet ? 'Edit snippet ' + name : 'Configure plugins of ' + name;
+  @let removeLabel = (isSnippet ? 'Remove snippet ' : 'Remove ') + name;
   <div class="flex gap-1" [class]="labeled ? 'w-full flex-wrap gap-2' : 'justify-end'">
-    @if (labeled) {
-      <a
-        hlmBtn
-        variant="outline"
-        [routerLink]="['/corefile/blocks', index]"
-        [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
-      >
-        <ng-icon name="lucideSlidersHorizontal" />
-        Configure plugins
-      </a>
-    } @else {
-      <a
-        hlmBtn
-        variant="outline"
-        size="icon"
-        [routerLink]="['/corefile/blocks', index]"
-        [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
-        [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
-      >
-        <ng-icon name="lucideSlidersHorizontal" />
-      </a>
-    }
-    <hlm-alert-dialog [class.ms-auto]="labeled">
+    <a
+      hlmBtn
+      variant="outline"
+      [size]="labeled ? 'default' : 'icon'"
+      [routerLink]="['/corefile', entry.kind, entry.index]"
+      [attr.aria-label]="editLabel"
+      [hlmTooltip]="editLabel"
+      [tooltipDisabled]="labeled"
+    >
+      <ng-icon [name]="isSnippet ? 'lucidePencil' : 'lucideSlidersHorizontal'" />
       @if (labeled) {
-        <button
-          hlmAlertDialogTrigger
-          hlmBtn
-          variant="destructive"
-          type="button"
-          [id]="'block-' + index + '-remove'"
-          [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
-          [disabled]="corefile.saving()"
-        >
-          <ng-icon name="lucideTrash2" />
-          Remove server block
-        </button>
-      } @else {
-        <button
-          hlmAlertDialogTrigger
-          hlmBtn
-          variant="ghost"
-          size="icon"
-          type="button"
-          class="text-destructive hover:text-destructive"
-          [id]="'block-' + index + '-remove'"
-          [attr.aria-label]="'Remove ' + header(corefile.source(), block)"
-          [hlmTooltip]="'Remove ' + header(corefile.source(), block)"
-          [disabled]="corefile.saving()"
-        >
-          <ng-icon name="lucideTrash2" />
-        </button>
+        {{ isSnippet ? 'Edit snippet' : 'Configure plugins' }}
       }
+    </a>
+    <hlm-alert-dialog [class.ms-auto]="labeled">
+      <button
+        hlmAlertDialogTrigger
+        hlmBtn
+        [variant]="labeled ? 'destructive' : 'ghost'"
+        [size]="labeled ? 'default' : 'icon'"
+        type="button"
+        [class]="labeled ? '' : 'text-destructive hover:text-destructive'"
+        [id]="'block-' + position + '-remove'"
+        [attr.aria-label]="removeLabel"
+        [hlmTooltip]="removeLabel"
+        [tooltipDisabled]="labeled"
+        [disabled]="corefile.saving()"
+      >
+        <ng-icon name="lucideTrash2" />
+        @if (labeled) {
+          {{ isSnippet ? 'Remove snippet' : 'Remove server block' }}
+        }
+      </button>
       <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
         <hlm-alert-dialog-header>
           <hlm-alert-dialog-media class="bg-destructive/10 text-destructive dark:bg-destructive/20">
             <ng-icon name="lucideTrash2" />
           </hlm-alert-dialog-media>
-          <h2 hlmAlertDialogTitle>Remove server block?</h2>
+          <h2 hlmAlertDialogTitle>{{ isSnippet ? 'Remove snippet?' : 'Remove server block?' }}</h2>
           <p hlmAlertDialogDescription>
-            <span class="font-mono">{{ header(corefile.source(), block) }}</span>
-            and its {{ block.children.length }}
-            {{ block.children.length === 1 ? 'plugin' : 'plugins' }} will be removed from the draft.
-            Nothing changes in Kubernetes until you save.
+            <span class="font-mono">{{ name }}</span>
+            and its {{ entry.node.children.length }}
+            {{ entry.node.children.length === 1 ? 'plugin' : 'plugins' }} will be removed from the
+            draft. Nothing changes in Kubernetes until you save.
           </p>
         </hlm-alert-dialog-header>
         <hlm-alert-dialog-footer>
@@ -422,7 +409,8 @@
             hlmAlertDialogAction
             variant="destructive"
             id="confirm-remove-block"
-            (click)="removeBlock(index); ctx.close()"
+            [disabled]="corefile.saving()"
+            (click)="removeEntry(entry, position); ctx.close()"
           >
             <ng-icon name="lucideTrash2" />
             Remove

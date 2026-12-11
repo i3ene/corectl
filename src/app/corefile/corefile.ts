@@ -32,17 +32,32 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import {
+  type CorefileDocument,
   type CorefileDirective,
   directiveHeader,
   insertServerBlock,
   insertSnippet,
   moveDirectiveTo,
   removeServerBlock,
+  removeSnippet,
 } from '../../shared/coredns/document';
 import { focusMoved } from '../reorder';
 import { ViewModeService } from '../view-mode.service';
 import { ViewToggle } from '../view-toggle/view-toggle';
 import { CorefileService } from './corefile.service';
+
+interface ListEntry {
+  kind: 'blocks' | 'snippets';
+  index: number;
+  node: CorefileDirective;
+}
+
+function listEntries({ serverBlocks, snippets }: CorefileDocument): ListEntry[] {
+  return [
+    ...serverBlocks.map((node, index): ListEntry => ({ kind: 'blocks', index, node })),
+    ...snippets.map((node, index): ListEntry => ({ kind: 'snippets', index, node })),
+  ].sort((a, b) => a.node.start - b.node.start);
+}
 
 @Component({
   selector: 'app-corefile',
@@ -88,14 +103,15 @@ export class Corefile {
   protected readonly views = inject(ViewModeService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
-  protected readonly error = signal('');
-  protected readonly blockError = signal('');
+  protected readonly snippetError = signal('');
+  protected readonly listError = signal('');
   protected readonly addError = signal('');
   protected readonly header = directiveHeader;
-  /** Expanded state per block position; kept in sync when blocks move or are removed. */
+  protected readonly entries = computed(() => listEntries(this.corefile.document()));
+  /** Expanded state per list position; kept in sync when entries move or are removed. */
   protected readonly expanded = signal<boolean[]>([]);
   protected readonly allExpanded = computed(() => {
-    const count = this.corefile.document().serverBlocks.length;
+    const count = this.entries().length;
     return count > 0 && this.expanded().slice(0, count).filter(Boolean).length === count;
   });
 
@@ -116,7 +132,7 @@ export class Corefile {
   }
 
   protected toggleAll(): void {
-    const count = this.corefile.document().serverBlocks.length;
+    const count = this.entries().length;
     this.expanded.set(Array<boolean>(count).fill(!this.allExpanded()));
   }
 
@@ -128,11 +144,13 @@ export class Corefile {
     try {
       const { source, index } = insertSnippet(this.corefile.source(), input.value.trim());
       this.corefile.update(source);
-      this.error.set('');
+      this.snippetError.set('');
       input.value = '';
       void this.router.navigate(['/corefile/snippets', index]);
     } catch (error: unknown) {
-      this.error.set(error instanceof Error ? error.message : 'Unable to create the snippet.');
+      this.snippetError.set(
+        error instanceof Error ? error.message : 'Unable to create the snippet.',
+      );
     }
   }
 
@@ -151,57 +169,52 @@ export class Corefile {
     }
   }
 
-  protected removeBlock(index: number): void {
+  protected removeEntry(entry: ListEntry, position: number): void {
     try {
-      this.corefile.update(removeServerBlock(this.corefile.source(), index));
-      this.expanded.update((current) => current.filter((_, i) => i !== index));
-      this.blockError.set('');
-      // Rows are tracked by position: the dialog returns focus to the same row, which now shows
-      // the next block. When the last row is gone, move focus to the new last row or the form.
-      const remaining = this.corefile.document().serverBlocks.length;
-      if (index >= remaining) {
-        afterNextRender(
-          () =>
-            document
-              .getElementById(remaining ? `block-${remaining - 1}-remove` : 'block-addresses')
-              ?.focus(),
-          { injector: this.injector },
-        );
-      }
-    } catch (error: unknown) {
-      this.blockError.set(
-        error instanceof Error ? error.message : 'Unable to remove the server block.',
+      const remove = entry.kind === 'snippets' ? removeSnippet : removeServerBlock;
+      this.corefile.update(remove(this.corefile.source(), entry.index));
+      this.expanded.update((current) => current.filter((_, i) => i !== position));
+      this.listError.set('');
+
+      const next = Math.min(position, this.entries().length - 1);
+      const action = this.views.blocks() === 'cards' ? 'toggle' : 'remove';
+      afterNextRender(
+        () =>
+          document
+            .getElementById(next < 0 ? 'block-addresses' : `block-${next}-${action}`)
+            ?.focus(),
+        { injector: this.injector },
       );
+    } catch (error: unknown) {
+      this.listError.set(error instanceof Error ? error.message : 'Unable to remove the entry.');
     }
   }
 
-  protected moveBlock(from: number, to: number, focus = true): void {
+  protected moveEntry(from: number, to: number, focus = true): void {
     if (from === to) return;
     try {
       const source = moveDirectiveTo(
         this.corefile.source(),
-        (document) => document.serverBlocks,
+        (document) => listEntries(document).map((entry) => entry.node),
         from,
         to,
       );
       this.corefile.update(source);
       this.expanded.update((current) => {
-        const count = this.corefile.document().serverBlocks.length;
+        const count = this.entries().length;
         const next = Array.from({ length: count }, (_, i) => current[i] ?? false);
         const [moved] = next.splice(from, 1);
         next.splice(to, 0, moved);
         return next;
       });
-      this.blockError.set('');
+      this.listError.set('');
       if (focus) focusMoved(this.injector, 'block', to, to < from);
     } catch (error: unknown) {
-      this.blockError.set(
-        error instanceof Error ? error.message : 'Unable to move the server block.',
-      );
+      this.listError.set(error instanceof Error ? error.message : 'Unable to move the entry.');
     }
   }
 
-  protected dropBlock(event: CdkDragDrop<unknown>): void {
-    this.moveBlock(event.previousIndex, event.currentIndex, false);
+  protected dropEntry(event: CdkDragDrop<unknown>): void {
+    this.moveEntry(event.previousIndex, event.currentIndex, false);
   }
 }

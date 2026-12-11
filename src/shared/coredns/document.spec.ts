@@ -11,6 +11,7 @@ import {
   parseDirectives,
   removeDirective,
   removeServerBlock,
+  removeSnippet,
   replaceBlockAddresses,
   replaceDirective,
 } from './document';
@@ -242,5 +243,23 @@ import zones/*
     );
     expect(removeServerBlock('. {\n}\n', 0)).toBe('');
     expect(() => removeServerBlock(input, 5)).toThrow('does not exist');
+  });
+
+  it('removes only the selected snippet and its attached comments', () => {
+    const input =
+      '. {\n  errors\n}\n\n# reusable logs\n(logs) {\n  log\n} # logs\n\nimport extras/*\n\n(cache) {\n  cache 30\n}\n';
+    expect(removeSnippet(input, 0)).toBe(
+      '. {\n  errors\n}\n\nimport extras/*\n\n(cache) {\n  cache 30\n}\n',
+    );
+  });
+
+  it.each([
+    '. {\n  import common\n}\n',
+    '(other) {\n  import "common" extra\n}\n',
+    'import common\n',
+  ])('does not remove a snippet imported by %s', (importer) => {
+    expect(() => removeSnippet('(common) {\n  errors\n}\n' + importer, 0)).toThrow(
+      'Remove "import common" before removing (common).',
+    );
   });
 });

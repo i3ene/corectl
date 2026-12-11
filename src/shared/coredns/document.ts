@@ -334,32 +334,37 @@ export function moveDirective(
     source.slice(first.end, second.start) +
     source.slice(first.start, first.end) +
     source.slice(second.end);
-  parseCorefile(next);
-  checkSnippetOrder(next);
+  checkSnippetOrder(parseCorefile(next));
   return next;
 }
 
-/** Ensures every `import <snippet>` appears after the snippet's definition, as CoreDNS requires. */
-function checkSnippetOrder(source: string): void {
-  const nodes = parseDirectives(source);
-  const snippets = new Map(
-    nodes
-      .filter((node) => /^\([^()\s]+\)$/.test(node.name) && node.open !== undefined)
-      .map((node) => [node.name.slice(1, -1), node.start]),
-  );
-  const visit = (directives: CorefileDirective[]): void => {
-    for (const node of directives) {
-      const name = node.name === 'import' ? node.args[0]?.text : undefined;
-      const defined = name === undefined ? undefined : snippets.get(name);
-      if (defined !== undefined && defined > node.start) {
-        throw new CorefileSyntaxError(
-          `"import ${name}" must stay below the (${name}) snippet definition.`,
-        );
-      }
-      visit(node.children);
+function* importReferences(
+  directives: readonly CorefileDirective[],
+): Generator<{ name: string; start: number }> {
+  for (const node of directives) {
+    const target = node.name === 'import' ? node.args[0]?.text : undefined;
+    if (target !== undefined) {
+      yield { name: target.replace(/^"(.*)"$/, '$1'), start: node.start };
     }
-  };
-  visit(nodes);
+    yield* importReferences(node.children);
+  }
+}
+
+/** Ensures every `import <snippet>` appears after the snippet's definition, as CoreDNS requires. */
+function checkSnippetOrder(document: CorefileDocument): void {
+  const snippets = new Map(document.snippets.map((node) => [node.name.slice(1, -1), node.start]));
+  for (const { name, start } of importReferences([
+    ...document.snippets,
+    ...document.serverBlocks,
+    ...document.imports,
+  ])) {
+    const defined = snippets.get(name);
+    if (defined !== undefined && defined > start) {
+      throw new CorefileSyntaxError(
+        `"import ${name}" must stay below the (${name}) snippet definition.`,
+      );
+    }
+  }
 }
 
 /**
@@ -460,14 +465,36 @@ export function insertServerBlock(
   return { source: next, index };
 }
 
-/**
- * Removes `serverBlocks[index]` together with comment lines directly above it, without leaving
- * extra blank lines behind.
- */
 export function removeServerBlock(source: string, index: number): string {
+  return removeTopLevelBlock(source, 'serverBlocks', index);
+}
+
+export function removeSnippet(source: string, index: number): string {
+  return removeTopLevelBlock(source, 'snippets', index);
+}
+
+/** Removes a top-level block and its attached comments without leaving extra blank lines. */
+function removeTopLevelBlock(
+  source: string,
+  list: 'serverBlocks' | 'snippets',
+  index: number,
+): string {
   const document = parseCorefile(source);
-  const node = document.serverBlocks[index];
-  if (!node) throw new CorefileSyntaxError('The server block does not exist.');
+  const node = document[list][index];
+  const label = list === 'snippets' ? 'snippet' : 'server block';
+  if (!node) throw new CorefileSyntaxError(`The ${label} does not exist.`);
+  if (list === 'snippets') {
+    const name = node.name.slice(1, -1);
+    for (const reference of importReferences([
+      ...document.snippets.filter((snippet) => snippet !== node),
+      ...document.serverBlocks,
+      ...document.imports,
+    ])) {
+      if (name === reference.name) {
+        throw new CorefileSyntaxError(`Remove "import ${name}" before removing ${node.name}.`);
+      }
+    }
+  }
   let { start, end } = directiveSpan(source, node);
   const lineStart = source.lastIndexOf('\n', start - 1) + 1;
   const lineEnd = source.indexOf('\n', end);
@@ -486,8 +513,8 @@ export function removeServerBlock(source: string, index: number): string {
   }
   if (!after.trim()) before = before.replace(/\s*$/, before.trim() ? '\n' : '');
   const next = before + after;
-  if (parseCorefile(next).serverBlocks.length !== document.serverBlocks.length - 1) {
-    throw new CorefileSyntaxError('The server block could not be removed.');
+  if (parseCorefile(next)[list].length !== document[list].length - 1) {
+    throw new CorefileSyntaxError(`The ${label} could not be removed.`);
   }
   return next;
 }
