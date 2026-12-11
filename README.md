@@ -59,14 +59,15 @@ building does not contact Kubernetes.
 - **Apply to draft** applies a card's local edits. **Save to Kubernetes** (the
   save icon in the header) is the only action that writes to the cluster. It
   first opens a confirmation dialog with a line diff of the changes since the
-  last load or save. A successful save shows a toast whose **Reload** action
-  opens the reload confirmation dialog, and a pulsing dot stays on the Reload
-  button until the Corefile is reloaded.
+  last load or save. A successful save shows a confirmation toast; no reload
+  is needed because the API returns the saved Corefile.
   Unapplied card edits block saving and navigation; applied drafts survive
   navigation within the app.
 - **Reload** (the refresh icon in the header) always asks for confirmation
   first; with unsaved changes or unapplied edits, the dialog warns that they
-  will be discarded.
+  will be discarded. It is hidden while the view is up to date: no local
+  changes, no change in Kubernetes, and live sync connected (including right
+  after your own save). It is shown when loading failed or live sync is offline.
   A ConfigMap `resourceVersion` protects against concurrent writers; conflicts
   keep the local draft intact.
 - Live sync: the server watches the ConfigMap and pushes every change to all

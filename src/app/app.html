@@ -51,41 +51,43 @@
         {{ corefile.syncConnected() ? 'Live' : 'Offline' }}
       </span>
       <hlm-alert-dialog #reloadDialog>
-        <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
-        <span
-          class="relative inline-flex"
-          position="bottom"
-          [hlmTooltip]="reloadLabel()"
-          [tooltipDisabled]="!(corefile.loading() || corefile.saving())"
-        >
-          <button
-            hlmAlertDialogTrigger
-            hlmBtn
-            variant="outline"
-            size="icon"
-            type="button"
-            id="reload"
+        @if (showReload()) {
+          <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
+          <span
+            class="relative inline-flex"
             position="bottom"
-            [attr.aria-label]="reloadLabel()"
             [hlmTooltip]="reloadLabel()"
-            [disabled]="corefile.loading() || corefile.saving()"
+            [tooltipDisabled]="!(corefile.loading() || corefile.saving())"
           >
-            <ng-icon name="lucideRefreshCw" [class.animate-spin]="corefile.loading()" />
-          </button>
-          @if (corefile.remoteChange() || corefile.reloadPending()) {
-            <span
-              id="remote-change-indicator"
-              class="pointer-events-none absolute -top-1 -right-1 flex size-3"
-              aria-hidden="true"
+            <button
+              hlmAlertDialogTrigger
+              hlmBtn
+              variant="outline"
+              size="icon"
+              type="button"
+              id="reload"
+              position="bottom"
+              [attr.aria-label]="reloadLabel()"
+              [hlmTooltip]="reloadLabel()"
+              [disabled]="corefile.loading() || corefile.saving()"
             >
+              <ng-icon name="lucideRefreshCw" [class.animate-spin]="corefile.loading()" />
+            </button>
+            @if (corefile.remoteChange()) {
               <span
-                class="absolute inline-flex size-full rounded-full bg-teal-400 opacity-75 motion-safe:animate-ping"
-              ></span>
-              <span class="relative inline-flex size-3 rounded-full bg-teal-500"></span>
-            </span>
-          }
-        </span>
-        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
+                id="remote-change-indicator"
+                class="pointer-events-none absolute -top-1 -right-1 flex size-3"
+                aria-hidden="true"
+              >
+                <span
+                  class="absolute inline-flex size-full rounded-full bg-teal-400 opacity-75 motion-safe:animate-ping"
+                ></span>
+                <span class="relative inline-flex size-3 rounded-full bg-teal-500"></span>
+              </span>
+            }
+          </span>
+        }
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
           @if (corefile.remoteChange()) {
             <hlm-alert-dialog-header>
               <hlm-alert-dialog-media class="bg-teal-500/10 text-teal-600 dark:text-teal-400">

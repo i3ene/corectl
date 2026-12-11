@@ -87,12 +87,29 @@ export class App {
       this.corefile.remoteChange() !== null,
   );
 
+  /**
+   * Reload is only shown when it can change something: local changes, a change in Kubernetes,
+   * a failed load, or a disconnected live stream (state may be stale). A successful save needs no
+   * reload: the API confirms the saved Corefile, so the client already has the latest version.
+   * While loading or saving it stays visible (disabled) so the header does not jump mid-action.
+   */
+  protected readonly showReload = computed(() => {
+    const corefile = this.corefile;
+    return (
+      corefile.loading() ||
+      corefile.saving() ||
+      !corefile.loaded() ||
+      !!corefile.error() ||
+      !corefile.syncConnected() ||
+      this.hasChanges() ||
+      !!corefile.remoteChange()
+    );
+  });
+
   protected readonly reloadLabel = computed(() =>
     this.corefile.remoteChange()
       ? 'The Corefile was changed in Kubernetes: reload or keep your changes'
-      : this.corefile.reloadPending()
-        ? 'Saved to Kubernetes: reload to load the saved Corefile'
-        : 'Reload from Kubernetes',
+      : 'Reload from Kubernetes',
   );
 
   protected readonly saveLabel = computed(() => {
@@ -123,13 +140,11 @@ export class App {
     if (this.corefile.dirty() || this.corefile.pending()) event.preventDefault();
   }
 
-  /** Saves after confirmation; the toast's Reload action asks for confirmation again. */
   protected async save(): Promise<void> {
     if (!(await this.corefile.save())) return;
     toast.success('Saved to Kubernetes', {
       description: 'CoreDNS applies the new Corefile on its next reload.',
       closeButton: true,
-      action: { label: 'Reload', onClick: () => this.reloadDialog().open() },
     });
   }
 

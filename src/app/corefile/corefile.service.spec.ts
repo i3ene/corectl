@@ -31,7 +31,6 @@ describe('Corefile drafts', () => {
     expect(request.request.body).toEqual({ source: service.source(), resourceVersion: '1' });
     request.flush({ message: 'Reload before saving.' }, { status: 409, statusText: 'Conflict' });
     expect(await save).toBe(false);
-    expect(service.reloadPending()).toBe(false);
     expect(service.dirty()).toBe(true);
     expect(service.error()).toContain('Reload');
     expect(service.source()).toContain('log');
@@ -39,11 +38,6 @@ describe('Corefile drafts', () => {
     http.expectOne('/api/corefile').flush({ source: service.source(), resourceVersion: '2' });
     expect(await retry).toBe(true);
     expect(service.dirty()).toBe(false);
-    expect(service.reloadPending()).toBe(true);
-    const reload = service.load(true);
-    http.expectOne('/api/corefile').flush({ source: service.source(), resourceVersion: '2' });
-    await reload;
-    expect(service.reloadPending()).toBe(false);
     http.verify();
   });
 
