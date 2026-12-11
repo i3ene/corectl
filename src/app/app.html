@@ -23,7 +23,8 @@
         [attr.aria-label]="
           theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
         "
-        [attr.title]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        [hlmTooltip]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        position="bottom"
         (click)="theme.toggle()"
       >
         <ng-icon [name]="theme.theme() === 'dark' ? 'lucideSun' : 'lucideMoon'" />
@@ -32,13 +33,15 @@
         <span class="text-sm text-muted-foreground">Unsaved changes</span>
       }
       <span
-        class="flex items-center gap-1.5 text-sm text-muted-foreground"
+        class="flex items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         role="status"
-        [attr.title]="
+        tabindex="0"
+        [hlmTooltip]="
           corefile.syncConnected()
             ? 'Changes made in Kubernetes appear automatically'
             : 'Not receiving live updates; use Reload to fetch changes'
         "
+        position="bottom"
       >
         <span
           class="size-2 rounded-full bg-muted-foreground"
@@ -47,33 +50,52 @@
         ></span>
         {{ corefile.syncConnected() ? 'Live' : 'Offline' }}
       </span>
-      <button
-        hlmBtn
-        variant="outline"
-        (click)="reload()"
-        [disabled]="corefile.loading() || corefile.saving()"
+      <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
+      <span
+        class="inline-flex"
+        hlmTooltip="Reload from Kubernetes"
+        position="bottom"
+        [tooltipDisabled]="!(corefile.loading() || corefile.saving())"
       >
-        <ng-icon name="lucideRefreshCw" />
-        Reload
-      </button>
-      <button
-        hlmBtn
-        (click)="corefile.save()"
-        [disabled]="
-          !corefile.loaded() ||
-          !corefile.dirty() ||
-          corefile.pending() ||
-          corefile.saving() ||
-          corefile.loading()
-        "
+        <button
+          hlmBtn
+          variant="outline"
+          size="icon"
+          type="button"
+          id="reload"
+          aria-label="Reload from Kubernetes"
+          hlmTooltip="Reload from Kubernetes"
+          position="bottom"
+          (click)="reload()"
+          [disabled]="corefile.loading() || corefile.saving()"
+        >
+          <ng-icon name="lucideRefreshCw" [class.animate-spin]="corefile.loading()" />
+        </button>
+      </span>
+      <span
+        class="inline-flex"
+        position="bottom"
+        [hlmTooltip]="saveLabel()"
+        [tooltipDisabled]="!saveDisabled()"
       >
-        @if (corefile.saving()) {
-          <ng-icon name="lucideLoaderCircle" class="animate-spin" />
-        } @else {
-          <ng-icon name="lucideSave" />
-        }
-        {{ corefile.saving() ? 'Saving...' : 'Save to Kubernetes' }}
-      </button>
+        <button
+          hlmBtn
+          size="icon"
+          type="button"
+          id="save"
+          position="bottom"
+          [attr.aria-label]="saveLabel()"
+          [hlmTooltip]="saveLabel()"
+          (click)="corefile.save()"
+          [disabled]="saveDisabled()"
+        >
+          @if (corefile.saving()) {
+            <ng-icon name="lucideLoaderCircle" class="animate-spin" />
+          } @else {
+            <ng-icon name="lucideSave" />
+          }
+        </button>
+      </span>
     </div>
   </header>
   @if (confirmReload()) {

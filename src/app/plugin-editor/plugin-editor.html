@@ -6,10 +6,10 @@
   (expandedChange)="expanded.set($event)"
 >
   <div hlmCardHeader>
-    <div class="flex min-w-0 items-center gap-2">
+    <div class="flex min-w-0 items-start gap-2">
       <span
         cdkDragHandle
-        title="Drag to reorder"
+        hlmTooltip="Drag to reorder"
         aria-hidden="true"
         class="-ms-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
         [class.cursor-grab]="!moveDisabled()"
@@ -20,27 +20,31 @@
       <h2 hlmCardTitle class="min-w-0 flex-1">
         <button
           hlmCollapsibleTrigger
-          class="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="flex w-full min-w-0 flex-col rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           [id]="'plugin-' + index() + '-toggle'"
           [attr.aria-controls]="'plugin-' + index() + '-content'"
         >
-          <ng-icon
-            name="lucideChevronRight"
-            class="shrink-0 transition-transform"
-            [class.rotate-90]="expanded()"
-          />
-          <span class="font-mono">{{ node().name }}</span>
-          @if (definition().title) {
-            <span class="text-sm font-normal text-muted-foreground">{{ definition().title }}</span>
-          }
-          @if (external()) {
-            <span hlmBadge variant="secondary">External</span>
-          } @else if (!registered()) {
-            <span hlmBadge variant="outline">Unregistered</span>
-          }
-          @if (changed()) {
-            <span hlmBadge>Unapplied changes</span>
-          }
+          <span class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+            <ng-icon
+              name="lucideChevronRight"
+              class="shrink-0 transition-transform"
+              [class.rotate-90]="expanded()"
+            />
+            <span class="font-mono">{{ node().name }}</span>
+            @if (definition().title) {
+              <span class="text-sm font-normal text-muted-foreground">{{
+                definition().title
+              }}</span>
+            }
+            @if (external()) {
+              <span hlmBadge variant="secondary">External</span>
+            } @else if (!registered()) {
+              <span hlmBadge variant="outline">Unregistered</span>
+            }
+            @if (changed()) {
+              <span hlmBadge>Unapplied changes</span>
+            }
+          </span>
           @if (!expanded() && summary()) {
             <span
               class="w-full truncate ps-6 font-mono text-xs font-normal text-muted-foreground"
@@ -58,6 +62,7 @@
         type="button"
         [id]="'plugin-' + index() + '-move-up'"
         [attr.aria-label]="'Move ' + node().name + ' up'"
+        [hlmTooltip]="'Move ' + node().name + ' up'"
         [disabled]="first() || moveDisabled()"
         (click)="moved.emit(-1)"
       >
@@ -70,6 +75,7 @@
         type="button"
         [id]="'plugin-' + index() + '-move-down'"
         [attr.aria-label]="'Move ' + node().name + ' down'"
+        [hlmTooltip]="'Move ' + node().name + ' down'"
         [disabled]="last() || moveDisabled()"
         (click)="moved.emit(1)"
       >

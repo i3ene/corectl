@@ -32,7 +32,7 @@ describe('CorefileWatcher', () => {
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(watch).toHaveBeenCalledWith(
       '/api/v1/namespaces/kube-system/configmaps',
-      { fieldSelector: 'metadata.name=coredns' },
+      { fieldSelector: 'metadata.name=coredns', timeoutSeconds: '300' },
       expect.any(Function),
       expect.any(Function),
     );
@@ -61,5 +61,22 @@ describe('CorefileWatcher', () => {
     calls[1].done({ name: 'AbortError' });
     await vi.advanceTimersByTimeAsync(1000);
     expect(calls).toHaveLength(2);
+  });
+
+  it('reconnects immediately and silently after a watch timeout', async () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { watch, calls } = fakeWatch();
+    const watcher = new CorefileWatcher(watch, 1000);
+    const unsubscribe = watcher.subscribe(vi.fn());
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+
+    calls[0].done(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+
+    unsubscribe();
+    error.mockRestore();
   });
 });

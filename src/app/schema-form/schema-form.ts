@@ -2,6 +2,7 @@ import { booleanAttribute, Component, input, linkedSignal, output } from '@angul
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
@@ -31,6 +32,7 @@ interface Variant {
   imports: [
     NgIcon,
     HlmButtonImports,
+    HlmTooltipImports,
     HlmInputImports,
     HlmLabelImports,
     HlmSelectImports,

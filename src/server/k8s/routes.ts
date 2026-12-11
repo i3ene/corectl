@@ -2,11 +2,14 @@ import { json, Router, ErrorRequestHandler, Request, Response } from 'express';
 import { Watch } from '@kubernetes/client-node';
 import { createCorefileHandlers } from './controller';
 import { k8sApi, kubeConfig } from './connection';
-import { CorefileSnapshot, CorefileWatcher } from './corefile-watcher';
+import { CorefileSnapshot, CorefileWatcher, WATCH_TIMEOUT_SECONDS } from './corefile-watcher';
 import { CorefileSyntaxError } from '../../shared/coredns/document';
 
 export const router = Router();
 const watch = new Watch(kubeConfig);
+// The client aborts any watch after a fixed 30s by default (private field); let the server end it cleanly instead.
+(watch as unknown as { requestTimeoutMs: number }).requestTimeoutMs =
+  (WATCH_TIMEOUT_SECONDS + 30) * 1000;
 const watcher = new CorefileWatcher((path, query, callback, done) =>
   watch.watch(path, query, callback, done),
 );

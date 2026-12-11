@@ -31,7 +31,7 @@
                 <div class="flex items-center gap-1">
                   <span
                     cdkDragHandle
-                    title="Drag to reorder"
+                    hlmTooltip="Drag to reorder"
                     aria-hidden="true"
                     class="flex size-8 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
                   >
@@ -44,6 +44,7 @@
                     type="button"
                     [id]="'block-' + $index + '-move-up'"
                     [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' up'"
+                    [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' up'"
                     [disabled]="$first || corefile.saving()"
                     (click)="moveBlock($index, $index - 1)"
                   >
@@ -56,6 +57,7 @@
                     type="button"
                     [id]="'block-' + $index + '-move-down'"
                     [attr.aria-label]="'Move ' + header(corefile.source(), block) + ' down'"
+                    [hlmTooltip]="'Move ' + header(corefile.source(), block) + ' down'"
                     [disabled]="$last || corefile.saving()"
                     (click)="moveBlock($index, $index + 1)"
                   >
@@ -69,11 +71,12 @@
                 <a
                   hlmBtn
                   variant="outline"
+                  size="icon"
                   [routerLink]="['/corefile/blocks', $index]"
-                  [attr.aria-label]="'Configure ' + header(corefile.source(), block)"
+                  [attr.aria-label]="'Configure plugins of ' + header(corefile.source(), block)"
+                  [hlmTooltip]="'Configure plugins of ' + header(corefile.source(), block)"
                 >
                   <ng-icon name="lucideSlidersHorizontal" />
-                  Configure plugins
                 </a>
               </td>
             </tr>
@@ -125,10 +128,25 @@
             <label hlmLabel for="snippet-name">New snippet name</label
             ><input hlmInput id="snippet-name" #snippetName placeholder="common" required />
           </div>
-          <button hlmBtn variant="secondary" type="submit" [disabled]="corefile.saving()">
-            <ng-icon name="lucidePlus" />
-            Create snippet
-          </button>
+          <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
+          <span
+            class="inline-flex"
+            hlmTooltip="Create snippet"
+            [tooltipDisabled]="!corefile.saving()"
+          >
+            <button
+              hlmBtn
+              variant="secondary"
+              size="icon"
+              type="submit"
+              id="create-snippet"
+              aria-label="Create snippet"
+              hlmTooltip="Create snippet"
+              [disabled]="corefile.saving()"
+            >
+              <ng-icon name="lucidePlus" />
+            </button>
+          </span>
         </form>
         @if (error()) {
           <p role="alert" class="text-destructive">{{ error() }}</p>

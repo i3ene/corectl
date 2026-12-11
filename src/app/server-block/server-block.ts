@@ -21,6 +21,7 @@ import {
   lucideX,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { pluginDefinitions } from '../../plugins';
@@ -44,6 +45,7 @@ import { PluginEditor } from '../plugin-editor/plugin-editor';
     CdkDropList,
     NgIcon,
     HlmButtonImports,
+    HlmTooltipImports,
     HlmInputImports,
     HlmLabelImports,
     PluginEditor,
@@ -89,6 +91,14 @@ ull while the editor is closed. */
     computation: () => null,
   });
   protected readonly addressError = signal('');
+  protected readonly editAddressesLabel = computed(() =>
+    this.corefile.pending()
+      ? 'Apply or reset plugin edits before editing addresses'
+      : 'Edit addresses',
+  );
+  protected readonly addPluginLabel = computed(() =>
+    this.corefile.pending() ? 'Apply or reset plugin edits before adding a plugin' : 'Add plugin',
+  );
   /** Expanded state per plugin position; kept in sync when plugins move or are removed. */
   protected readonly expanded = linkedSignal<number | undefined, boolean[]>({
     source: this.blockIndex,

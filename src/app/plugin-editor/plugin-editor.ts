@@ -28,6 +28,7 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -64,6 +65,7 @@ function splitDeclaration(declaration: string): PluginEditorValue {
     NgIcon,
     HlmBadgeImports,
     HlmButtonImports,
+    HlmTooltipImports,
     HlmCardImports,
     HlmCollapsibleImports,
     HlmInputImports,

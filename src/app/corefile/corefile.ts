@@ -12,6 +12,7 @@ import {
 import { RouterLink, Router } from '@angular/router';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -29,6 +30,7 @@ import { CorefileService } from './corefile.service';
     CdkDropList,
     HlmTableImports,
     HlmButtonImports,
+    HlmTooltipImports,
     HlmCardImports,
     HlmInputImports,
     HlmLabelImports,

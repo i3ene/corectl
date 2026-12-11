@@ -41,15 +41,17 @@ building does not contact Kubernetes.
   comment move with it; snippets and top-level imports stay in place. A server
   block cannot move above a snippet it imports. Reordering is disabled while a
   card has unapplied edits.
-- **Edit addresses** on a server block page changes its addresses/zones (for
+- **Edit addresses** (the pencil icon next to the heading) on a server block page changes its addresses/zones (for
   example `.`, `example.org`, `.:5353`, `tls://example.org:853`). Each entry
   must be a single token without whitespace or commas, and duplicates are
   rejected. The block body and comments are kept.
-- **Apply to draft** applies a card's local edits. **Save to Kubernetes** is
-  the only action that writes to the cluster. Unapplied card edits block saving
-  and navigation; applied drafts survive navigation within the app.
-- **Reload** asks before discarding changes. A ConfigMap `resourceVersion`
-  protects against concurrent writers; conflicts keep the local draft intact.
+- **Apply to draft** applies a card's local edits. **Save to Kubernetes** (the
+  save icon in the header) is the only action that writes to the cluster.
+  Unapplied card edits block saving and navigation; applied drafts survive
+  navigation within the app.
+- **Reload** (the refresh icon in the header) asks before discarding changes.
+  A ConfigMap `resourceVersion` protects against concurrent writers; conflicts
+  keep the local draft intact.
 - Live sync: the server watches the ConfigMap and pushes every change to all
   open clients via Server-Sent Events (`GET /api/corefile/events`). Clients
   without local changes reload automatically. Clients with saved-draft or

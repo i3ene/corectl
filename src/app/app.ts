@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -12,12 +12,13 @@ import {
   lucideSun,
 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { CorefileService } from './corefile/corefile.service';
 import { ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, NgIcon, HlmButtonImports],
+  imports: [RouterOutlet, RouterLink, NgIcon, HlmButtonImports, HlmTooltipImports],
   providers: [
     provideIcons({
       lucideDownload,
@@ -38,6 +39,23 @@ export class App {
   protected readonly corefile = inject(CorefileService);
   protected readonly theme = inject(ThemeService);
   protected readonly confirmReload = signal(false);
+
+  protected readonly saveDisabled = computed(
+    () =>
+      !this.corefile.loaded() ||
+      !this.corefile.dirty() ||
+      this.corefile.pending() ||
+      this.corefile.saving() ||
+      this.corefile.loading(),
+  );
+
+  protected readonly saveLabel = computed(() => {
+    if (this.corefile.saving()) return 'Saving to Kubernetes...';
+    if (this.corefile.loading() || !this.corefile.loaded()) return 'Save to Kubernetes';
+    if (this.corefile.pending()) return 'Apply or reset plugin edits before saving';
+    if (!this.corefile.dirty()) return 'Save to Kubernetes (no unsaved changes)';
+    return 'Save to Kubernetes';
+  });
 
   protected beforeUnload(event: BeforeUnloadEvent): void {
     if (this.corefile.dirty() || this.corefile.pending()) event.preventDefault();

@@ -15,6 +15,9 @@ type Listener = (snapshot: CorefileSnapshot) => void;
 
 const CONFIG_MAPS = '/api/v1/namespaces/kube-system/configmaps';
 
+/** Server-side watch duration; Kubernetes ends the stream cleanly after it. */
+export const WATCH_TIMEOUT_SECONDS = 300;
+
 /**
  * Watches the CoreDNS ConfigMap while at least one listener is subscribed and
  * broadcasts every new Corefile revision. Restarts the watch after it ends,
@@ -56,7 +59,7 @@ export class CorefileWatcher {
     try {
       const request = await this.watch(
         CONFIG_MAPS,
-        { fieldSelector: 'metadata.name=coredns' },
+        { fieldSelector: 'metadata.name=coredns', timeoutSeconds: String(WATCH_TIMEOUT_SECONDS) },
         (phase, object) => this.received(phase, object),
         (error) => this.ended(request, error),
       );
@@ -83,12 +86,13 @@ export class CorefileWatcher {
   private ended(request: { abort(): void } | undefined, error: unknown): void {
     if (request && this.request !== request) return;
     this.request = undefined;
-    if (error && (error as { name?: string }).name !== 'AbortError') {
-      console.error('CoreDNS ConfigMap watch ended', error);
-    }
+    const name = (error as { name?: string } | null | undefined)?.name;
+    // Timeouts are routine reconnects of a long-lived watch, not failures.
+    const failed = !!error && name !== 'AbortError' && name !== 'TimeoutError';
+    if (failed) console.error('CoreDNS ConfigMap watch ended', error);
     if (this.listeners.size) {
       clearTimeout(this.retry);
-      this.retry = setTimeout(() => void this.start(), this.retryDelayMs);
+      this.retry = setTimeout(() => void this.start(), failed ? this.retryDelayMs : 0);
     }
   }
 
