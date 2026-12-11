@@ -159,6 +159,12 @@ export class PluginEditor {
   protected switchMode(next: string): void {
     if ((next !== 'form' && next !== 'raw') || next === this.mode()) return;
     try {
+      // Without edits, keep the original text; re-serializing may reorder or reformat options.
+      if (!this.changed()) {
+        this.reset();
+        this.mode.set(next);
+        return;
+      }
       const declaration = this.declaration();
       if (next === 'raw') {
         this.raw.set(splitDeclaration(declaration));

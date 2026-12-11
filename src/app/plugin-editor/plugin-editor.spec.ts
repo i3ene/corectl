@@ -65,6 +65,24 @@ describe('plugin editor', () => {
     fixture.destroy();
   });
 
+  it('does not report changes when switching modes without editing', async () => {
+    const { service, fixture, element } = await render(
+      '. {\n  kubernetes cluster.local in-addr.arpa {\n    ttl 30\n    pods insecure\n    fallthrough in-addr.arpa\n  }\n  hosts {\n    10.0.0.1 a.example\n    fallthrough\n  }\n}\n',
+    );
+    button(element, 'Raw').click();
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLInputElement>('#plugin-args-0')!.value).toBe(
+      'cluster.local in-addr.arpa',
+    );
+    expect(element.textContent).not.toContain('Unapplied changes');
+    expect(service.pending()).toBe(false);
+    button(element, 'Form').click();
+    await fixture.whenStable();
+    expect(element.textContent).not.toContain('Unapplied changes');
+    expect(service.pending()).toBe(false);
+    fixture.destroy();
+  });
+
   it('opens declarations the form cannot reproduce in the raw editor', async () => {
     const source = '. {\n forward . 1.1.1.1 {\n # primary\n policy random\n }\n}';
     const { service, fixture, element } = await render(source);
