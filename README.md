@@ -20,6 +20,16 @@ environment. The application backend needs permission to get, update, and watch 
 CoreDNS pods and access `pods/proxy` in `kube-system` for the live metrics overview. Routes render
 on the client and fetch configuration at runtime; building does not contact Kubernetes.
 
+The Angular client in `src/app` is organized as follows; every component has separate
+`.ts`, `.html` and `.css` files:
+
+- `pages/`: routed pages (`dashboard`, `block`, `plugin`, `metrics`), named `*-page`.
+- `components/`: reusable components, grouped into `common` (breadcrumb, view toggle),
+  `layout` (header, theme toggle), `corefile` (block and plugin lists, forms, editors,
+  save/reload) and `metrics` (charts, pod table).
+- `services/`: injectable state and API access; `guards/`: route guards.
+- `utils/`: pure helper functions such as metrics series and Corefile entry mapping.
+
 ## Editing
 
 - The first page lists server blocks and reusable snippets together in Corefile

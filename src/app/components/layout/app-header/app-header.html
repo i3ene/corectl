@@ -1,0 +1,36 @@
+<header class="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+  <a routerLink="/corefile">
+    <img src="/cube.svg" alt="corectl logo" class="inline-block h-6 mr-2" />
+    <span [style.margin-right.px]="1" class="text-xl font-bold text-[#0B2A35] dark:text-white"
+      >core</span
+    >
+    <span
+      class="text-lg font-semibold tracking-wider"
+      [style.background-image]="'linear-gradient(to right, #0E9AA7, #2DD4BF)'"
+      [style.color]="'transparent'"
+      [style.background-clip]="'text'"
+      >ctl</span
+    >
+  </a>
+  <div class="flex flex-wrap items-center gap-3">
+    <a
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      routerLink="/metrics"
+      id="metrics-link"
+      aria-label="DNS metrics"
+      hlmTooltip="DNS metrics"
+      position="bottom"
+    >
+      <ng-icon name="lucideChartArea" />
+    </a>
+    <app-theme-toggle />
+    @if (corefile.dirty()) {
+      <span class="text-sm text-muted-foreground">Unsaved changes</span>
+    }
+    <app-sync-status />
+    <app-reload-button />
+    <app-save-button />
+  </div>
+</header>

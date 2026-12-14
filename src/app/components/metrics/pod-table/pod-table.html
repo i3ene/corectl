@@ -1,0 +1,40 @@
+<section class="rounded-xl border bg-card p-4" aria-labelledby="pod-table-title">
+  <h3 id="pod-table-title" class="mb-3 font-medium">Pods</h3>
+  <div hlmTableContainer>
+    <table hlmTable>
+      <thead hlmTableHeader>
+        <tr hlmTableRow>
+          <th hlmTableHead>Pod</th>
+          <th hlmTableHead class="text-right">Responses/s</th>
+          <th hlmTableHead class="text-right">Avg. response time</th>
+          <th hlmTableHead class="text-right">Cache hit ratio</th>
+          <th hlmTableHead class="text-right">Cached records</th>
+        </tr>
+      </thead>
+      <tbody hlmTableBody>
+        @for (pod of pods(); track pod.name) {
+          <tr hlmTableRow>
+            <td hlmTableCell class="font-mono">{{ pod.name }}</td>
+            <td hlmTableCell class="text-right tabular-nums">
+              {{ pod.responseRate === null ? '–' : (pod.responseRate | number: '1.0-1') }}
+            </td>
+            <td hlmTableCell class="text-right tabular-nums">
+              {{ pod.latencyMs === null ? '–' : (pod.latencyMs | number: '1.0-2') + ' ms' }}
+            </td>
+            <td hlmTableCell class="text-right tabular-nums">
+              {{
+                pod.cacheHitPercent === null ? '–' : (pod.cacheHitPercent | number: '1.0-0') + '%'
+              }}
+            </td>
+            <td hlmTableCell class="text-right tabular-nums">
+              {{ pod.cacheEntries === null ? '–' : (pod.cacheEntries | number) }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-xs text-muted-foreground">
+    Rates and ratios cover the last sampling interval.
+  </p>
+</section>

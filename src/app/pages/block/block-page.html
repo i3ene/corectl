@@ -1,0 +1,27 @@
+<div class="space-y-6">
+  <app-breadcrumb [items]="crumbs()" backLabel="Back to server blocks and snippets" />
+  @if (corefile.loading()) {
+    <p role="status">Loading Corefile...</p>
+  }
+  @if (corefile.loaded()) {
+    @if (block(); as selected) {
+      <div>
+        <app-block-header [block]="selected" [blockIndex]="blockIndex()!" [snippet]="isSnippet" />
+        <p class="mt-2 text-muted-foreground">
+          {{ selected.children.length }} plugins, in Corefile order. Drag the handle or use the
+          arrows to reorder them. Apply edits to the draft, then save to Kubernetes.
+        </p>
+      </div>
+      <app-plugin-list
+        #pluginList
+        [block]="selected"
+        [blockIndex]="blockIndex()!"
+        [snippet]="isSnippet"
+      />
+      <app-add-plugin-form [block]="selected" (added)="pluginList.expand($event)" />
+    } @else {
+      <h1 class="text-2xl font-semibold">Block not found</h1>
+      <p role="alert">This server block or snippet does not exist in the loaded Corefile.</p>
+    }
+  }
+</div>

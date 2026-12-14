@@ -1,0 +1,50 @@
+<form
+  role="group"
+  class="max-w-xl space-y-1.5"
+  aria-labelledby="add-plugin-title"
+  (submit)="$event.preventDefault(); addPlugin(pluginName.value)"
+>
+  <h2 id="add-plugin-title" class="text-sm font-medium">Add plugin</h2>
+  <div class="flex gap-2">
+    <input
+      hlmInput
+      id="new-plugin"
+      class="min-w-0 flex-1 font-mono"
+      #pluginName
+      list="plugin-names"
+      placeholder="forward, cache, import..."
+      required
+      aria-label="Plugin name or snippet import"
+      aria-describedby="new-plugin-hint"
+      [disabled]="corefile.saving() || corefile.pending()"
+    />
+    <!-- Disabled buttons get no pointer events, so the wrapper shows the reason then. -->
+    <span
+      class="inline-flex"
+      [hlmTooltip]="addPluginLabel()"
+      [tooltipDisabled]="!(corefile.saving() || corefile.pending())"
+    >
+      <button
+        hlmBtn
+        type="submit"
+        id="add-plugin"
+        aria-label="Add plugin"
+        [disabled]="corefile.saving() || corefile.pending()"
+      >
+        <ng-icon name="lucidePlus" />
+        Add
+      </button>
+    </span>
+  </div>
+  <datalist id="plugin-names">
+    @for (definition of definitions; track definition.name) {
+      <option [value]="definition.name"></option>
+    }
+  </datalist>
+  <p id="new-plugin-hint" class="text-xs text-muted-foreground">
+    Pick a plugin, or type <code>import &lt;snippet&gt;</code>. It is added at the end of the block.
+  </p>
+  @if (error()) {
+    <p role="alert" class="text-sm text-destructive">{{ error() }}</p>
+  }
+</form>

@@ -1,0 +1,77 @@
+<div hlmTabs role="group" tab="block" aria-labelledby="add-entry-title">
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 id="add-entry-title" class="text-sm font-medium">Add</h2>
+    <div hlmTabsList aria-label="Type to add">
+      <button hlmTabsTrigger="block" type="button">Server block</button>
+      <button hlmTabsTrigger="snippet" type="button">Snippet</button>
+    </div>
+  </div>
+  <form
+    hlmTabsContent="block"
+    class="space-y-1.5"
+    (submit)="$event.preventDefault(); addBlock(blockAddresses)"
+  >
+    <div class="flex gap-2">
+      <input
+        hlmInput
+        id="block-addresses"
+        class="min-w-0 flex-1 font-mono"
+        #blockAddresses
+        placeholder="example.org:53"
+        required
+        aria-label="New server block addresses / zones"
+        aria-describedby="block-addresses-hint"
+      />
+      <button
+        hlmBtn
+        type="submit"
+        id="add-block"
+        aria-label="Add server block"
+        [disabled]="corefile.saving()"
+      >
+        <ng-icon name="lucidePlus" />
+        Add
+      </button>
+    </div>
+    <p id="block-addresses-hint" class="text-xs text-muted-foreground">
+      Separate multiple addresses with spaces. The block is added at the end without plugins.
+    </p>
+    @if (addError()) {
+      <p role="alert" class="text-sm text-destructive">{{ addError() }}</p>
+    }
+  </form>
+  <form
+    hlmTabsContent="snippet"
+    class="space-y-1.5"
+    (submit)="$event.preventDefault(); createSnippet(snippetName)"
+  >
+    <div class="flex gap-2">
+      <input
+        hlmInput
+        id="snippet-name"
+        class="min-w-0 flex-1 font-mono"
+        #snippetName
+        placeholder="common"
+        required
+        aria-label="New snippet name"
+        aria-describedby="snippet-name-hint"
+      />
+      <button
+        hlmBtn
+        type="submit"
+        id="create-snippet"
+        aria-label="Add snippet"
+        [disabled]="corefile.saving()"
+      >
+        <ng-icon name="lucidePlus" />
+        Add
+      </button>
+    </div>
+    <p id="snippet-name-hint" class="text-xs text-muted-foreground">
+      A reusable plugin group; use it in a block with <code>import &lt;name&gt;</code>.
+    </p>
+    @if (snippetError()) {
+      <p role="alert" class="text-sm text-destructive">{{ snippetError() }}</p>
+    }
+  </form>
+</div>

@@ -1,0 +1,94 @@
+<p class="mb-2 text-sm text-muted-foreground">
+  {{ snippet() ? 'Reusable snippet' : 'Server block' }}
+</p>
+<div class="flex flex-wrap items-start gap-3">
+  <h1 class="min-w-0 flex-1 break-words font-mono text-3xl font-semibold">
+    {{ header(corefile.source(), block()) }}
+  </h1>
+  @if (!snippet() && addressDraft() === null) {
+    <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
+    <span
+      class="inline-flex"
+      [hlmTooltip]="editAddressesLabel()"
+      [tooltipDisabled]="!(corefile.saving() || corefile.pending())"
+    >
+      <button
+        hlmBtn
+        variant="outline"
+        size="icon-sm"
+        type="button"
+        id="edit-addresses"
+        [attr.aria-label]="editAddressesLabel()"
+        [hlmTooltip]="editAddressesLabel()"
+        [disabled]="corefile.saving() || corefile.pending()"
+        (click)="editAddresses()"
+      >
+        <ng-icon name="lucidePencil" />
+      </button>
+    </span>
+  }
+</div>
+@if (addressDraft(); as draft) {
+  <form
+    hlmCard
+    class="mt-4"
+    aria-labelledby="addresses-label"
+    (submit)="$event.preventDefault(); applyAddresses()"
+  >
+    <div hlmCardContent class="space-y-3">
+      <p id="addresses-label" class="text-sm font-medium">Addresses / zones</p>
+      <p class="text-xs text-muted-foreground">
+        For example <code>.</code>, <code>example.org</code>, <code>.:5353</code>,
+        <code>tls://example.org:853</code> or <code>10.0.0.0/24</code>. CoreDNS serves the block for
+        every listed key.
+      </p>
+      <ul class="space-y-2">
+        @for (address of draft; track $index) {
+          <li class="flex gap-2">
+            <input
+              hlmInput
+              #addressInput
+              class="w-full max-w-md font-mono"
+              spellcheck="false"
+              [id]="'address-' + $index"
+              [attr.aria-label]="'Address ' + ($index + 1)"
+              [value]="address"
+              (input)="setAddress($index, addressInput.value)"
+            />
+            <button
+              hlmBtn
+              variant="ghost"
+              size="icon"
+              type="button"
+              [attr.aria-label]="'Remove address ' + ($index + 1)"
+              [hlmTooltip]="'Remove address ' + ($index + 1)"
+              [disabled]="draft.length === 1"
+              (click)="removeAddress($index)"
+            >
+              <ng-icon name="lucideX" />
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="addAddress()">
+          <ng-icon name="lucidePlus" />
+          Add address
+        </button>
+      </div>
+      @if (addressError()) {
+        <p role="alert" class="text-sm text-destructive">{{ addressError() }}</p>
+      }
+    </div>
+    <div hlmCardFooter class="flex-wrap gap-2">
+      <button hlmBtn type="submit" [disabled]="corefile.saving()">
+        <ng-icon name="lucideCheck" />
+        Apply to draft
+      </button>
+      <button hlmBtn variant="outline" type="button" (click)="cancelAddresses()">
+        <ng-icon name="lucideX" />
+        Cancel
+      </button>
+    </div>
+  </form>
+}

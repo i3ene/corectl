@@ -1,0 +1,31 @@
+<!-- Disabled buttons get no pointer events, so the wrapper shows the reason then. -->
+<span class="inline-flex" [hlmTooltip]="disabledReason()" [tooltipDisabled]="!disabledReason()">
+  <hlm-toggle-group
+    variant="outline"
+    size="sm"
+    [attr.aria-label]="label()"
+    [nullable]="false"
+    [disabled]="!!disabledReason()"
+    [value]="mode()"
+    (valueChange)="changed($event)"
+  >
+    <button
+      hlmToggleGroupItem
+      value="cards"
+      [id]="id() + '-cards'"
+      aria-label="Show as cards"
+      hlmTooltip="Show as cards"
+    >
+      <ng-icon name="lucideLayoutList" />
+    </button>
+    <button
+      hlmToggleGroupItem
+      value="table"
+      [id]="id() + '-table'"
+      aria-label="Show as table"
+      hlmTooltip="Show as table"
+    >
+      <ng-icon name="lucideTable2" />
+    </button>
+  </hlm-toggle-group>
+</span>

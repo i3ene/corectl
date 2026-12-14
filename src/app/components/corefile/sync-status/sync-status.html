@@ -1,0 +1,18 @@
+<span
+  class="flex items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  role="status"
+  tabindex="0"
+  [hlmTooltip]="
+    corefile.syncConnected()
+      ? 'Changes made in Kubernetes appear automatically'
+      : 'Not receiving live updates; use Reload to fetch changes'
+  "
+  position="bottom"
+>
+  <span
+    class="size-2 rounded-full bg-muted-foreground"
+    [class.bg-emerald-500]="corefile.syncConnected()"
+    [class.bg-muted-foreground]="!corefile.syncConnected()"
+  ></span>
+  {{ corefile.syncConnected() ? 'Live' : 'Offline' }}
+</span>

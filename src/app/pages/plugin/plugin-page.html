@@ -1,0 +1,30 @@
+<div class="space-y-6">
+  <app-breadcrumb
+    [items]="crumbs()"
+    [backLabel]="isSnippet ? 'Back to snippet' : 'Back to server block'"
+  />
+  @if (corefile.loading()) {
+    <p role="status">Loading Corefile...</p>
+  }
+  @if (corefile.loaded()) {
+    @if (plugin(); as node) {
+      <div>
+        <p class="mb-2 text-sm text-muted-foreground">
+          {{ isSnippet ? 'Snippet' : 'Server block' }} plugin {{ pluginIndex()! + 1 }} of
+          {{ block()!.children.length }}
+        </p>
+        <h1 class="font-mono text-3xl font-semibold">{{ node.name }}</h1>
+      </div>
+      <app-plugin-editor
+        [node]="node"
+        [index]="pluginIndex()!"
+        [single]="true"
+        [expanded]="true"
+        (removed)="removed()"
+      />
+    } @else {
+      <h1 class="text-2xl font-semibold">Plugin not found</h1>
+      <p role="alert">This plugin does not exist in the loaded Corefile.</p>
+    }
+  }
+</div>

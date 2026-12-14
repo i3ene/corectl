@@ -1,0 +1,196 @@
+<div class="flex min-h-8 items-start justify-between gap-2">
+  <h3 class="font-medium" [id]="chartId() + '-title'">{{ title() }}</h3>
+  @if (stackable()) {
+    <hlm-toggle-group
+      variant="outline"
+      size="sm"
+      [attr.aria-label]="title() + ' chart type'"
+      [nullable]="false"
+      [value]="chartType()"
+      (valueChange)="setChartType($event)"
+    >
+      <button
+        hlmToggleGroupItem
+        value="line"
+        [id]="chartId() + '-line'"
+        aria-label="Show as line chart"
+        hlmTooltip="Show as line chart"
+      >
+        <ng-icon name="lucideChartLine" />
+      </button>
+      <button
+        hlmToggleGroupItem
+        value="bar"
+        [id]="chartId() + '-bar'"
+        aria-label="Show as stacked bar chart"
+        hlmTooltip="Show as stacked bar chart"
+      >
+        <ng-icon name="lucideChartColumnStacked" />
+      </button>
+    </hlm-toggle-group>
+  }
+</div>
+@if (points().length >= 2) {
+  <div class="relative mt-3" (pointerleave)="activePoint.set(null)">
+    <svg
+      viewBox="0 0 800 260"
+      role="img"
+      tabindex="0"
+      (keydown)="moveActivePoint($event)"
+      (focus)="activePoint.set(points().length - 1)"
+      (blur)="activePoint.set(null)"
+      [attr.aria-describedby]="active() ? chartId() + '-tooltip' : null"
+      [attr.aria-label]="
+        description() +
+        ' over the last 15 minutes, as ' +
+        (chartType() === 'bar' ? 'stacked bar chart' : 'line chart')
+      "
+      class="w-full overflow-visible rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      @for (tick of yTicks(); track tick.y) {
+        <line
+          x1="0"
+          x2="800"
+          [attr.y1]="tick.y"
+          [attr.y2]="tick.y"
+          stroke="currentColor"
+          class="text-border"
+          stroke-dasharray="3 5"
+          vector-effect="non-scaling-stroke"
+        />
+      }
+      @if (active(); as point) {
+        <line
+          [attr.x1]="point.x"
+          [attr.x2]="point.x"
+          y1="10"
+          y2="220"
+          stroke="currentColor"
+          class="text-muted-foreground"
+          stroke-width="1"
+          vector-effect="non-scaling-stroke"
+        />
+      }
+      @if (chartType() === 'bar') {
+        @for (bar of bars(); track bar.key) {
+          <rect
+            [attr.opacity]="activePoint() === null || activePoint() === bar.sample ? 1 : 0.45"
+            [attr.x]="bar.x"
+            [attr.y]="bar.y"
+            [attr.width]="bar.width"
+            [attr.height]="bar.height"
+            [attr.fill]="bar.color"
+          />
+        }
+      } @else {
+        @for (line of series(); track line.name) {
+          <path
+            [attr.d]="line.path"
+            fill="none"
+            [attr.stroke]="line.color"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        @if (active(); as point) {
+          @for (value of point.values; track value.name) {
+            <circle
+              [attr.cx]="point.x"
+              [attr.cy]="value.y"
+              r="4.5"
+              [attr.fill]="value.color"
+              stroke="currentColor"
+              class="text-card"
+              stroke-width="2"
+            />
+          }
+        }
+      }
+      @for (point of points(); track point.timestamp; let index = $index) {
+        <rect
+          [attr.x]="point.x - hitWidth() / 2"
+          y="0"
+          [attr.width]="hitWidth()"
+          height="260"
+          fill="transparent"
+          (pointerenter)="activePoint.set(index)"
+        />
+      }
+    </svg>
+    <!-- Axis labels are HTML so their size stays constant however wide the chart is. -->
+    <div aria-hidden="true" class="pointer-events-none text-xs text-muted-foreground">
+      @for (tick of yTicks(); track tick.y) {
+        <span
+          data-y-tick
+          class="absolute left-0.5 -translate-y-full pb-0.5 leading-none"
+          [style.top.%]="(tick.y / 260) * 100"
+        >
+          {{ tick.value | number: '1.0-2' }}{{ unit().trim() === '%' ? '%' : '' }}
+        </span>
+      }
+      @for (tick of xTicks(); track tick.x) {
+        <span
+          data-x-tick
+          class="absolute bottom-0 leading-none whitespace-nowrap"
+          [style.left.%]="(tick.x / 800) * 100"
+          [style.transform]="
+            tick.anchor === 'start'
+              ? 'none'
+              : tick.anchor === 'end'
+                ? 'translateX(-100%)'
+                : 'translateX(-50%)'
+          "
+        >
+          {{ tick.timestamp | date: 'shortTime' }}
+        </span>
+      }
+    </div>
+    @if (active(); as point) {
+      <div
+        [id]="chartId() + '-tooltip'"
+        role="tooltip"
+        class="pointer-events-none absolute top-0 z-10 min-w-36 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
+        [style.left.%]="(point.x / 800) * 100"
+        [style.transform]="
+          point.x < 400 ? 'translateX(0.75rem)' : 'translateX(calc(-100% - 0.75rem))'
+        "
+      >
+        <p class="mb-1 font-medium">{{ point.timestamp | date: 'mediumTime' }}</p>
+        <ul class="space-y-0.5">
+          @for (value of point.values; track value.name) {
+            <li class="flex items-center gap-1.5">
+              <span class="size-2 rounded-full" [style.background-color]="value.color"></span>
+              {{ value.name }}
+              <span class="ml-auto pl-3 tabular-nums"
+                >{{ value.value | number: digits() }}{{ unit() }}</span
+              >
+            </li>
+          }
+        </ul>
+        @if (chartType() === 'bar') {
+          <p class="mt-1 flex border-t pt-1 font-medium">
+            Total<span class="ml-auto tabular-nums"
+              >{{ point.total | number: digits() }}{{ unit() }}</span
+            >
+          </p>
+        }
+      </div>
+    }
+  </div>
+  <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" [attr.aria-label]="title() + ' now'">
+    @for (line of series(); track line.name) {
+      <li class="flex items-center gap-1.5">
+        <span class="size-2.5 rounded-full" [style.background-color]="line.color"></span>
+        {{ line.name }}
+        <span class="text-muted-foreground">{{ line.current | number: digits() }}{{ unit() }}</span>
+      </li>
+    }
+  </ul>
+} @else {
+  <p role="status" class="mt-8 min-h-32 content-center text-center text-sm text-muted-foreground">
+    {{ emptyText() }}
+  </p>
+}
+<ng-content />

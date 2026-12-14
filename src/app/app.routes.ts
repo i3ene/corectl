@@ -1,38 +1,38 @@
-import { CanDeactivateFn, Routes } from '@angular/router';
-import { inject } from '@angular/core';
-import { CorefileService } from './corefile/corefile.service';
-
-const appliedEdits: CanDeactivateFn<unknown> = () => !inject(CorefileService).pending();
+import { Routes } from '@angular/router';
+import { appliedEditsGuard } from './guards/applied-edits.guard';
 
 export const routes: Routes = [
-  { path: 'corefile', loadComponent: () => import('./corefile/corefile').then((m) => m.Corefile) },
+  {
+    path: 'corefile',
+    loadComponent: () => import('./pages/dashboard/dashboard-page').then((m) => m.DashboardPage),
+  },
   {
     path: 'corefile/blocks/:index',
-    loadComponent: () => import('./server-block/server-block').then((m) => m.ServerBlock),
+    loadComponent: () => import('./pages/block/block-page').then((m) => m.BlockPage),
     data: { kind: 'serverBlocks' },
-    canDeactivate: [appliedEdits],
+    canDeactivate: [appliedEditsGuard],
   },
   {
     path: 'corefile/snippets/:index',
-    loadComponent: () => import('./server-block/server-block').then((m) => m.ServerBlock),
+    loadComponent: () => import('./pages/block/block-page').then((m) => m.BlockPage),
     data: { kind: 'snippets' },
-    canDeactivate: [appliedEdits],
+    canDeactivate: [appliedEditsGuard],
   },
   {
     path: 'corefile/blocks/:index/plugins/:plugin',
-    loadComponent: () => import('./plugin-page/plugin-page').then((m) => m.PluginPage),
+    loadComponent: () => import('./pages/plugin/plugin-page').then((m) => m.PluginPage),
     data: { kind: 'serverBlocks' },
-    canDeactivate: [appliedEdits],
+    canDeactivate: [appliedEditsGuard],
   },
   {
     path: 'corefile/snippets/:index/plugins/:plugin',
-    loadComponent: () => import('./plugin-page/plugin-page').then((m) => m.PluginPage),
+    loadComponent: () => import('./pages/plugin/plugin-page').then((m) => m.PluginPage),
     data: { kind: 'snippets' },
-    canDeactivate: [appliedEdits],
+    canDeactivate: [appliedEditsGuard],
   },
   {
     path: 'metrics',
-    loadComponent: () => import('./metrics/metrics-page').then((m) => m.MetricsPage),
+    loadComponent: () => import('./pages/metrics/metrics-page').then((m) => m.MetricsPage),
   },
   { path: '**', redirectTo: 'corefile' },
 ];

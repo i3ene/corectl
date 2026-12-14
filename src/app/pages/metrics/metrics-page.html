@@ -1,0 +1,77 @@
+<div class="space-y-8">
+  <app-breadcrumb [items]="crumbs" />
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h1 class="text-3xl font-semibold tracking-tight">DNS metrics</h1>
+      <p class="mt-2 text-muted-foreground">
+        Traffic, latency and cache figures read directly from the CoreDNS pods. The backend keeps a
+        rolling 15-minute history shared across clients.
+      </p>
+    </div>
+    @if (metrics.latest(); as latest) {
+      <p class="text-xs text-muted-foreground">
+        {{ latest.pods.length }} {{ latest.pods.length === 1 ? 'pod' : 'pods' }} · Updated
+        {{ latest.sampledAt | date: 'shortTime' }}
+      </p>
+    }
+  </div>
+  <app-metrics-status />
+  @if (metrics.latest()) {
+    @let cache = metrics.cache();
+    <div class="grid gap-4 lg:grid-cols-2">
+      <app-time-series-chart
+        class="lg:col-span-2"
+        chartId="page-response-chart"
+        title="Responses per second by response code"
+        description="CoreDNS responses per second, grouped by response code"
+        unit="/s"
+        [data]="metrics.responses()"
+        [stackable]="true"
+      />
+      <app-time-series-chart
+        chartId="request-type-chart"
+        title="Queries per second by record type"
+        description="CoreDNS queries per second, grouped by DNS record type"
+        unit="/s"
+        [data]="requestTypes()"
+        [stackable]="true"
+      />
+      <app-time-series-chart
+        chartId="latency-chart"
+        title="Average response time"
+        description="Average CoreDNS response time in milliseconds"
+        unit=" ms"
+        digits="1.0-2"
+        [data]="latency()"
+        [colors]="{ Average: '#2563eb' }"
+      />
+      <app-time-series-chart
+        chartId="cache-ratio-chart"
+        title="Cache hit ratio over time"
+        description="Share of CoreDNS cache lookups that were hits, in percent"
+        unit="%"
+        digits="1.0-0"
+        [fixedMax]="100"
+        [data]="cacheHits()"
+        [colors]="{ 'Hit ratio': '#0d9488' }"
+        emptyText="No cache lookups in the collected samples."
+      />
+      <app-time-series-chart
+        chartId="cache-entry-chart"
+        title="Cached records"
+        description="Number of records in the CoreDNS cache"
+        digits="1.0-0"
+        [data]="cacheEntries()"
+        [colors]="{ Entries: '#7c3aed' }"
+        emptyText="The CoreDNS pods expose no cache size."
+      />
+      <app-cache-donut
+        [hits]="cache.hits"
+        [misses]="cache.misses"
+        [available]="cache.available"
+        [entries]="cache.entries"
+      />
+      <app-pod-table class="lg:col-span-2" [pods]="pods()" />
+    </div>
+  }
+</div>
