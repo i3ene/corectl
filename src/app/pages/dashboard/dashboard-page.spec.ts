@@ -64,6 +64,59 @@ describe('DashboardPage list', () => {
     expect(element.textContent).toContain('Collecting a second sample');
   });
 
+  it.each(['cards', 'table'] as const)(
+    'shows %s skeletons during the initial load, not during background refreshes',
+    async (mode) => {
+      TestBed.inject(ViewModeService).set('blocks', mode);
+      const fixture = TestBed.createComponent(DashboardPage);
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const placeholder = element.querySelector('app-content-skeleton')!;
+      expect(placeholder.getAttribute('aria-busy')).toBe('true');
+      expect(placeholder.textContent).toContain('Loading server blocks and snippets');
+      expect(!!placeholder.querySelector('table')).toBe(mode === 'table');
+      expect(element.querySelector('app-block-list')).toBeNull();
+
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne('/api/corefile').flush({ source, resourceVersion: '1' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      http.expectOne('/api/metrics').flush({
+        sampledAt: '2026-12-14T12:00:00Z',
+        pods: [{ name: 'coredns-1', responses: {}, cacheAvailable: false }],
+        failedPods: 0,
+        history: [],
+        error: '',
+      });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.querySelector('app-content-skeleton')).toBeNull();
+      expect(element.querySelector('app-block-list')).not.toBeNull();
+
+      const refresh = TestBed.inject(CorefileService).load(true);
+      fixture.detectChanges();
+      expect(element.querySelector('app-content-skeleton')).toBeNull();
+      expect(element.querySelector('app-block-list')).not.toBeNull();
+      http.expectOne('/api/corefile').flush({ source, resourceVersion: '2' });
+      await refresh;
+      http.verify();
+    },
+  );
+
+  it('removes the skeleton when the initial Corefile request fails', async () => {
+    const fixture = TestBed.createComponent(DashboardPage);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne('/api/corefile')
+      .flush({ message: 'Unable to load Corefile' }, { status: 500, statusText: 'Server error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-content-skeleton')).toBeNull();
+    expect(TestBed.inject(CorefileService).error()).toContain('Unable to load Corefile');
+    http.verify();
+  });
+
   it('lists both types in DashboardPage order in both layouts with their own route indexes', async () => {
     const { fixture, element } = await render();
     const links = () =>

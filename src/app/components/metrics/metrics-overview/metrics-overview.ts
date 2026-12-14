@@ -17,6 +17,7 @@ import { CacheDonut } from '../cache-donut/cache-donut';
 import { MetricsService } from '../../../services/metrics.service';
 import { MetricsStatus } from '../metrics-status/metrics-status';
 import { TimeSeriesChart } from '../time-series-chart/time-series-chart';
+import { ContentSkeleton } from '../../common/content-skeleton/content-skeleton';
 
 export const METRICS_EXPANDED_STORAGE_KEY = 'corectl-metrics-expanded';
 
@@ -33,6 +34,7 @@ export const METRICS_EXPANDED_STORAGE_KEY = 'corectl-metrics-expanded';
     CacheDonut,
     MetricsStatus,
     TimeSeriesChart,
+    ContentSkeleton,
   ],
   providers: [provideIcons({ lucideChartArea, lucideChevronRight })],
   host: { class: 'block' },

@@ -14,9 +14,6 @@
     </div>
   </div>
 }
-@if (!latest && !metrics.error()) {
-  <p role="status" class="text-sm text-muted-foreground">Loading CoreDNS metrics…</p>
-}
 @if (latest?.failedPods) {
   <p role="status" class="text-sm text-amber-700 dark:text-amber-400">
     Metrics could not be read from {{ latest!.failedPods }}

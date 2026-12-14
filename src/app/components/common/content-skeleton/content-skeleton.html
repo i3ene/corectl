@@ -1,0 +1,87 @@
+<span class="sr-only">{{ label() }}</span>
+<div aria-hidden="true" class="space-y-4">
+  @if (heading()) {
+    <div class="space-y-3">
+      <hlm-skeleton class="h-8 w-64 max-w-full" />
+      <hlm-skeleton class="h-4 w-96 max-w-full" />
+    </div>
+  }
+  @switch (layout()) {
+    @case ('table') {
+      <div class="flex items-center justify-between gap-4">
+        <hlm-skeleton class="h-4 w-48" />
+        <hlm-skeleton class="h-8 w-20" />
+      </div>
+      <div class="overflow-hidden rounded-lg border">
+        <table hlmTable class="w-full">
+          <thead hlmTHead>
+            <tr hlmTr>
+              @for (column of rows; track column) {
+                <th hlmTh><hlm-skeleton class="h-4 w-16" /></th>
+              }
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (row of rows; track row) {
+              <tr hlmTr>
+                <td hlmTd><hlm-skeleton class="h-5 w-full max-w-48" /></td>
+                <td hlmTd><hlm-skeleton class="h-5 w-full max-w-24" /></td>
+                <td hlmTd><hlm-skeleton class="h-8 w-16" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('cards') {
+      <div class="flex items-center justify-between gap-4">
+        <hlm-skeleton class="h-4 w-48" />
+        <hlm-skeleton class="h-8 w-20" />
+      </div>
+      @for (row of rows; track row) {
+        <section hlmCard>
+          <div hlmCardHeader class="flex-row items-center justify-between gap-4">
+            <div class="w-full space-y-2">
+              <hlm-skeleton class="h-5 w-48 max-w-full" />
+              <hlm-skeleton class="h-4 w-64 max-w-full" />
+            </div>
+            <hlm-skeleton class="size-8 shrink-0" />
+          </div>
+        </section>
+      }
+    }
+    @case ('editor') {
+      <section hlmCard>
+        <div hlmCardHeader class="space-y-2">
+          <hlm-skeleton class="h-5 w-48 max-w-full" />
+          <hlm-skeleton class="h-8 w-32" />
+        </div>
+        <div hlmCardContent class="space-y-6">
+          @for (row of rows; track row) {
+            <div class="space-y-2">
+              <hlm-skeleton class="h-4 w-24" />
+              <hlm-skeleton class="h-9 w-full max-w-lg" />
+            </div>
+          }
+          <hlm-skeleton class="h-9 w-32" />
+        </div>
+      </section>
+    }
+    @case ('chart') {
+      <section hlmCard>
+        <div hlmCardHeader class="space-y-2">
+          <hlm-skeleton class="h-5 w-64 max-w-full" />
+          <hlm-skeleton class="h-4 w-48 max-w-full" />
+        </div>
+        <div hlmCardContent class="space-y-3">
+          <hlm-skeleton class="h-52 w-full" />
+          <div class="flex gap-4">
+            @for (row of rows; track row) {
+              <hlm-skeleton class="h-4 w-16" />
+            }
+          </div>
+        </div>
+      </section>
+    }
+  }
+</div>

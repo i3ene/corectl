@@ -8,16 +8,19 @@ import { BlockHeader } from '../../components/corefile/block-header/block-header
 import { PluginList } from '../../components/corefile/plugin-list/plugin-list';
 import { CorefileService } from '../../services/corefile.service';
 import { blockBreadcrumbGroups } from '../../utils/breadcrumb-options';
+import { ViewModeService } from '../../services/view-mode.service';
+import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
 
 /** One server block or snippet with its plugins. */
 @Component({
   selector: 'app-block-page',
-  imports: [Breadcrumb, AddPluginForm, BlockHeader, PluginList],
+  imports: [Breadcrumb, AddPluginForm, BlockHeader, PluginList, ContentSkeleton],
   templateUrl: './block-page.html',
   styleUrl: './block-page.css',
 })
 export class BlockPage {
   protected readonly corefile = inject(CorefileService);
+  protected readonly views = inject(ViewModeService);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,

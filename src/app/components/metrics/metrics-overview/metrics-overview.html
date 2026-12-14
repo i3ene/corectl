@@ -48,6 +48,12 @@
   </div>
   <div hlmCollapsibleContent id="metrics-content" class="space-y-4">
     <app-metrics-status />
+    @if (!metrics.latest() && !metrics.error()) {
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <app-content-skeleton layout="chart" label="Loading DNS responses" />
+        <app-content-skeleton layout="chart" label="Loading cache metrics" />
+      </div>
+    }
     @if (metrics.latest()) {
       @let cache = metrics.cache();
       <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">

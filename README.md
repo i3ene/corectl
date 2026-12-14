@@ -52,6 +52,9 @@ The Angular client in `src/app` is organized as follows; every component has sep
   of date; polling retries automatically without repeating the toast for the same error.
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
+- Initial loads show spartan skeletons matching the selected card/table layout, plugin
+  settings or metrics charts. Placeholders disappear on success or failure; background
+  refreshes keep existing content visible. Skeleton animations respect reduced motion.
 - Breadcrumb dropdowns switch between server blocks and snippets (in separate groups),
   or between plugin occurrences in the currently selected block or snippet.
 - Every plugin card has a **Form** tab generated from the plugin's typed

@@ -6,6 +6,7 @@ import { Breadcrumb, Crumb } from '../../components/common/breadcrumb/breadcrumb
 import { CorefileService } from '../../services/corefile.service';
 import { PluginEditor } from '../../components/corefile/plugin-editor/plugin-editor';
 import { blockBreadcrumbGroups, pluginBreadcrumbGroups } from '../../utils/breadcrumb-options';
+import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
 
 function routeIndex(value: string | null): number | undefined {
   return value !== null && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : undefined;
@@ -14,7 +15,7 @@ function routeIndex(value: string | null): number | undefined {
 /** A single plugin of a server block or snippet on its own page. */
 @Component({
   selector: 'app-plugin-page',
-  imports: [Breadcrumb, PluginEditor],
+  imports: [Breadcrumb, PluginEditor, ContentSkeleton],
   templateUrl: './plugin-page.html',
   styleUrl: './plugin-page.css',
 })

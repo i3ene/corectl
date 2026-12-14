@@ -41,11 +41,15 @@ describe('metrics page', () => {
 
   it('shows every chart and the per-pod figures of the last interval', async () => {
     const fixture = TestBed.createComponent(MetricsPage);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('app-content-skeleton').length).toBe(7);
+    expect(fixture.nativeElement.querySelector('app-pod-table')).toBeNull();
     TestBed.inject(HttpTestingController).expectOne('/api/metrics').flush(response);
     await fixture.whenStable();
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
 
+    expect(element.querySelector('app-content-skeleton')).toBeNull();
     expect(element.querySelector('h1')!.textContent).toContain('DNS metrics');
     expect(
       [...element.querySelectorAll('app-time-series-chart h3')].map((title) => title.textContent),
@@ -61,5 +65,18 @@ describe('metrics page', () => {
     );
     expect(row).toEqual(['coredns-abc', '3', '0.33 ms', '67%', '42']);
     expect(element.querySelector('app-breadcrumb')).toBeNull();
+  });
+
+  it('replaces loading placeholders with the warning on an initial failure', async () => {
+    const fixture = TestBed.createComponent(MetricsPage);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/metrics')
+      .flush({ message: 'Metrics offline' }, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-content-skeleton')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('DNS metrics are unavailable');
+    TestBed.inject(HttpTestingController).verify();
   });
 });

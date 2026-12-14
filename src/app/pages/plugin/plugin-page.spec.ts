@@ -31,6 +31,26 @@ describe('plugin breadcrumb navigation', () => {
     return document.querySelector('[role="menu"]')!;
   }
 
+  it.each(['/corefile/blocks/0', '/corefile/blocks/0/plugins/1'])(
+    'shows a skeleton instead of missing-content messages while loading %s',
+    async (url) => {
+      const corefile = TestBed.inject(CorefileService);
+      corefile.loaded.set(false);
+      corefile.loading.set(true);
+      const harness = await RouterTestingHarness.create(url);
+      const element = harness.routeNativeElement!;
+      expect(element.querySelector('app-content-skeleton')).not.toBeNull();
+      expect(element.querySelector('[role="alert"]')).toBeNull();
+      expect(element.querySelector('app-plugin-editor')).toBeNull();
+
+      corefile.loaded.set(true);
+      corefile.loading.set(false);
+      harness.detectChanges();
+      expect(element.querySelector('app-content-skeleton')).toBeNull();
+      expect(element.querySelector('h1')).not.toBeNull();
+    },
+  );
+
   it('switches plugin occurrences and blocks with menus derived from the live draft', async () => {
     const harness = await RouterTestingHarness.create('/corefile/blocks/0/plugins/1');
     let menu = await openMenu(harness, 'Switch plugin');

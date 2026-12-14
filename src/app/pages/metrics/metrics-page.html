@@ -15,6 +15,20 @@
     }
   </div>
   <app-metrics-status />
+  @if (!metrics.latest() && !metrics.error()) {
+    <div class="grid gap-4 lg:grid-cols-2">
+      <app-content-skeleton class="lg:col-span-2" layout="chart" label="Loading DNS responses" />
+      <app-content-skeleton layout="chart" label="Loading DNS queries" />
+      <app-content-skeleton layout="chart" label="Loading response times" />
+      @for (
+        label of ['Loading cache hit ratio', 'Loading cached records', 'Loading cache metrics'];
+        track label
+      ) {
+        <app-content-skeleton layout="chart" [label]="label" />
+      }
+      <app-content-skeleton class="lg:col-span-2" layout="table" label="Loading CoreDNS pods" />
+    </div>
+  }
   @if (metrics.latest()) {
     @let cache = metrics.cache();
     <div class="grid gap-4 lg:grid-cols-2">

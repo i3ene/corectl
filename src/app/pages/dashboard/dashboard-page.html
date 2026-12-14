@@ -6,8 +6,8 @@
       Kubernetes.
     </p>
   </div>
-  @if (corefile.loading()) {
-    <p role="status">Loading Corefile...</p>
+  @if (corefile.loading() && !corefile.loaded()) {
+    <app-content-skeleton [layout]="views.blocks()" label="Loading server blocks and snippets" />
   }
   @if (corefile.loaded()) {
     <app-metrics-overview />

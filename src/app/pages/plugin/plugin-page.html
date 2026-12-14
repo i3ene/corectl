@@ -3,8 +3,8 @@
     [items]="crumbs()"
     [backLabel]="isSnippet ? 'Back to snippet' : 'Back to server block'"
   />
-  @if (corefile.loading()) {
-    <p role="status">Loading Corefile...</p>
+  @if (corefile.loading() && !corefile.loaded()) {
+    <app-content-skeleton layout="editor" [heading]="true" label="Loading plugin settings" />
   }
   @if (corefile.loaded()) {
     @if (plugin(); as node) {

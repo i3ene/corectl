@@ -12,11 +12,12 @@ import {
 import { PodTable } from '../../components/metrics/pod-table/pod-table';
 import { MetricsStatus } from '../../components/metrics/metrics-status/metrics-status';
 import { TimeSeriesChart } from '../../components/metrics/time-series-chart/time-series-chart';
+import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
 
 /** Full-page CoreDNS metrics with all charts and a per-pod breakdown. */
 @Component({
   selector: 'app-metrics-page',
-  imports: [DatePipe, CacheDonut, MetricsStatus, PodTable, TimeSeriesChart],
+  imports: [DatePipe, CacheDonut, MetricsStatus, PodTable, TimeSeriesChart, ContentSkeleton],
   templateUrl: './metrics-page.html',
   styleUrl: './metrics-page.css',
 })
