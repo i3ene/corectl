@@ -32,7 +32,7 @@ describe('CorefileWatcher', () => {
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(watch).toHaveBeenCalledWith(
       '/api/v1/namespaces/kube-system/configmaps',
-      { fieldSelector: 'metadata.name=coredns', timeoutSeconds: '300' },
+      { fieldSelector: 'metadata.name=coredns', timeoutSeconds: '240' },
       expect.any(Function),
       expect.any(Function),
     );
@@ -74,6 +74,14 @@ describe('CorefileWatcher', () => {
     calls[0].done(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
     await vi.advanceTimersByTimeAsync(0);
     expect(calls).toHaveLength(2);
+    // undici's idle body timeout arrives wrapped: TypeError('terminated') with the real cause.
+    const bodyTimeout = Object.assign(new Error('HTTP/2: "stream timeout after 300000"'), {
+      name: 'BodyTimeoutError',
+      code: 'UND_ERR_BODY_TIMEOUT',
+    });
+    calls[1].done(new TypeError('terminated', { cause: bodyTimeout }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(3);
     expect(error).not.toHaveBeenCalled();
 
     unsubscribe();

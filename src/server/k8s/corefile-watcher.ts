@@ -15,8 +15,24 @@ type Listener = (snapshot: CorefileSnapshot) => void;
 
 const CONFIG_MAPS = '/api/v1/namespaces/kube-system/configmaps';
 
-/** Server-side watch duration; Kubernetes ends the stream cleanly after it. */
-export const WATCH_TIMEOUT_SECONDS = 300;
+/**
+ * Server-side watch duration; Kubernetes ends the stream cleanly after it. Must stay below the
+ * HTTP client's 300 s idle body timeout (undici), which would otherwise abort quiet watches first.
+ */
+export const WATCH_TIMEOUT_SECONDS = 240;
+
+const TIMEOUT_NAMES = new Set(['AbortError', 'TimeoutError', 'BodyTimeoutError']);
+const TIMEOUT_CODES = new Set(['UND_ERR_BODY_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT']);
+
+/** Whether a watch ended by abort or idle timeout (also wrapped as `cause`), i.e. a routine reconnect. */
+function isRoutineEnd(error: unknown): boolean {
+  for (let current = error, depth = 0; current && depth < 5; depth++) {
+    const { name, code, cause } = current as { name?: string; code?: string; cause?: unknown };
+    if ((name && TIMEOUT_NAMES.has(name)) || (code && TIMEOUT_CODES.has(code))) return true;
+    current = cause;
+  }
+  return false;
+}
 
 /**
  * Watches the CoreDNS ConfigMap while at least one listener is subscribed and
@@ -86,9 +102,8 @@ export class CorefileWatcher {
   private ended(request: { abort(): void } | undefined, error: unknown): void {
     if (request && this.request !== request) return;
     this.request = undefined;
-    const name = (error as { name?: string } | null | undefined)?.name;
     // Timeouts are routine reconnects of a long-lived watch, not failures.
-    const failed = !!error && name !== 'AbortError' && name !== 'TimeoutError';
+    const failed = !!error && !isRoutineEnd(error);
     if (failed) console.error('CoreDNS ConfigMap watch ended', error);
     if (this.listeners.size) {
       clearTimeout(this.retry);
