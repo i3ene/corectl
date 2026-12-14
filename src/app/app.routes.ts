@@ -30,5 +30,9 @@ export const routes: Routes = [
     data: { kind: 'snippets' },
     canDeactivate: [appliedEdits],
   },
+  {
+    path: 'metrics',
+    loadComponent: () => import('./metrics/metrics-page').then((m) => m.MetricsPage),
+  },
   { path: '**', redirectTo: 'corefile' },
 ];

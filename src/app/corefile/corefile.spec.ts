@@ -67,7 +67,9 @@ describe('Corefile list', () => {
   it('lists both types in Corefile order in both layouts with their own route indexes', async () => {
     const { fixture, element } = await render();
     const links = () =>
-      Array.from(element.querySelectorAll('a'), (link) => link.getAttribute('href'));
+      Array.from(element.querySelectorAll('a[href^="/corefile/"]'), (link) =>
+        link.getAttribute('href'),
+      );
     const expected = ['/corefile/blocks/0', '/corefile/snippets/0', '/corefile/blocks/1'];
     expect(element.querySelectorAll('tbody tr')).toHaveLength(3);
     expect(links()).toEqual(expected);
@@ -81,7 +83,7 @@ describe('Corefile list', () => {
     ).toHaveLength(3);
     // Card actions live in the footer, which only renders for expanded cards.
     expect(links()).toEqual([]);
-    element.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
+    element.querySelector<HTMLButtonElement>('button[aria-expanded]:not(#metrics-toggle)')!.click();
     await fixture.whenStable();
     expect(links()).toEqual(expected);
   });

@@ -24,15 +24,18 @@ on the client and fetch configuration at runtime; building does not contact Kube
 
 - The first page lists server blocks and reusable snippets together in Corefile
   order, with top-level imports shown separately.
-- The first page also shows CoreDNS response rates by response code and a cache-hit ratio, read
-  directly from each CoreDNS pod's metrics endpoint (no external Prometheus server). The response
-  chart can be switched between a line chart and a stacked bar chart; the choice is remembered in
-  the browser. Hover a point in time, or focus the chart and use the arrow keys, to see its
-  timestamp and rates per response code. It samples
-  every 10 seconds in the backend, even with no clients connected, and retains a shared
-  15-minute history in memory. New clients and page refreshes immediately receive the available
-  history; restarting the backend clears it. Cache counters are cumulative since each pod started. CoreDNS must already
-  expose metrics on port `9153` (typically through its built-in `prometheus` plugin).
+- The first page also shows a collapsible **DNS traffic** section with response rates by
+  response code and a cache-hit ratio, read directly from each CoreDNS pod's metrics endpoint (no
+  external Prometheus server). Whether it is collapsed is remembered in the browser. **All
+  metrics** (also in the header) opens a dedicated page with queries by record type, average
+  response time, cache hit ratio over time, cached records, and per-pod figures. Charts whose
+  series add up can be switched between a line chart and a stacked bar chart; the choice is
+  remembered per chart. Hover a point in time, or focus a chart and use the arrow keys, to see its
+  timestamp and values. The backend samples every 10 seconds, even with no clients connected, and
+  retains a shared 15-minute history in memory. New clients and page refreshes immediately
+  receive the available history; restarting the backend clears it. Cache counters on the donut
+  are cumulative since each pod started. CoreDNS must already expose metrics on port `9153`
+  (typically through its built-in `prometheus` plugin).
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
 - Every plugin card has a **Form** tab generated from the plugin's typed

@@ -77,11 +77,21 @@ function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
     const rcode = sample.labels['rcode'];
     if (rcode) responses[rcode] = (responses[rcode] ?? 0) + sample.value;
   }
+  const requestTypes: Record<string, number> = {};
+  for (const sample of samples) {
+    if (sample.name !== 'coredns_dns_requests_total') continue;
+    const type = sample.labels['type'];
+    if (type) requestTypes[type] = (requestTypes[type] ?? 0) + sample.value;
+  }
   const hitsMetric = 'coredns_cache_hits_total';
   const missesMetric = 'coredns_cache_misses_total';
   return {
     name,
     responses,
+    requestTypes,
+    durationSeconds: sumMetric(samples, 'coredns_dns_request_duration_seconds_sum'),
+    durationCount: sumMetric(samples, 'coredns_dns_request_duration_seconds_count'),
+    cacheEntries: sumMetric(samples, 'coredns_cache_entries'),
     cacheHits: sumMetric(samples, hitsMetric),
     cacheMisses: sumMetric(samples, missesMetric),
     cacheAvailable: samples.some(

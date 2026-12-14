@@ -106,7 +106,7 @@ describe('Corefile API', () => {
     expect(api.replaceNamespacedConfigMap).not.toHaveBeenCalled();
   });
 
-  it('reads CoreDNS response and cache counters from running pods through the Kubernetes proxy', async () => {
+  it('reads CoreDNS response, request type, latency and cache counters from running pods through the Kubernetes proxy', async () => {
     api.connectGetNamespacedPodProxyWithPath
       .mockResolvedValueOnce(
         [
@@ -117,6 +117,13 @@ describe('Corefile API', () => {
           'coredns_cache_hits_total{type="success"} 60',
           '# TYPE coredns_cache_misses_total counter',
           'coredns_cache_misses_total{type="success"} 40',
+          'coredns_dns_requests_total{proto="udp",type="A"} 70',
+          'coredns_dns_requests_total{proto="tcp",type="A"} 5',
+          'coredns_dns_requests_total{proto="udp",type="AAAA"} 45',
+          'coredns_dns_request_duration_seconds_sum{server="dns://:53"} 0.6',
+          'coredns_dns_request_duration_seconds_count{server="dns://:53"} 120',
+          'coredns_cache_entries{type="success"} 12',
+          'coredns_cache_entries{type="denial"} 3',
         ].join('\n'),
       )
       .mockResolvedValueOnce(
@@ -153,6 +160,10 @@ describe('Corefile API', () => {
         {
           name: 'coredns-1',
           responses: { NOERROR: 100, NXDOMAIN: 20 },
+          requestTypes: { A: 75, AAAA: 45 },
+          durationSeconds: 0.6,
+          durationCount: 120,
+          cacheEntries: 15,
           cacheHits: 60,
           cacheMisses: 40,
           cacheAvailable: true,
@@ -160,6 +171,10 @@ describe('Corefile API', () => {
         {
           name: 'coredns-2',
           responses: { NOERROR: 80, SERVFAIL: 5 },
+          requestTypes: {},
+          durationSeconds: 0,
+          durationCount: 0,
+          cacheEntries: 0,
           cacheHits: 30,
           cacheMisses: 70,
           cacheAvailable: true,

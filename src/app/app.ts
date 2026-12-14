@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, untracked, viewChild } from '@angu
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideChartArea,
   lucideDownload,
   lucideLoaderCircle,
   lucideMoon,
@@ -36,6 +37,7 @@ const REMOTE_CHANGE_TOAST = 'remote-change';
   ],
   providers: [
     provideIcons({
+      lucideChartArea,
       lucideDownload,
       lucideLoaderCircle,
       lucideMoon,
