@@ -190,7 +190,18 @@
   </ul>
 } @else {
   <p role="status" class="mt-8 min-h-32 content-center text-center text-sm text-muted-foreground">
-    {{ emptyText() }}
+    <span class="inline-flex items-center justify-center gap-2">
+      @if (emptyText() === undefined) {
+        <ng-icon
+          name="lucideLoaderCircle"
+          class="shrink-0 motion-safe:animate-spin"
+          aria-hidden="true"
+        />
+      }
+      <span [class.collecting-shimmer]="emptyText() === undefined">
+        {{ emptyText() ?? 'Collecting a second sample to calculate rates…' }}
+      </span>
+    </span>
   </p>
 }
 <ng-content />

@@ -58,6 +58,34 @@ describe('time series chart', () => {
     expect(element.querySelector('svg[aria-label*="line chart"] path')).not.toBeNull();
   });
 
+  it('shows a spinner and shimmering status until enough samples arrive', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('data', data.slice(0, 2));
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const status = element.querySelector('[role="status"]')!;
+    expect(status.textContent).toContain('Collecting a second sample to calculate rates…');
+    expect(status.querySelector('ng-icon[name="lucideLoaderCircle"]')).not.toBeNull();
+    expect(status.querySelector('.collecting-shimmer')).not.toBeNull();
+
+    fixture.componentRef.setInput('data', data);
+    fixture.detectChanges();
+    expect(element.querySelector('[role="status"]')).toBeNull();
+    expect(element.querySelector('svg[role="img"]')).not.toBeNull();
+  });
+
+  it('keeps custom empty messages static', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('data', []);
+    fixture.componentRef.setInput('emptyText', 'No cache lookups in the collected samples.');
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const status = element.querySelector('[role="status"]')!;
+    expect(status.textContent).toContain('No cache lookups in the collected samples.');
+    expect(status.querySelector('ng-icon')).toBeNull();
+    expect(status.querySelector('.collecting-shimmer')).toBeNull();
+  });
+
   it('labels the time axis and shows a data tooltip on hover and keyboard focus', () => {
     const fixture = render();
     const element: HTMLElement = fixture.nativeElement;

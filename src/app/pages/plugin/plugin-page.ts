@@ -5,6 +5,7 @@ import { directiveHeader } from '../../../shared/coredns/document';
 import { Breadcrumb, Crumb } from '../../components/common/breadcrumb/breadcrumb';
 import { CorefileService } from '../../services/corefile.service';
 import { PluginEditor } from '../../components/corefile/plugin-editor/plugin-editor';
+import { blockBreadcrumbGroups, pluginBreadcrumbGroups } from '../../utils/breadcrumb-options';
 
 function routeIndex(value: string | null): number | undefined {
   return value !== null && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : undefined;
@@ -49,6 +50,12 @@ export class PluginPage {
     const kind = this.isSnippet ? 'Snippet' : 'Server block';
     const root: Crumb = { label: 'Server blocks and snippets', link: '/corefile' };
     if (!this.corefile.loaded()) return [root, { label: 'Loading...' }];
+    const groups = blockBreadcrumbGroups(
+      this.corefile.source(),
+      this.corefile.document(),
+      this.isSnippet,
+      this.blockIndex(),
+    );
     return [
       root,
       block
@@ -56,10 +63,24 @@ export class PluginPage {
             label: directiveHeader(this.corefile.source(), block),
             link: this.parentLink(),
             mono: true,
+            menuLabel: 'Switch server block or snippet',
+            groups,
           }
-        : { label: `${kind} not found` },
+        : { label: `${kind} not found`, menuLabel: 'Switch server block or snippet', groups },
       ...(block
-        ? [plugin ? { label: plugin.name, mono: true } : { label: 'Plugin not found' }]
+        ? [
+            {
+              label: plugin?.name ?? 'Plugin not found',
+              mono: !!plugin,
+              menuLabel: 'Switch plugin',
+              groups: pluginBreadcrumbGroups(
+                block,
+                this.isSnippet,
+                this.blockIndex()!,
+                this.pluginIndex(),
+              ),
+            },
+          ]
         : []),
     ];
   });

@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { Component, computed, DOCUMENT, inject, input, PLATFORM_ID, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChartColumnStacked, lucideChartLine } from '@ng-icons/lucide';
+import { lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { SeriesPoint } from '../../../utils/metrics-series';
@@ -50,7 +50,7 @@ function niceMax(value: number): number {
 @Component({
   selector: 'app-time-series-chart',
   imports: [DatePipe, DecimalPipe, NgIcon, HlmToggleGroupImports, HlmTooltipImports],
-  providers: [provideIcons({ lucideChartColumnStacked, lucideChartLine })],
+  providers: [provideIcons({ lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle })],
   host: { class: 'block rounded-xl border bg-card p-4' },
   templateUrl: './time-series-chart.html',
   styleUrl: './time-series-chart.css',
@@ -72,7 +72,7 @@ export class TimeSeriesChart {
   /** Fixed top of the y axis, e.g. 100 for percentages. */
   readonly fixedMax = input<number>();
   readonly colors = input<Readonly<Record<string, string>>>({});
-  readonly emptyText = input('Collecting a second sample to calculate rates…');
+  readonly emptyText = input<string>();
 
   private readonly storedTypes = signal<Record<string, ChartType>>(this.readStoredTypes());
   protected readonly chartType = computed<ChartType>(() =>

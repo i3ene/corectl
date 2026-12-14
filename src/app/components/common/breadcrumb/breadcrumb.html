@@ -51,6 +51,49 @@
             {{ crumb.label }}
           </a>
         }
+        @if (crumb.groups?.length) {
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            [hlmDropdownMenuTrigger]="choices"
+            align="start"
+            [attr.aria-label]="crumb.menuLabel ?? 'Switch ' + crumb.label"
+            [hlmTooltip]="crumb.menuLabel ?? 'Switch ' + crumb.label"
+          >
+            <ng-icon name="lucideChevronDown" />
+          </button>
+          <ng-template #choices>
+            <hlm-dropdown-menu class="max-h-80 w-72 overflow-y-auto">
+              @for (group of crumb.groups; track $index; let first = $first) {
+                @if (!first) {
+                  <hlm-dropdown-menu-separator />
+                }
+                <hlm-dropdown-menu-group [attr.aria-label]="group.label">
+                  <hlm-dropdown-menu-label>{{ group.label }}</hlm-dropdown-menu-label>
+                  @for (choice of group.items; track $index) {
+                    <a
+                      hlmDropdownMenuItem
+                      [routerLink]="choice.link"
+                      [attr.aria-current]="choice.selected ? 'true' : null"
+                      [class.font-mono]="crumb.mono"
+                    >
+                      <ng-icon
+                        name="lucideCheck"
+                        [class.invisible]="!choice.selected"
+                        aria-hidden="true"
+                      />
+                      <span class="min-w-0 break-words">{{ choice.label }}</span>
+                    </a>
+                  } @empty {
+                    <button hlmDropdownMenuItem disabled>None</button>
+                  }
+                </hlm-dropdown-menu-group>
+              }
+            </hlm-dropdown-menu>
+          </ng-template>
+        }
       </li>
       @if (!last) {
         <li hlmBreadcrumbSeparator></li>

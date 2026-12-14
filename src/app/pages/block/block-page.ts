@@ -7,6 +7,7 @@ import { AddPluginForm } from '../../components/corefile/add-plugin-form/add-plu
 import { BlockHeader } from '../../components/corefile/block-header/block-header';
 import { PluginList } from '../../components/corefile/plugin-list/plugin-list';
 import { CorefileService } from '../../services/corefile.service';
+import { blockBreadcrumbGroups } from '../../utils/breadcrumb-options';
 
 /** One server block or snippet with its plugins. */
 @Component({
@@ -40,9 +41,17 @@ export class BlockPage {
       { label: 'Server blocks and snippets', link: '/corefile' },
       !this.corefile.loaded()
         ? { label: 'Loading...' }
-        : block
-          ? { label: directiveHeader(this.corefile.source(), block), mono: true }
-          : { label: `${kind} not found` },
+        : {
+            label: block ? directiveHeader(this.corefile.source(), block) : `${kind} not found`,
+            mono: !!block,
+            menuLabel: 'Switch server block or snippet',
+            groups: blockBreadcrumbGroups(
+              this.corefile.source(),
+              this.corefile.document(),
+              this.isSnippet,
+              this.blockIndex(),
+            ),
+          },
     ];
   });
 

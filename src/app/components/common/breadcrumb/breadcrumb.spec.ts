@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Breadcrumb } from './breadcrumb';
 
 describe('Breadcrumb', () => {
@@ -37,5 +37,43 @@ describe('Breadcrumb', () => {
     const back: HTMLButtonElement = fixture.nativeElement.querySelector('#breadcrumb-back');
     expect(back.tagName).toBe('BUTTON');
     expect(back.disabled).toBe(true);
+  });
+
+  it('opens grouped destinations and navigates without replacing the ancestor link', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'corefile/snippets/:index', component: Breadcrumb }])],
+    });
+    const fixture = TestBed.createComponent(Breadcrumb);
+    fixture.componentRef.setInput('items', [
+      { label: 'Server blocks and snippets', link: '/corefile' },
+      {
+        label: '.:53',
+        link: ['/corefile', 'blocks', 0],
+        menuLabel: 'Switch server block or snippet',
+        groups: [
+          {
+            label: 'Server blocks',
+            items: [{ label: '.:53', link: ['/corefile', 'blocks', 0], selected: true }],
+          },
+          { label: 'Snippets', items: [{ label: '(common)', link: ['/corefile', 'snippets', 0] }] },
+        ],
+      },
+      { label: 'errors' },
+    ]);
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('a[href="/corefile/blocks/0"]')).not.toBeNull();
+    host
+      .querySelector<HTMLButtonElement>('button[aria-label="Switch server block or snippet"]')!
+      .click();
+    await fixture.whenStable();
+    const menu = document.querySelector('[role="menu"]')!;
+    expect(menu.querySelector('[role="group"][aria-label="Server blocks"]')).not.toBeNull();
+    expect(menu.querySelector('[role="group"][aria-label="Snippets"]')).not.toBeNull();
+    expect(menu.querySelector('[aria-current="true"]')?.textContent).toContain('.:53');
+    menu.querySelector<HTMLAnchorElement>('a[href="/corefile/snippets/0"]')!.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/corefile/snippets/0');
+    expect(document.querySelector('[role="menu"]')).toBeNull();
   });
 });

@@ -1,0 +1,76 @@
+import { provideHttpClient } from '@angular/common/http';
+import { ApplicationRef, PLATFORM_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { routes } from '../../app.routes';
+import { CorefileService } from '../../services/corefile.service';
+
+const source = '.:53 {\n errors\n log\n log example.org\n}\n(common) {\n cache 30\n}\n';
+
+describe('plugin breadcrumb navigation', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideRouter(routes),
+        { provide: PLATFORM_ID, useValue: 'server' },
+      ],
+    });
+    const corefile = TestBed.inject(CorefileService);
+    corefile.source.set(source);
+    corefile.loaded.set(true);
+  });
+
+  async function openMenu(harness: RouterTestingHarness, name: string) {
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!
+      .click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    return document.querySelector('[role="menu"]')!;
+  }
+
+  it('switches plugin occurrences and blocks with menus derived from the live draft', async () => {
+    const harness = await RouterTestingHarness.create('/corefile/blocks/0/plugins/1');
+    let menu = await openMenu(harness, 'Switch plugin');
+    expect([...menu.querySelectorAll('a')].map((item) => item.textContent?.trim())).toEqual([
+      '1. errors',
+      '2. log',
+      '3. log',
+    ]);
+    menu.querySelector<HTMLAnchorElement>('a[href="/corefile/blocks/0/plugins/2"]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/corefile/blocks/0/plugins/2');
+    expect(harness.routeNativeElement!.textContent).toContain('plugin 3 of 3');
+
+    TestBed.inject(CorefileService).update(
+      source.replace(' log example.org', ' log example.org\n ready'),
+    );
+    harness.detectChanges();
+    menu = await openMenu(harness, 'Switch plugin');
+    expect(menu.textContent).toContain('4. ready');
+    menu.querySelector<HTMLAnchorElement>('a[href="/corefile/blocks/0/plugins/2"]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    menu = await openMenu(harness, 'Switch server block or snippet');
+    menu.querySelector<HTMLAnchorElement>('a[href="/corefile/snippets/0"]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/corefile/snippets/0');
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent?.trim()).toBe('(common)');
+  });
+
+  it('preserves the unapplied-edits guard when switching plugins', async () => {
+    const harness = await RouterTestingHarness.create('/corefile/blocks/0/plugins/1');
+    const corefile = TestBed.inject(CorefileService);
+    const editor = Symbol();
+    corefile.markPending(editor, true);
+    const menu = await openMenu(harness, 'Switch plugin');
+    menu.querySelector<HTMLAnchorElement>('a[href="/corefile/blocks/0/plugins/0"]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(TestBed.inject(Router).url).toBe('/corefile/blocks/0/plugins/1');
+    corefile.markPending(editor, false);
+  });
+});
