@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { toast } from '@spartan-ng/brain/sonner';
+import { notify as toast } from '../../../utils/notify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MetricsService } from '../../../services/metrics.service';
 import { MetricsStatus } from './metrics-status';
@@ -36,7 +36,8 @@ describe('metrics status warnings', () => {
       'DNS metrics could not be refreshed',
       expect.objectContaining({
         id: 'metrics-refresh-warning',
-        description: expect.stringContaining('Failed to fetch'),
+        description: expect.stringContaining('Charts show the last available data'),
+        details: 'Failed to fetch',
         closeButton: true,
       }),
     );

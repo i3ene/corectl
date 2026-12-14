@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toast } from '@spartan-ng/brain/sonner';
+import { notify as toast } from '../utils/notify';
 import { firstValueFrom } from 'rxjs';
 import type {
   CoreDnsMetricsResponse,
@@ -74,7 +74,8 @@ export class MetricsService {
         }
         toast.warning(warning.title, {
           id: METRICS_WARNING_TOAST,
-          description: `${warning.description} Details: ${error}`,
+          description: warning.description,
+          details: error,
           duration: 8000,
           closeButton: true,
         });

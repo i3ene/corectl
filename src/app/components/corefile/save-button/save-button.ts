@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLoaderCircle, lucideSave, lucideX } from '@ng-icons/lucide';
-import { toast } from '@spartan-ng/brain/sonner';
+import { notify as toast } from '../../../utils/notify';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';

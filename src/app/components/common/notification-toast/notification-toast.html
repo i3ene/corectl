@@ -1,0 +1,46 @@
+<div class="flex items-start gap-3">
+  <ng-icon [name]="icon()" class="mt-0.5 shrink-0 text-lg" aria-hidden="true" />
+  <div class="min-w-0 flex-1 space-y-1">
+    <p class="font-medium">{{ notification().title }}</p>
+    @if (notification().description) {
+      <p class="break-words">{{ notification().description }}</p>
+    }
+    @if (notification().details) {
+      <p class="break-words text-xs" [class]="detailsClass()">
+        Details: {{ notification().details }}
+      </p>
+    }
+    @if (notification().action; as action) {
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        class="mt-3"
+        (click)="runAction($event)"
+      >
+        <ng-icon name="lucideArrowRight" />
+        {{ action.label }}
+      </button>
+    }
+  </div>
+</div>
+@if (notification().closeButton !== false) {
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
+    class="absolute top-2 right-2 text-inherit"
+    aria-label="Close notification"
+    hlmTooltip="Close notification"
+    (click)="dismiss()"
+  >
+    <ng-icon name="lucideX" />
+  </button>
+}
+@if (timed()) {
+  <div class="countdown" aria-hidden="true">
+    <div class="countdown-fill" [style.transform]="'scaleX(' + percent() / 100 + ')'"></div>
+  </div>
+}

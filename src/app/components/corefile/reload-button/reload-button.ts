@@ -7,7 +7,7 @@ import {
   lucideRotateCcw,
   lucideX,
 } from '@ng-icons/lucide';
-import { toast } from '@spartan-ng/brain/sonner';
+import { notify as toast } from '../../../utils/notify';
 import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
@@ -40,7 +40,7 @@ export class ReloadButton {
           toast.dismiss(REMOTE_CHANGE_TOAST);
           return;
         }
-        toast('The Corefile was saved in Kubernetes', {
+        toast.info('The Corefile was saved in Kubernetes', {
           id: REMOTE_CHANGE_TOAST,
           description: 'Your local changes are kept until you reload or choose to keep them.',
           duration: Number.POSITIVE_INFINITY,

@@ -50,6 +50,13 @@ The Angular client in `src/app` is organized as follows; every component has sep
   (typically through its built-in `prometheus` plugin).
   If a refresh fails, an amber warning and a toast explain that cached charts may be out
   of date; polling retries automatically without repeating the toast for the same error.
+- Notifications match the metrics warning banner's theme-aware colors, border and typography,
+  using amber for warnings, red for errors, green for success and blue for information.
+  Toasts use a soft tint over a blurred backdrop, with an opaque fallback when blur is unavailable.
+  Technical details appear separately below the description. Timed notices have a remaining-time
+  bar; the countdown
+  pauses on hover, keyboard focus or a hidden tab. Persistent notices have no timer.
+  New notifications should use `notify` from `src/app/utils/notify.ts` to share this behavior.
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
 - Initial loads show spartan skeletons matching the selected card/table layout, plugin
