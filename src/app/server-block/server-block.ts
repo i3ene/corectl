@@ -19,7 +19,6 @@ import {
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowDown,
-  lucideArrowLeft,
   lucideArrowUp,
   lucideCheck,
   lucideChevronsDownUp,
@@ -46,6 +45,7 @@ import {
   removeDirective,
   replaceBlockAddresses,
 } from '../../shared/coredns/document';
+import { Breadcrumb, Crumb } from '../breadcrumb/breadcrumb';
 import { focusMoved } from '../reorder';
 import { CorefileService } from '../corefile/corefile.service';
 import { PluginEditor, splitDeclaration } from '../plugin-editor/plugin-editor';
@@ -67,13 +67,13 @@ import { ViewToggle } from '../view-toggle/view-toggle';
     HlmInputImports,
     HlmLabelImports,
     HlmTableImports,
+    Breadcrumb,
     PluginEditor,
     ViewToggle,
   ],
   providers: [
     provideIcons({
       lucideArrowDown,
-      lucideArrowLeft,
       lucideArrowUp,
       lucideCheck,
       lucideChevronsDownUp,
@@ -121,6 +121,18 @@ export class ServerBlock {
     }),
   );
   protected readonly header = directiveHeader;
+  protected readonly crumbs = computed<Crumb[]>(() => {
+    const block = this.block();
+    const kind = this.isSnippet ? 'Snippet' : 'Server block';
+    return [
+      { label: 'Server blocks and snippets', link: '/corefile' },
+      !this.corefile.loaded()
+        ? { label: 'Loading...' }
+        : block
+          ? { label: directiveHeader(this.corefile.source(), block), mono: true }
+          : { label: `${kind} not found` },
+    ];
+  });
   protected readonly definitions = [...pluginDefinitions.values()];
   protected readonly error = signal('');
   protected readonly moveError = signal('');

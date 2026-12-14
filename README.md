@@ -43,6 +43,9 @@ building does not contact Kubernetes.
   arguments; its pencil button opens the plugin on its own page
   (`/corefile/blocks/<block>/plugins/<plugin>`, or `/corefile/snippets/...`).
   Switching the plugin layout is disabled while a card has unapplied edits.
+- A breadcrumb at the top of each page (server blocks and snippets → block or
+  snippet → plugin) links back to the parent pages, next to a back button that
+  goes up one level.
 - Drag the grip handle or use the arrow buttons to reorder server blocks and
   snippets on the first page, or plugins within a block or snippet. Leading and
   trailing comments move with their directive; top-level imports stay in place.

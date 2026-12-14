@@ -1,11 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { ActivatedRoute, Router } from '@angular/router';
 import { directiveHeader } from '../../shared/coredns/document';
+import { Breadcrumb, Crumb } from '../breadcrumb/breadcrumb';
 import { CorefileService } from '../corefile/corefile.service';
 import { PluginEditor } from '../plugin-editor/plugin-editor';
 
@@ -16,21 +13,13 @@ function routeIndex(value: string | null): number | undefined {
 /** A single plugin of a server block or snippet on its own page. */
 @Component({
   selector: 'app-plugin-page',
-  imports: [RouterLink, NgIcon, HlmButtonImports, HlmTooltipImports, PluginEditor],
-  providers: [provideIcons({ lucideArrowLeft })],
+  imports: [Breadcrumb, PluginEditor],
   template: `
     <div class="space-y-6">
-      <a
-        hlmBtn
-        variant="ghost"
-        size="icon"
-        [routerLink]="parentLink()"
-        [attr.aria-label]="backLabel()"
-        [hlmTooltip]="backLabel()"
-        position="right"
-      >
-        <ng-icon name="lucideArrowLeft" />
-      </a>
+      <app-breadcrumb
+        [items]="crumbs()"
+        [backLabel]="isSnippet ? 'Back to snippet' : 'Back to server block'"
+      />
       @if (corefile.loading()) {
         <p role="status">Loading Corefile...</p>
       }
@@ -38,9 +27,8 @@ function routeIndex(value: string | null): number | undefined {
         @if (plugin(); as node) {
           <div>
             <p class="mb-2 text-sm text-muted-foreground">
-              {{ isSnippet ? 'Snippet' : 'Server block' }}
-              <span class="font-mono">{{ header(corefile.source(), block()!) }}</span>
-              &middot; plugin {{ pluginIndex()! + 1 }} of {{ block()!.children.length }}
+              {{ isSnippet ? 'Snippet' : 'Server block' }} plugin {{ pluginIndex()! + 1 }} of
+              {{ block()!.children.length }}
             </p>
             <h1 class="font-mono text-3xl font-semibold">{{ node.name }}</h1>
           </div>
@@ -67,7 +55,6 @@ export class PluginPage {
     initialValue: this.route.snapshot.paramMap,
   });
   protected readonly isSnippet = this.route.snapshot.data['kind'] === 'snippets';
-  protected readonly header = directiveHeader;
   private readonly blockIndex = computed(() => routeIndex(this.params().get('index')));
   protected readonly pluginIndex = computed(() => routeIndex(this.params().get('plugin')));
   protected readonly block = computed(() => {
@@ -86,9 +73,26 @@ export class PluginPage {
     this.isSnippet ? 'snippets' : 'blocks',
     this.blockIndex() ?? '',
   ]);
-  protected readonly backLabel = computed(() =>
-    this.isSnippet ? 'Back to snippet' : 'Back to server block',
-  );
+  protected readonly crumbs = computed<Crumb[]>(() => {
+    const block = this.block();
+    const plugin = this.plugin();
+    const kind = this.isSnippet ? 'Snippet' : 'Server block';
+    const root: Crumb = { label: 'Server blocks and snippets', link: '/corefile' };
+    if (!this.corefile.loaded()) return [root, { label: 'Loading...' }];
+    return [
+      root,
+      block
+        ? {
+            label: directiveHeader(this.corefile.source(), block),
+            link: this.parentLink(),
+            mono: true,
+          }
+        : { label: `${kind} not found` },
+      ...(block
+        ? [plugin ? { label: plugin.name, mono: true } : { label: 'Plugin not found' }]
+        : []),
+    ];
+  });
 
   constructor() {
     void this.corefile.load();

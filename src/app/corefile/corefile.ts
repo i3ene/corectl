@@ -41,6 +41,7 @@ import {
   removeServerBlock,
   removeSnippet,
 } from '../../shared/coredns/document';
+import { Breadcrumb, Crumb } from '../breadcrumb/breadcrumb';
 import { focusMoved } from '../reorder';
 import { ViewModeService } from '../view-mode.service';
 import { ViewToggle } from '../view-toggle/view-toggle';
@@ -78,6 +79,7 @@ function listEntries({ serverBlocks, snippets }: CorefileDocument): ListEntry[] 
     HlmInputImports,
     HlmLabelImports,
     HlmAlertDialogImports,
+    Breadcrumb,
     ViewToggle,
   ],
   providers: [
@@ -103,6 +105,7 @@ export class Corefile {
   protected readonly views = inject(ViewModeService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  protected readonly crumbs: readonly Crumb[] = [{ label: 'Server blocks and snippets' }];
   protected readonly snippetError = signal('');
   protected readonly listError = signal('');
   protected readonly addError = signal('');
