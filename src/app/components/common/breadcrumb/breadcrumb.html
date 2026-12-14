@@ -37,6 +37,9 @@
             [hlmTooltip]="crumb.label"
             [tooltipDisabled]="crumb.label.length <= 32"
           >
+            @if (crumb.kind) {
+              <span class="mr-1 font-sans text-muted-foreground">{{ crumb.kind }}</span>
+            }
             {{ crumb.label }}
           </span>
         } @else {
@@ -48,6 +51,9 @@
             [hlmTooltip]="crumb.label"
             [tooltipDisabled]="crumb.label.length <= 32"
           >
+            @if (crumb.kind) {
+              <span class="mr-1 font-sans text-muted-foreground">{{ crumb.kind }}</span>
+            }
             {{ crumb.label }}
           </a>
         }

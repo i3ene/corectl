@@ -38,11 +38,12 @@ export class BlockPage {
     const block = this.block();
     const kind = this.isSnippet ? 'Snippet' : 'Server block';
     return [
-      { label: 'Server blocks and snippets', link: '/corefile' },
+      { label: 'Corefile', link: '/corefile' },
       !this.corefile.loaded()
-        ? { label: 'Loading...' }
+        ? { label: 'Loading…' }
         : {
-            label: block ? directiveHeader(this.corefile.source(), block) : `${kind} not found`,
+            kind,
+            label: block ? directiveHeader(this.corefile.source(), block) : 'not found',
             mono: !!block,
             menuLabel: 'Switch server block or snippet',
             groups: blockBreadcrumbGroups(

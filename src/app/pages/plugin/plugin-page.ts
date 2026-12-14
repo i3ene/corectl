@@ -48,8 +48,8 @@ export class PluginPage {
     const block = this.block();
     const plugin = this.plugin();
     const kind = this.isSnippet ? 'Snippet' : 'Server block';
-    const root: Crumb = { label: 'Server blocks and snippets', link: '/corefile' };
-    if (!this.corefile.loaded()) return [root, { label: 'Loading...' }];
+    const root: Crumb = { label: 'Corefile', link: '/corefile' };
+    if (!this.corefile.loaded()) return [root, { label: 'Loading…' }];
     const groups = blockBreadcrumbGroups(
       this.corefile.source(),
       this.corefile.document(),
@@ -60,17 +60,19 @@ export class PluginPage {
       root,
       block
         ? {
+            kind,
             label: directiveHeader(this.corefile.source(), block),
             link: this.parentLink(),
             mono: true,
             menuLabel: 'Switch server block or snippet',
             groups,
           }
-        : { label: `${kind} not found`, menuLabel: 'Switch server block or snippet', groups },
+        : { kind, label: 'not found', menuLabel: 'Switch server block or snippet', groups },
       ...(block
         ? [
             {
-              label: plugin?.name ?? 'Plugin not found',
+              kind: 'Plugin',
+              label: plugin?.name ?? 'not found',
               mono: !!plugin,
               menuLabel: 'Switch plugin',
               groups: pluginBreadcrumbGroups(

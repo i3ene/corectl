@@ -1,6 +1,16 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
-import { computed, DestroyRef, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injectable,
+  PLATFORM_ID,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toast } from '@spartan-ng/brain/sonner';
 import { firstValueFrom } from 'rxjs';
 import type {
   CoreDnsMetricsResponse,
@@ -10,6 +20,7 @@ import type {
 import { responseSeries } from '../utils/metrics-series';
 
 const POLL_INTERVAL_MS = 10_000;
+const METRICS_WARNING_TOAST = 'metrics-refresh-warning';
 
 /** Polls the backend's shared metrics history while at least one component is connected. */
 @Injectable({ providedIn: 'root' })
@@ -19,6 +30,18 @@ export class MetricsService {
   readonly latest = signal<CoreDnsMetricsSnapshot | null>(null);
   readonly history = signal<readonly CoreDnsMetricsSnapshot[]>([]);
   readonly error = signal('');
+  readonly warning = computed(() =>
+    this.error()
+      ? {
+          title: this.latest()
+            ? 'DNS metrics could not be refreshed'
+            : 'DNS metrics are unavailable',
+          description: this.latest()
+            ? 'Charts show the last available data and may be out of date. Updates will resume automatically when metrics are available again.'
+            : 'We will keep trying automatically. Charts will appear when metrics are available.',
+        }
+      : null,
+  );
   readonly responses = computed(() => responseSeries(this.history()));
   /** Cumulative cache counters of the latest sample, summed over pods. */
   readonly cache = computed(() => {
@@ -37,6 +60,27 @@ export class MetricsService {
   private users = 0;
   private interval: ReturnType<typeof setInterval> | undefined;
   private requestInFlight = false;
+
+  constructor() {
+    if (!this.browser) return;
+    effect(() => {
+      const error = this.error();
+      // Only error transitions trigger a toast, not each sample or the toaster's own signals.
+      untracked(() => {
+        const warning = this.warning();
+        if (!warning) {
+          toast.dismiss(METRICS_WARNING_TOAST);
+          return;
+        }
+        toast.warning(warning.title, {
+          id: METRICS_WARNING_TOAST,
+          description: `${warning.description} Details: ${error}`,
+          duration: 8000,
+          closeButton: true,
+        });
+      });
+    });
+  }
 
   /** Starts polling for the lifetime of the given component (browser only). */
   connect(destroyRef: DestroyRef): void {

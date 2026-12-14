@@ -9,6 +9,8 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 
 export interface Crumb {
   label: string;
+  /** Muted prefix naming what the label is, e.g. "Server block" or "Plugin". */
+  kind?: string;
   /** Router link of an ancestor page; the last crumb is always the current page. */
   link?: RouterLink['routerLink'];
   /** Render the label in monospace, e.g. for server block addresses and plugin names. */
@@ -27,7 +29,7 @@ export interface CrumbGroup {
   }[];
 }
 
-/** Navigation trail from the server block list to the current page. */
+/** Navigation trail from the Corefile overview to the current page. */
 @Component({
   selector: 'app-breadcrumb',
   imports: [

@@ -1,9 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChartArea } from '@ng-icons/lucide';
+import { lucideChartArea, lucideFileCode } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { CorefileService } from '../../../services/corefile.service';
 import { ReloadButton } from '../../corefile/reload-button/reload-button';
 import { SaveButton } from '../../corefile/save-button/save-button';
@@ -15,19 +14,27 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
   selector: 'app-header',
   imports: [
     RouterLink,
+    RouterLinkActive,
     NgIcon,
     HlmButtonImports,
-    HlmTooltipImports,
     ReloadButton,
     SaveButton,
     SyncStatus,
     ThemeToggle,
   ],
-  providers: [provideIcons({ lucideChartArea })],
+  providers: [provideIcons({ lucideChartArea, lucideFileCode })],
   templateUrl: './app-header.html',
   styleUrl: './app-header.css',
-  host: { class: 'block' },
+  host: {
+    class:
+      'sticky top-0 z-40 block bg-background supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur-md',
+  },
 })
 export class AppHeader {
   protected readonly corefile = inject(CorefileService);
+
+  protected readonly links = [
+    { id: 'corefile-link', path: '/corefile', label: 'Corefile', icon: 'lucideFileCode' },
+    { id: 'metrics-link', path: '/metrics', label: 'Metrics', icon: 'lucideChartArea' },
+  ];
 }

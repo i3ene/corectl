@@ -51,25 +51,6 @@ export class ReloadButton {
     });
   }
 
-  /**
-   * Reload is only shown when it can change something: local changes, a change in Kubernetes,
-   * a failed load, or a disconnected live stream (state may be stale). A successful save needs no
-   * reload: the API confirms the saved Corefile, so the client already has the latest version.
-   * While loading or saving it stays visible (disabled) so the header does not jump mid-action.
-   */
-  protected readonly showReload = computed(() => {
-    const corefile = this.corefile;
-    return (
-      corefile.loading() ||
-      corefile.saving() ||
-      !corefile.loaded() ||
-      !!corefile.error() ||
-      !corefile.syncConnected() ||
-      this.hasChanges() ||
-      !!corefile.remoteChange()
-    );
-  });
-
   protected readonly reloadLabel = computed(() =>
     this.corefile.remoteChange()
       ? 'The Corefile was changed in Kubernetes: reload or keep your changes'

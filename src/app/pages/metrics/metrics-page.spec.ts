@@ -60,6 +60,6 @@ describe('metrics page', () => {
       cell.textContent!.trim(),
     );
     expect(row).toEqual(['coredns-abc', '3', '0.33 ms', '67%', '42']);
-    expect(element.querySelector('a[href="/corefile"]')).not.toBeNull();
+    expect(element.querySelector('app-breadcrumb')).toBeNull();
   });
 });

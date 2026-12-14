@@ -1,11 +1,18 @@
 @let latest = metrics.latest();
-@if (metrics.error()) {
-  <p role="status" class="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-    @if (latest) {
-      Metrics refresh failed; showing the last successful sample.
-    }
-    {{ metrics.error() }}
-  </p>
+@if (metrics.warning(); as warning) {
+  <div
+    role="status"
+    class="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+  >
+    <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0 text-lg" aria-hidden="true" />
+    <div class="min-w-0 space-y-1">
+      <p class="font-medium">{{ warning.title }}</p>
+      <p>{{ warning.description }}</p>
+      <p class="break-words text-xs text-amber-800 dark:text-amber-300">
+        Details: {{ metrics.error() }}
+      </p>
+    </div>
+  </div>
 }
 @if (!latest && !metrics.error()) {
   <p role="status" class="text-sm text-muted-foreground">Loading CoreDNS metrics…</p>

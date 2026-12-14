@@ -32,12 +32,14 @@ The Angular client in `src/app` is organized as follows; every component has sep
 
 ## Editing
 
+- The header stays at the top while scrolling, with a translucent blurred background
+  where supported (and an opaque fallback).
 - The first page lists server blocks and reusable snippets together in Corefile
   order, with top-level imports shown separately.
 - The first page also shows a collapsible **DNS traffic** section with response rates by
   response code and a cache-hit ratio, read directly from each CoreDNS pod's metrics endpoint (no
   external Prometheus server). Whether it is collapsed is remembered in the browser. **All
-  metrics** (also in the header) opens a dedicated page with queries by record type, average
+  metrics** (or **Metrics** in the header navigation) opens a dedicated page with queries by record type, average
   response time, cache hit ratio over time, cached records, and per-pod figures. Charts whose
   series add up can be switched between a line chart and a stacked bar chart; the choice is
   remembered per chart. Hover a point in time, or focus a chart and use the arrow keys, to see its
@@ -46,6 +48,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   receive the available history; restarting the backend clears it. Cache counters on the donut
   are cumulative since each pod started. CoreDNS must already expose metrics on port `9153`
   (typically through its built-in `prometheus` plugin).
+  If a refresh fails, an amber warning and a toast explain that cached charts may be out
+  of date; polling retries automatically without repeating the toast for the same error.
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
 - Breadcrumb dropdowns switch between server blocks and snippets (in separate groups),
@@ -67,9 +71,10 @@ The Angular client in `src/app` is organized as follows; every component has sep
   arguments; its pencil button opens the plugin on its own page
   (`/corefile/blocks/<block>/plugins/<plugin>`, or `/corefile/snippets/...`).
   Switching the plugin layout is disabled while a card has unapplied edits.
-- A breadcrumb at the top of each page (server blocks and snippets → block or
-  snippet → plugin) links back to the parent pages, next to a back button that
-  goes up one level.
+- On a server block, snippet or plugin page, a breadcrumb (**Corefile** → _Server
+  block_ / _Snippet_ → _Plugin_, each labelled with its kind) links back to the parent
+  pages, next to a back button that goes up one level. The Corefile and metrics pages
+  have no breadcrumb; the header navigation switches between them.
 - Drag the grip handle or use the arrow buttons to reorder server blocks and
   snippets on the first page, or plugins within a block or snippet. Leading and
   trailing comments move with their directive; top-level imports stay in place.
@@ -94,9 +99,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   navigation within the app.
 - **Reload** (the refresh icon in the header) always asks for confirmation
   first; with unsaved changes or unapplied edits, the dialog warns that they
-  will be discarded. It is hidden while the view is up to date: no local
-  changes, no change in Kubernetes, and live sync connected (including right
-  after your own save). It is shown when loading failed or live sync is offline.
+  will be discarded. It stays visible at all times and is disabled while loading
+  or saving.
   A ConfigMap `resourceVersion` protects against concurrent writers; conflicts
   keep the local draft intact.
 - Live sync: the server watches the ConfigMap and pushes every change to all

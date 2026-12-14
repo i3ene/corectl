@@ -7,9 +7,9 @@ describe('Breadcrumb', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(Breadcrumb);
     fixture.componentRef.setInput('items', [
-      { label: 'Server blocks and snippets', link: '/corefile' },
-      { label: '.:53', link: ['/corefile', 'blocks', 0], mono: true },
-      { label: 'forward', mono: true },
+      { label: 'Corefile', link: '/corefile' },
+      { kind: 'Server block', label: '.:53', link: ['/corefile', 'blocks', 0], mono: true },
+      { kind: 'Plugin', label: 'forward', mono: true },
     ]);
     await fixture.whenStable();
     const host: HTMLElement = fixture.nativeElement;
@@ -19,12 +19,18 @@ describe('Breadcrumb', () => {
     expect(back?.getAttribute('aria-label')).toBe('Back to .:53');
 
     const links = [...host.querySelectorAll('nav a')];
-    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
-      ['Server blocks and snippets', '/corefile'],
-      ['.:53', '/corefile/blocks/0'],
+    expect(
+      links.map((link) => [
+        link.textContent?.replace(/\s+/g, ' ').trim(),
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Corefile', '/corefile'],
+      ['Server block .:53', '/corefile/blocks/0'],
     ]);
     const current = host.querySelector('[aria-current="page"]');
-    expect(current?.textContent?.trim()).toBe('forward');
+    expect(current?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Plugin forward');
+    expect(current?.querySelector('span')?.textContent).toBe('Plugin');
     expect(current?.tagName).toBe('SPAN');
     expect(host.querySelectorAll('[data-slot="breadcrumb-separator"]').length).toBe(2);
   });
@@ -32,7 +38,7 @@ describe('Breadcrumb', () => {
   it('disables the back button on the top-level page', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(Breadcrumb);
-    fixture.componentRef.setInput('items', [{ label: 'Server blocks and snippets' }]);
+    fixture.componentRef.setInput('items', [{ label: 'Corefile' }]);
     await fixture.whenStable();
     const back: HTMLButtonElement = fixture.nativeElement.querySelector('#breadcrumb-back');
     expect(back.tagName).toBe('BUTTON');
@@ -45,8 +51,9 @@ describe('Breadcrumb', () => {
     });
     const fixture = TestBed.createComponent(Breadcrumb);
     fixture.componentRef.setInput('items', [
-      { label: 'Server blocks and snippets', link: '/corefile' },
+      { label: 'Corefile', link: '/corefile' },
       {
+        kind: 'Server block',
         label: '.:53',
         link: ['/corefile', 'blocks', 0],
         menuLabel: 'Switch server block or snippet',

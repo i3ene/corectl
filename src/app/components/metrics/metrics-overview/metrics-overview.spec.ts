@@ -58,7 +58,7 @@ describe('metrics overview', () => {
   it('labels cached charts as stale when background collection fails', async () => {
     const fixture = await render({ ...response, error: 'Unable to read CoreDNS metrics.' });
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.textContent).toContain('showing the last successful sample');
+    expect(element.textContent).toContain('Charts show the last available data');
     expect(element.querySelector('svg[aria-label*="responses per second"] path')).not.toBeNull();
   });
 
