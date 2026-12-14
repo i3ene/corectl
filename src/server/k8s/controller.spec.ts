@@ -1,17 +1,23 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { response as expressResponse, type Request, type Response } from 'express';
 import { createCorefileHandlers } from './controller';
+import { createMetricsHandler, MetricsCollector } from './metrics';
 
 const api = {
   readNamespacedConfigMap: vi.fn(),
   replaceNamespacedConfigMap: vi.fn(),
+  listNamespacedPod: vi.fn(),
+  connectGetNamespacedPodProxyWithPath: vi.fn(),
 };
 const { getCorefile, saveCorefile } = createCorefileHandlers(api);
+let metrics: MetricsCollector;
+let getMetrics: ReturnType<typeof createMetricsHandler>;
 
 function response() {
   const res: Response = Object.create(expressResponse);
   const json = vi.spyOn(res, 'json').mockReturnValue(res);
   const status = vi.spyOn(res, 'status').mockReturnValue(res);
+  vi.spyOn(res, 'set').mockReturnValue(res);
   return { res, status, json };
 }
 
@@ -28,12 +34,23 @@ describe('Corefile API', () => {
   };
   beforeEach(() => {
     vi.resetAllMocks();
+    metrics = new MetricsCollector(api);
+    getMetrics = createMetricsHandler(metrics);
     api.readNamespacedConfigMap.mockResolvedValue(current);
     api.replaceNamespacedConfigMap.mockResolvedValue({
       ...current,
       metadata: { ...current.metadata, resourceVersion: '8' },
     });
+    api.listNamespacedPod.mockResolvedValue({
+      items: [
+        { metadata: { name: 'coredns-1' }, status: { phase: 'Running' } },
+        { metadata: { name: 'coredns-2' }, status: { phase: 'Running' } },
+        { metadata: { name: 'coredns-pending' }, status: { phase: 'Pending' } },
+      ],
+    });
   });
+
+  afterEach(() => metrics.stop());
 
   it('returns source, snippets and unregistered plugins without needing a live cluster', async () => {
     const { res, json } = response();
@@ -87,5 +104,110 @@ describe('Corefile API', () => {
     await saveCorefile({ body: { source } } as Request, res);
     expect(status).toHaveBeenCalledWith(400);
     expect(api.replaceNamespacedConfigMap).not.toHaveBeenCalled();
+  });
+
+  it('reads CoreDNS response and cache counters from running pods through the Kubernetes proxy', async () => {
+    api.connectGetNamespacedPodProxyWithPath
+      .mockResolvedValueOnce(
+        [
+          '# TYPE coredns_dns_responses_total counter',
+          'coredns_dns_responses_total{rcode="NOERROR",server="dns://:53"} 100',
+          'coredns_dns_responses_total{rcode="NXDOMAIN",server="dns://:53"} 20',
+          '# TYPE coredns_cache_hits_total counter',
+          'coredns_cache_hits_total{type="success"} 60',
+          '# TYPE coredns_cache_misses_total counter',
+          'coredns_cache_misses_total{type="success"} 40',
+        ].join('\n'),
+      )
+      .mockResolvedValueOnce(
+        [
+          '# TYPE coredns_dns_responses_total counter',
+          'coredns_dns_responses_total{rcode="NOERROR",server="dns://:53"} 80',
+          'coredns_dns_responses_total{rcode="SERVFAIL",server="dns://:53"} 5',
+          '# TYPE coredns_cache_hits_total counter',
+          'coredns_cache_hits_total{type="success"} 30',
+          '# TYPE coredns_cache_misses_total counter',
+          'coredns_cache_misses_total{type="success"} 70',
+        ].join('\n'),
+      );
+    const { res, json } = response();
+
+    await metrics.refresh();
+    await getMetrics({} as Request, res);
+
+    expect(api.listNamespacedPod).toHaveBeenCalledWith({
+      namespace: 'kube-system',
+      labelSelector: 'k8s-app=kube-dns',
+    });
+    expect(api.connectGetNamespacedPodProxyWithPath).toHaveBeenCalledWith({
+      namespace: 'kube-system',
+      name: 'coredns-1:9153',
+      path: 'metrics',
+    });
+    expect(json).toHaveBeenCalledWith({
+      sampledAt: expect.any(String),
+      history: [expect.objectContaining({ sampledAt: expect.any(String), failedPods: 0 })],
+      error: '',
+      failedPods: 0,
+      pods: [
+        {
+          name: 'coredns-1',
+          responses: { NOERROR: 100, NXDOMAIN: 20 },
+          cacheHits: 60,
+          cacheMisses: 40,
+          cacheAvailable: true,
+        },
+        {
+          name: 'coredns-2',
+          responses: { NOERROR: 80, SERVFAIL: 5 },
+          cacheHits: 30,
+          cacheMisses: 70,
+          cacheAvailable: true,
+        },
+      ],
+    });
+  });
+
+  it('reports unavailable metrics instead of presenting empty counters as valid data', async () => {
+    api.listNamespacedPod.mockResolvedValue({ items: [] });
+    const { res, status, json } = response();
+
+    await metrics.refresh();
+    await getMetrics({} as Request, res);
+
+    expect(status).toHaveBeenCalledWith(503);
+    expect(json).toHaveBeenCalledWith({
+      message: 'No running CoreDNS pods were found in kube-system.',
+    });
+  });
+
+  it('does not report cache metrics as available when CoreDNS exposes no cache samples', async () => {
+    api.listNamespacedPod.mockResolvedValue({
+      items: [{ metadata: { name: 'coredns-1' }, status: { phase: 'Running' } }],
+    });
+    api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(
+      [
+        '# TYPE coredns_dns_responses_total counter',
+        'coredns_dns_responses_total{rcode="NOERROR"} 100',
+        '# TYPE coredns_cache_hits_total counter',
+        '# TYPE coredns_cache_misses_total counter',
+      ].join('\n'),
+    );
+    const { res, json } = response();
+
+    await metrics.refresh();
+    await getMetrics({} as Request, res);
+
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pods: [
+          expect.objectContaining({
+            cacheHits: 0,
+            cacheMisses: 0,
+            cacheAvailable: false,
+          }),
+        ],
+      }),
+    );
   });
 });

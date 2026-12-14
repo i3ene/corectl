@@ -17,6 +17,7 @@ async function render(source: string) {
   const fixture = TestBed.createComponent(PluginEditor);
   fixture.componentRef.setInput('node', service.document().serverBlocks[0].children[0]);
   fixture.componentRef.setInput('index', 0);
+  fixture.componentRef.setInput('expanded', true);
   await fixture.whenStable();
   return { service, fixture, element: fixture.nativeElement as HTMLElement };
 }

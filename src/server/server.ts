@@ -6,7 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
-import { router } from './k8s/routes';
+import { metrics, router } from './k8s/routes';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -60,6 +60,8 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
     }
 
     console.log(`Node Express server listening on http://localhost:${port}`);
+    // Collect continuously so new clients get recent metrics history immediately.
+    metrics.start();
   });
 }
 

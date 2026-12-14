@@ -149,38 +149,41 @@
           <pre class="overflow-x-auto rounded-lg bg-muted p-3 text-xs">{{ preview() }}</pre>
         </div>
       }
-      <div class="flex flex-wrap gap-2">
-        <button hlmBtn type="button" (click)="apply()" [disabled]="!changed()">
-          <ng-icon name="lucideCheck" />
-          Apply to draft
-        </button>
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          (click)="reset()"
-          [disabled]="!changed() && !error()"
-        >
-          <ng-icon name="lucideUndo2" />
-          Reset edits
-        </button>
-        <button
-          hlmBtn
-          variant="destructive"
-          type="button"
-          class="ms-auto"
-          (click)="remove()"
-          [disabled]="corefile.pending()"
-        >
-          <ng-icon name="lucideTrash2" />
-          Remove plugin
-        </button>
-      </div>
       @if (error()) {
         <p role="alert" class="text-sm text-destructive">{{ error() }}</p>
       }
     </fieldset>
   </div>
+  @if (expanded()) {
+    @let busy = corefile.saving() || corefile.loading();
+    <div hlmCardFooter class="mt-4 flex-wrap gap-2">
+      <button hlmBtn type="button" (click)="apply()" [disabled]="!changed() || busy">
+        <ng-icon name="lucideCheck" />
+        Apply to draft
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        (click)="reset()"
+        [disabled]="(!changed() && !error()) || busy"
+      >
+        <ng-icon name="lucideUndo2" />
+        Reset edits
+      </button>
+      <button
+        hlmBtn
+        variant="destructive"
+        type="button"
+        class="ms-auto"
+        (click)="remove()"
+        [disabled]="corefile.pending() || busy"
+      >
+        <ng-icon name="lucideTrash2" />
+        Remove plugin
+      </button>
+    </div>
+  }
 </section>
 
 <ng-template #rawEditor>

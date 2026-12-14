@@ -16,14 +16,23 @@ npm run build
 ```
 
 Configure the Kubernetes client in `src/server/k8s/connection.ts` for your
-environment. The application backend needs permission to get, update, and
-watch the ConfigMap. Routes render on the client and fetch configuration at runtime;
-building does not contact Kubernetes.
+environment. The application backend needs permission to get, update, and watch the ConfigMap, and to list
+CoreDNS pods and access `pods/proxy` in `kube-system` for the live metrics overview. Routes render
+on the client and fetch configuration at runtime; building does not contact Kubernetes.
 
 ## Editing
 
 - The first page lists server blocks and reusable snippets together in Corefile
   order, with top-level imports shown separately.
+- The first page also shows CoreDNS response rates by response code and a cache-hit ratio, read
+  directly from each CoreDNS pod's metrics endpoint (no external Prometheus server). The response
+  chart can be switched between a line chart and a stacked bar chart; the choice is remembered in
+  the browser. Hover a point in time, or focus the chart and use the arrow keys, to see its
+  timestamp and rates per response code. It samples
+  every 10 seconds in the backend, even with no clients connected, and retains a shared
+  15-minute history in memory. New clients and page refreshes immediately receive the available
+  history; restarting the backend clears it. Cache counters are cumulative since each pod started. CoreDNS must already
+  expose metrics on port `9153` (typically through its built-in `prometheus` plugin).
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
 - Every plugin card has a **Form** tab generated from the plugin's typed

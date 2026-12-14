@@ -38,51 +38,57 @@
         </div>
         @if (addressDraft(); as draft) {
           <form
-            class="mt-4 space-y-3 rounded-xl border p-5"
+            hlmCard
+            class="mt-4"
             aria-labelledby="addresses-label"
             (submit)="$event.preventDefault(); applyAddresses()"
           >
-            <p id="addresses-label" class="text-sm font-medium">Addresses / zones</p>
-            <p class="text-xs text-muted-foreground">
-              For example <code>.</code>, <code>example.org</code>, <code>.:5353</code>,
-              <code>tls://example.org:853</code> or <code>10.0.0.0/24</code>. CoreDNS serves the
-              block for every listed key.
-            </p>
-            <ul class="space-y-2">
-              @for (address of draft; track $index) {
-                <li class="flex gap-2">
-                  <input
-                    hlmInput
-                    #addressInput
-                    class="w-full max-w-md font-mono"
-                    spellcheck="false"
-                    [id]="'address-' + $index"
-                    [attr.aria-label]="'Address ' + ($index + 1)"
-                    [value]="address"
-                    (input)="setAddress($index, addressInput.value)"
-                  />
-                  <button
-                    hlmBtn
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    [attr.aria-label]="'Remove address ' + ($index + 1)"
-                    [hlmTooltip]="'Remove address ' + ($index + 1)"
-                    [disabled]="draft.length === 1"
-                    (click)="removeAddress($index)"
-                  >
-                    <ng-icon name="lucideX" />
-                  </button>
-                </li>
+            <div hlmCardContent class="space-y-3">
+              <p id="addresses-label" class="text-sm font-medium">Addresses / zones</p>
+              <p class="text-xs text-muted-foreground">
+                For example <code>.</code>, <code>example.org</code>, <code>.:5353</code>,
+                <code>tls://example.org:853</code> or <code>10.0.0.0/24</code>. CoreDNS serves the
+                block for every listed key.
+              </p>
+              <ul class="space-y-2">
+                @for (address of draft; track $index) {
+                  <li class="flex gap-2">
+                    <input
+                      hlmInput
+                      #addressInput
+                      class="w-full max-w-md font-mono"
+                      spellcheck="false"
+                      [id]="'address-' + $index"
+                      [attr.aria-label]="'Address ' + ($index + 1)"
+                      [value]="address"
+                      (input)="setAddress($index, addressInput.value)"
+                    />
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="icon"
+                      type="button"
+                      [attr.aria-label]="'Remove address ' + ($index + 1)"
+                      [hlmTooltip]="'Remove address ' + ($index + 1)"
+                      [disabled]="draft.length === 1"
+                      (click)="removeAddress($index)"
+                    >
+                      <ng-icon name="lucideX" />
+                    </button>
+                  </li>
+                }
+              </ul>
+              <div class="flex flex-wrap gap-2">
+                <button hlmBtn variant="outline" size="sm" type="button" (click)="addAddress()">
+                  <ng-icon name="lucidePlus" />
+                  Add address
+                </button>
+              </div>
+              @if (addressError()) {
+                <p role="alert" class="text-sm text-destructive">{{ addressError() }}</p>
               }
-            </ul>
-            <div class="flex flex-wrap gap-2">
-              <button hlmBtn variant="outline" size="sm" type="button" (click)="addAddress()">
-                <ng-icon name="lucidePlus" />
-                Add address
-              </button>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div hlmCardFooter class="flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="corefile.saving()">
                 <ng-icon name="lucideCheck" />
                 Apply to draft
@@ -92,9 +98,6 @@
                 Cancel
               </button>
             </div>
-            @if (addressError()) {
-              <p role="alert" class="text-sm text-destructive">{{ addressError() }}</p>
-            }
           </form>
         }
         <p class="mt-2 text-muted-foreground">
@@ -284,48 +287,56 @@
         </div>
       }
       <form
-        class="flex flex-wrap items-end gap-3 rounded-xl border p-5"
+        role="group"
+        class="max-w-xl space-y-1.5"
+        aria-labelledby="add-plugin-title"
         (submit)="$event.preventDefault(); addPlugin(pluginName.value)"
       >
-        <div class="space-y-2">
-          <label hlmLabel for="new-plugin">Add plugin or snippet import</label>
+        <h2 id="add-plugin-title" class="text-sm font-medium">Add plugin</h2>
+        <div class="flex gap-2">
           <input
             hlmInput
             id="new-plugin"
+            class="min-w-0 flex-1 font-mono"
             #pluginName
             list="plugin-names"
             placeholder="forward, cache, import..."
             required
+            aria-label="Plugin name or snippet import"
+            aria-describedby="new-plugin-hint"
             [disabled]="corefile.saving() || corefile.pending()"
           />
+          <!-- Disabled buttons get no pointer events, so the wrapper shows the reason then. -->
+          <span
+            class="inline-flex"
+            [hlmTooltip]="addPluginLabel()"
+            [tooltipDisabled]="!(corefile.saving() || corefile.pending())"
+          >
+            <button
+              hlmBtn
+              type="submit"
+              id="add-plugin"
+              aria-label="Add plugin"
+              [disabled]="corefile.saving() || corefile.pending()"
+            >
+              <ng-icon name="lucidePlus" />
+              Add
+            </button>
+          </span>
         </div>
         <datalist id="plugin-names">
           @for (definition of definitions; track definition.name) {
             <option [value]="definition.name"></option>
           }
         </datalist>
-        <span
-          class="inline-flex"
-          [hlmTooltip]="addPluginLabel()"
-          [tooltipDisabled]="!(corefile.saving() || corefile.pending())"
-        >
-          <button
-            hlmBtn
-            variant="secondary"
-            size="icon"
-            type="submit"
-            id="add-plugin"
-            [attr.aria-label]="addPluginLabel()"
-            [hlmTooltip]="addPluginLabel()"
-            [disabled]="corefile.saving() || corefile.pending()"
-          >
-            <ng-icon name="lucidePlus" />
-          </button>
-        </span>
+        <p id="new-plugin-hint" class="text-xs text-muted-foreground">
+          Pick a plugin, or type <code>import &lt;snippet&gt;</code>. It is added at the end of the
+          block.
+        </p>
+        @if (error()) {
+          <p role="alert" class="text-sm text-destructive">{{ error() }}</p>
+        }
       </form>
-      @if (error()) {
-        <p role="alert" class="text-destructive">{{ error() }}</p>
-      }
     } @else {
       <h1 class="text-2xl font-semibold">Block not found</h1>
       <p role="alert">This server block or snippet does not exist in the loaded Corefile.</p>

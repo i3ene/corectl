@@ -31,6 +31,7 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -63,6 +64,7 @@ import { ViewToggle } from '../view-toggle/view-toggle';
     NgIcon,
     HlmBadgeImports,
     HlmButtonImports,
+    HlmCardImports,
     HlmTooltipImports,
     HlmInputImports,
     HlmLabelImports,

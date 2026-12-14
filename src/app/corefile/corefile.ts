@@ -24,6 +24,7 @@ import {
 import { RouterLink, Router } from '@angular/router';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmTableImports } from '@spartan-ng/helm/table';
+import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -45,6 +46,7 @@ import { Breadcrumb, Crumb } from '../breadcrumb/breadcrumb';
 import { focusMoved } from '../reorder';
 import { ViewModeService } from '../view-mode.service';
 import { ViewToggle } from '../view-toggle/view-toggle';
+import { MetricsOverview } from '../metrics-overview/metrics-overview';
 import { CorefileService } from './corefile.service';
 
 interface ListEntry {
@@ -72,6 +74,7 @@ function listEntries({ serverBlocks, snippets }: CorefileDocument): ListEntry[] 
     CdkDropList,
     HlmBadgeImports,
     HlmTableImports,
+    HlmTabsImports,
     HlmButtonImports,
     HlmTooltipImports,
     HlmCardImports,
@@ -81,6 +84,7 @@ function listEntries({ serverBlocks, snippets }: CorefileDocument): ListEntry[] 
     HlmAlertDialogImports,
     Breadcrumb,
     ViewToggle,
+    MetricsOverview,
   ],
   providers: [
     provideIcons({

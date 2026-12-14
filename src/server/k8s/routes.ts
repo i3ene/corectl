@@ -4,6 +4,7 @@ import { createCorefileHandlers } from './controller';
 import { k8sApi, kubeConfig } from './connection';
 import { CorefileSnapshot, CorefileWatcher, WATCH_TIMEOUT_SECONDS } from './corefile-watcher';
 import { CorefileSyntaxError } from '../../shared/coredns/document';
+import { createMetricsHandler, MetricsCollector } from './metrics';
 
 export const router = Router();
 const watch = new Watch(kubeConfig);
@@ -16,9 +17,13 @@ const watcher = new CorefileWatcher((path, query, callback, done) =>
 const { getCorefile, saveCorefile } = createCorefileHandlers(k8sApi, (snapshot) =>
   watcher.publish(snapshot),
 );
+/** Started by the server entry point (and lazily on first request), not on import, so builds stay offline. */
+export const metrics = new MetricsCollector(k8sApi);
+const getMetrics = createMetricsHandler(metrics);
 
 router.get('/corefile', getCorefile);
 router.put('/corefile', json({ limit: '1mb' }), saveCorefile);
+router.get('/metrics', getMetrics);
 
 /** Server-Sent Events stream with the current Corefile revision and every later change. */
 router.get('/corefile/events', (req: Request, res: Response) => {

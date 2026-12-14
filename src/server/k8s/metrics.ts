@@ -1,0 +1,200 @@
+import type { CoreV1Api, V1Pod } from '@kubernetes/client-node';
+import type { Request, Response } from 'express';
+import type {
+  CoreDnsMetricsResponse,
+  CoreDnsMetricsSnapshot,
+  CoreDnsPodMetrics,
+} from '../../shared/metrics';
+
+const NAMESPACE = 'kube-system';
+const POD_LABEL_SELECTOR = 'k8s-app=kube-dns';
+const METRICS_PORT = 9153;
+const SAMPLE_INTERVAL_MS = 10_000;
+const HISTORY_WINDOW_MS = 15 * 60_000;
+const METRICS_ERROR =
+  'Unable to read CoreDNS metrics. Check the pod metrics endpoint on port 9153 and Kubernetes permissions for listing pods and accessing pods/proxy in kube-system.';
+type MetricsApi = Pick<CoreV1Api, 'listNamespacedPod' | 'connectGetNamespacedPodProxyWithPath'>;
+
+interface MetricSample {
+  name: string;
+  labels: Record<string, string>;
+  value: number;
+}
+
+function parseLabels(source: string): Record<string, string> {
+  const labels: Record<string, string> = {};
+  const expression = /([a-zA-Z_][a-zA-Z0-9_]*)="((?:\\.|[^"\\])*)"/g;
+  let match: RegExpExecArray | null;
+  while ((match = expression.exec(source))) {
+    labels[match[1]] = match[2].replace(/\\([\\n"])/g, (_, escaped: string) =>
+      escaped === 'n' ? '\n' : escaped,
+    );
+  }
+  return labels;
+}
+
+function parseSamples(text: string): MetricSample[] {
+  const samples: MetricSample[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+([^\s]+)(?:\s+\d+)?$/.exec(
+      line.trim(),
+    );
+    if (!match) continue;
+    const value = Number(match[3]);
+    if (Number.isFinite(value)) {
+      samples.push({
+        name: match[1],
+        labels: match[2] ? parseLabels(match[2]) : {},
+        value,
+      });
+    }
+  }
+  return samples;
+}
+
+function hasMetric(text: string, name: string, samples: MetricSample[]): boolean {
+  return (
+    samples.some((sample) => sample.name === name) ||
+    new RegExp(`^# (?:HELP|TYPE) ${name}(?:\\s|$)`, 'm').test(text)
+  );
+}
+
+function sumMetric(samples: MetricSample[], name: string): number {
+  return samples.reduce((total, sample) => total + (sample.name === name ? sample.value : 0), 0);
+}
+
+function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
+  const samples = parseSamples(text);
+  const responseMetric = 'coredns_dns_responses_total';
+  if (!hasMetric(text, responseMetric, samples)) {
+    throw new Error(
+      `The metrics endpoint on pod ${name} does not expose CoreDNS response counters.`,
+    );
+  }
+  const responses: Record<string, number> = {};
+  for (const sample of samples) {
+    if (sample.name !== responseMetric) continue;
+    const rcode = sample.labels['rcode'];
+    if (rcode) responses[rcode] = (responses[rcode] ?? 0) + sample.value;
+  }
+  const hitsMetric = 'coredns_cache_hits_total';
+  const missesMetric = 'coredns_cache_misses_total';
+  return {
+    name,
+    responses,
+    cacheHits: sumMetric(samples, hitsMetric),
+    cacheMisses: sumMetric(samples, missesMetric),
+    cacheAvailable: samples.some(
+      (sample) => sample.name === hitsMetric || sample.name === missesMetric,
+    ),
+  };
+}
+
+export class MetricsCollector {
+  private history: CoreDnsMetricsSnapshot[] = [];
+  private error = '';
+  private inFlight: Promise<void> | null = null;
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  constructor(private readonly k8sApi: MetricsApi) {}
+
+  start(): void {
+    if (this.timer) return;
+    void this.refresh();
+    this.timer = setInterval(() => void this.refresh(), SAMPLE_INTERVAL_MS);
+    this.timer.unref();
+  }
+
+  stop(): void {
+    clearInterval(this.timer);
+    this.timer = undefined;
+  }
+
+  refresh(): Promise<void> {
+    if (this.inFlight) return this.inFlight;
+    this.inFlight = this.collect().finally(() => {
+      this.inFlight = null;
+    });
+    return this.inFlight;
+  }
+
+  async read(): Promise<CoreDnsMetricsResponse | null> {
+    if (!this.history.length && this.inFlight) await this.inFlight;
+    this.prune();
+    const latest = this.history.at(-1);
+    return latest ? { ...latest, history: [...this.history], error: this.error } : null;
+  }
+
+  get errorMessage(): string {
+    return this.error || METRICS_ERROR;
+  }
+
+  private prune(): void {
+    const cutoff = Date.now() - HISTORY_WINDOW_MS;
+    this.history = this.history.filter((sample) => Date.parse(sample.sampledAt) >= cutoff);
+  }
+
+  private async collect(): Promise<void> {
+    try {
+      const { items = [] } = await this.k8sApi.listNamespacedPod({
+        namespace: NAMESPACE,
+        labelSelector: POD_LABEL_SELECTOR,
+      });
+      const runningPods = items.filter(
+        (pod: V1Pod) => pod.status?.phase === 'Running' && pod.metadata?.name,
+      );
+      if (runningPods.length === 0) {
+        this.error = 'No running CoreDNS pods were found in kube-system.';
+        console.error(this.error);
+        return;
+      }
+
+      const results = await Promise.allSettled(
+        runningPods.map(async (pod) => {
+          const name = pod.metadata!.name!;
+          const text = await this.k8sApi.connectGetNamespacedPodProxyWithPath({
+            namespace: NAMESPACE,
+            name: `${name}:${METRICS_PORT}`,
+            path: 'metrics',
+          });
+          return parsePodMetrics(name, text);
+        }),
+      );
+      const pods = results.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value] : [],
+      );
+      const failedPods = results.length - pods.length;
+      for (const result of results) {
+        if (result.status === 'rejected')
+          console.error('CoreDNS pod metrics request failed', result.reason);
+      }
+      if (pods.length === 0) {
+        throw new Error('No CoreDNS pod metrics could be read.');
+      }
+      const snapshot: CoreDnsMetricsSnapshot = {
+        sampledAt: new Date().toISOString(),
+        pods,
+        failedPods,
+      };
+      this.history.push(snapshot);
+      this.prune();
+      this.error = '';
+    } catch (error: unknown) {
+      console.error('CoreDNS metrics request failed', error);
+      this.error = METRICS_ERROR;
+    }
+  }
+}
+
+export function createMetricsHandler(collector: MetricsCollector) {
+  return async (_req: Request, res: Response): Promise<void> => {
+    collector.start();
+    res.set('Cache-Control', 'no-store');
+    const response = await collector.read();
+    if (!response) {
+      res.status(503).json({ message: collector.errorMessage });
+      return;
+    }
+    res.status(200).json(response);
+  };
+}

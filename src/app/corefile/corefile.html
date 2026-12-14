@@ -11,6 +11,7 @@
     <p role="status">Loading Corefile...</p>
   }
   @if (corefile.loaded()) {
+    <app-metrics-overview />
     @let blockCount = corefile.document().serverBlocks.length;
     @let snippetCount = corefile.document().snippets.length;
     <div class="flex items-center justify-between gap-3">
@@ -192,13 +193,17 @@
               } @else {
                 <p class="text-sm text-muted-foreground">No plugins yet.</p>
               }
-              <ng-container
-                *ngTemplateOutlet="
-                  entryActions;
-                  context: { $implicit: entry, position: $index, labeled: true }
-                "
-              />
             </div>
+            @if (isExpanded($index)) {
+              <div hlmCardFooter class="mt-4">
+                <ng-container
+                  *ngTemplateOutlet="
+                    entryActions;
+                    context: { $implicit: entry, position: $index, labeled: true }
+                  "
+                />
+              </div>
+            }
             <div
               *cdkDragPlaceholder
               class="h-20 rounded-xl border-2 border-dashed border-muted-foreground/30"
@@ -214,87 +219,83 @@
     @if (listError()) {
       <p role="alert" class="text-destructive">{{ listError() }}</p>
     }
-    <form
-      class="flex flex-wrap items-end gap-3"
-      (submit)="$event.preventDefault(); addBlock(blockAddresses)"
-    >
-      <div class="space-y-2">
-        <label hlmLabel for="block-addresses">New server block addresses / zones</label
-        ><input
-          hlmInput
-          id="block-addresses"
-          class="w-72 font-mono"
-          #blockAddresses
-          placeholder="example.org:53"
-          required
-          aria-describedby="block-addresses-hint"
-        />
+    <div hlmTabs role="group" tab="block" class="max-w-xl" aria-labelledby="add-entry-title">
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 id="add-entry-title" class="text-sm font-medium">Add</h2>
+        <div hlmTabsList aria-label="Type to add">
+          <button hlmTabsTrigger="block" type="button">Server block</button>
+          <button hlmTabsTrigger="snippet" type="button">Snippet</button>
+        </div>
       </div>
-      <!-- Disabled buttons get no pointer events, so the wrapper shows the tooltip then. -->
-      <span
-        class="inline-flex"
-        hlmTooltip="Add server block"
-        [tooltipDisabled]="!corefile.saving()"
+      <form
+        hlmTabsContent="block"
+        class="space-y-1.5"
+        (submit)="$event.preventDefault(); addBlock(blockAddresses)"
       >
-        <button
-          hlmBtn
-          variant="secondary"
-          size="icon"
-          type="submit"
-          id="add-block"
-          aria-label="Add server block"
-          hlmTooltip="Add server block"
-          [disabled]="corefile.saving()"
-        >
-          <ng-icon name="lucidePlus" />
-        </button>
-      </span>
-      <p id="block-addresses-hint" class="basis-full text-sm text-muted-foreground">
-        Separate multiple addresses with spaces. The new block is added at the end and starts
-        without plugins.
-      </p>
-    </form>
-    @if (addError()) {
-      <p role="alert" class="text-destructive">{{ addError() }}</p>
-    }
-    <form
-      class="flex flex-wrap items-end gap-3"
-      (submit)="$event.preventDefault(); createSnippet(snippetName)"
-    >
-      <div class="space-y-2">
-        <label hlmLabel for="snippet-name">New snippet name</label
-        ><input
-          hlmInput
-          id="snippet-name"
-          class="w-72 font-mono"
-          #snippetName
-          placeholder="common"
-          required
-          aria-describedby="snippet-name-hint"
-        />
-      </div>
-      <span class="inline-flex" hlmTooltip="Create snippet" [tooltipDisabled]="!corefile.saving()">
-        <button
-          hlmBtn
-          variant="secondary"
-          size="icon"
-          type="submit"
-          id="create-snippet"
-          aria-label="Create snippet"
-          hlmTooltip="Create snippet"
-          [disabled]="corefile.saving()"
-        >
-          <ng-icon name="lucidePlus" />
-        </button>
-      </span>
-      <p id="snippet-name-hint" class="basis-full text-sm text-muted-foreground">
-        Snippets are reusable plugin groups. Add an import plugin to a server block and use the
-        snippet name as its argument.
-      </p>
-    </form>
-    @if (snippetError()) {
-      <p role="alert" class="text-destructive">{{ snippetError() }}</p>
-    }
+        <div class="flex gap-2">
+          <input
+            hlmInput
+            id="block-addresses"
+            class="min-w-0 flex-1 font-mono"
+            #blockAddresses
+            placeholder="example.org:53"
+            required
+            aria-label="New server block addresses / zones"
+            aria-describedby="block-addresses-hint"
+          />
+          <button
+            hlmBtn
+            type="submit"
+            id="add-block"
+            aria-label="Add server block"
+            [disabled]="corefile.saving()"
+          >
+            <ng-icon name="lucidePlus" />
+            Add
+          </button>
+        </div>
+        <p id="block-addresses-hint" class="text-xs text-muted-foreground">
+          Separate multiple addresses with spaces. The block is added at the end without plugins.
+        </p>
+        @if (addError()) {
+          <p role="alert" class="text-sm text-destructive">{{ addError() }}</p>
+        }
+      </form>
+      <form
+        hlmTabsContent="snippet"
+        class="space-y-1.5"
+        (submit)="$event.preventDefault(); createSnippet(snippetName)"
+      >
+        <div class="flex gap-2">
+          <input
+            hlmInput
+            id="snippet-name"
+            class="min-w-0 flex-1 font-mono"
+            #snippetName
+            placeholder="common"
+            required
+            aria-label="New snippet name"
+            aria-describedby="snippet-name-hint"
+          />
+          <button
+            hlmBtn
+            type="submit"
+            id="create-snippet"
+            aria-label="Add snippet"
+            [disabled]="corefile.saving()"
+          >
+            <ng-icon name="lucidePlus" />
+            Add
+          </button>
+        </div>
+        <p id="snippet-name-hint" class="text-xs text-muted-foreground">
+          A reusable plugin group; use it in a block with <code>import &lt;name&gt;</code>.
+        </p>
+        @if (snippetError()) {
+          <p role="alert" class="text-sm text-destructive">{{ snippetError() }}</p>
+        }
+      </form>
+    </div>
     @if (corefile.document().imports.length) {
       <section class="space-y-3">
         <h2 class="text-xl font-semibold">Top-level imports</h2>
