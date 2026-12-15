@@ -64,6 +64,24 @@ describe('DashboardPage list', () => {
     expect(element.textContent).toContain('Collecting a second sample');
   });
 
+  it('introduces the dashboard before the traffic and Corefile editor sections', async () => {
+    const { element } = await render();
+    const section = element.querySelector('section[aria-labelledby="blocks-title"]')!;
+
+    expect(
+      Array.from(element.querySelectorAll('h1, h2'), (heading) => heading.textContent?.trim()),
+    ).toEqual([
+      'CoreDNS dashboard',
+      'DNS traffic',
+      'Server blocks and snippets',
+      'Top-level imports',
+    ]);
+    expect(section.textContent).toContain('Choose a server block or snippet');
+    expect(section.querySelector('app-block-list')).not.toBeNull();
+    expect(section.querySelector('app-add-block-form')).not.toBeNull();
+    expect(section.querySelector('app-metrics-overview')).toBeNull();
+  });
+
   it.each(['cards', 'table'] as const)(
     'shows %s skeletons during the initial load, not during background refreshes',
     async (mode) => {
@@ -131,9 +149,7 @@ describe('DashboardPage list', () => {
     await fixture.whenStable();
     expect(TestBed.inject(ViewModeService).blocks()).toBe('cards');
     expect(element.querySelector('table')).toBeNull();
-    expect(
-      element.querySelectorAll('section[aria-labelledby]:not([aria-labelledby="metrics-title"])'),
-    ).toHaveLength(3);
+    expect(element.querySelectorAll('app-block-list section[aria-labelledby]')).toHaveLength(3);
     // Card actions live in the footer, which only renders for expanded cards.
     expect(links()).toEqual([]);
     element.querySelector<HTMLButtonElement>('button[aria-expanded]:not(#metrics-toggle)')!.click();

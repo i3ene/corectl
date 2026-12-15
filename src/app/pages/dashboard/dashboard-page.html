@@ -1,30 +1,39 @@
 <div class="space-y-8">
   <div>
-    <h1 class="text-3xl font-semibold tracking-tight">Server blocks and snippets</h1>
+    <h1 class="text-3xl font-semibold tracking-tight">CoreDNS dashboard</h1>
     <p class="mt-2 text-muted-foreground">
-      Choose a server block or snippet to configure its plugins. Changes are drafts until saved to
-      Kubernetes.
+      Monitor DNS traffic and manage the Corefile in Kubernetes.
     </p>
   </div>
-  @if (corefile.loading() && !corefile.loaded()) {
-    <app-content-skeleton [layout]="views.blocks()" label="Loading server blocks and snippets" />
-  }
   @if (corefile.loaded()) {
     <app-metrics-overview />
-    <app-block-list />
-    <app-add-block-form class="max-w-xl" />
-    @if (corefile.document().imports.length) {
-      <section class="space-y-3">
-        <h2 class="text-xl font-semibold">Top-level imports</h2>
-        <p class="text-sm text-muted-foreground">
-          Preserved as written. File imports are resolved by CoreDNS, not by Corectl.
-        </p>
-        @for (item of corefile.document().imports; track $index) {
-          <pre class="overflow-x-auto rounded-lg bg-muted p-3 text-sm">{{
-            header(corefile.source(), item)
-          }}</pre>
-        }
-      </section>
+  }
+  <section aria-labelledby="blocks-title" class="space-y-4">
+    <div>
+      <h2 id="blocks-title" class="text-xl font-semibold">Server blocks and snippets</h2>
+      <p class="text-sm text-muted-foreground">
+        Choose a server block or snippet to configure its plugins. Changes are drafts until saved to
+        Kubernetes.
+      </p>
+    </div>
+    @if (corefile.loaded()) {
+      <app-block-list />
+      <app-add-block-form class="max-w-xl" />
+    } @else if (corefile.loading()) {
+      <app-content-skeleton [layout]="views.blocks()" label="Loading server blocks and snippets" />
     }
+  </section>
+  @if (corefile.loaded() && corefile.document().imports.length) {
+    <section class="space-y-3">
+      <h2 class="text-xl font-semibold">Top-level imports</h2>
+      <p class="text-sm text-muted-foreground">
+        Preserved as written. File imports are resolved by CoreDNS, not by Corectl.
+      </p>
+      @for (item of corefile.document().imports; track $index) {
+        <pre class="overflow-x-auto rounded-lg bg-muted p-3 text-sm">{{
+          header(corefile.source(), item)
+        }}</pre>
+      }
+    </section>
   }
 </div>

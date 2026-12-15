@@ -98,10 +98,10 @@ The Angular client in `src/app` is organized as follows; every component has sep
 
 - The header stays at the top while scrolling, with a translucent blurred background
   where supported (and an opaque fallback).
-- The first page lists server blocks and reusable snippets together in Corefile
+- The dashboard lists server blocks and reusable snippets together in Corefile
   order, with top-level imports shown separately.
-- The first page also shows a collapsible **DNS traffic** section with response rates by
-  response code and a cache-hit ratio, read directly from each CoreDNS pod's metrics endpoint (no
+- Above the editor list, the dashboard shows a collapsible **DNS traffic** section with response
+  rates by response code and a cache-hit ratio, read directly from each CoreDNS pod's metrics endpoint (no
   external Prometheus server). Whether it is collapsed is remembered in the browser. **All
   metrics** (or **Metrics** in the header navigation) opens a dedicated page with queries by record type, average
   response time, cache hit ratio over time, cached records, and per-pod figures. Charts whose
@@ -171,10 +171,12 @@ The Angular client in `src/app` is organized as follows; every component has sep
   is needed because the API returns the saved Corefile.
   Unapplied card edits block saving and navigation; applied drafts survive
   navigation within the app.
-- **Reload** (the refresh icon in the header) always asks for confirmation
-  first; with unsaved changes or unapplied edits, the dialog warns that they
-  will be discarded. It stays visible at all times and is disabled while loading
-  or saving.
+- The header's **Reload / Revert** button is disabled when the editor is in
+  sync and while loading or saving. It shows a reload icon when a newer
+  Kubernetes revision is waiting, when live sync is offline and there are no
+  local edits, or when the Corefile still needs to load. With unsaved changes
+  or unapplied edits and no known newer revision, it shows a revert icon.
+  Both actions ask for confirmation before reloading or discarding edits.
   A ConfigMap `resourceVersion` protects against concurrent writers; conflicts
   keep the local draft intact.
 - Live sync: the server watches the ConfigMap and pushes every change to all

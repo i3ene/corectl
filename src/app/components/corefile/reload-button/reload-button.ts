@@ -51,14 +51,33 @@ export class ReloadButton {
     });
   }
 
-  protected readonly reloadLabel = computed(() =>
-    this.corefile.remoteChange()
-      ? 'The Corefile was changed in Kubernetes: reload or keep your changes'
-      : 'Reload from Kubernetes',
-  );
-
   /** Whether reloading would throw away draft changes or unapplied plugin edits. */
   protected readonly hasChanges = computed(() => this.corefile.dirty() || this.corefile.pending());
+
+  protected readonly reloadMode = computed(() => {
+    if (this.corefile.remoteChange()) return 'reload';
+    if (this.hasChanges()) return 'revert';
+    if (!this.corefile.loaded() || !this.corefile.syncConnected()) return 'reload';
+    return 'synced';
+  });
+
+  protected readonly reloadDisabled = computed(
+    () => this.corefile.loading() || this.corefile.saving() || this.reloadMode() === 'synced',
+  );
+
+  protected readonly reloadLabel = computed(() => {
+    if (this.corefile.loading()) return 'Loading the Corefile';
+    if (this.corefile.remoteChange() && this.hasChanges())
+      return 'The Corefile was changed in Kubernetes: reload or keep your changes';
+    switch (this.reloadMode()) {
+      case 'synced':
+        return 'Corefile is in sync';
+      case 'revert':
+        return 'Revert local changes';
+      case 'reload':
+        return 'Reload from Kubernetes';
+    }
+  });
 
   protected discard(): void {
     // Unmount editors so unapplied local drafts are discarded only after confirmation.

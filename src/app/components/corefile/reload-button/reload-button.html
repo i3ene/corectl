@@ -4,7 +4,7 @@
     class="relative inline-flex"
     position="bottom"
     [hlmTooltip]="reloadLabel()"
-    [tooltipDisabled]="!(corefile.loading() || corefile.saving())"
+    [tooltipDisabled]="!reloadDisabled()"
   >
     <button
       hlmAlertDialogTrigger
@@ -16,9 +16,14 @@
       position="bottom"
       [attr.aria-label]="reloadLabel()"
       [hlmTooltip]="reloadLabel()"
-      [disabled]="corefile.loading() || corefile.saving()"
+      [disabled]="reloadDisabled()"
     >
-      <ng-icon name="lucideRefreshCw" [class.animate-spin]="corefile.loading()" />
+      <ng-icon
+        [name]="
+          reloadMode() === 'revert' && !corefile.loading() ? 'lucideRotateCcw' : 'lucideRefreshCw'
+        "
+        [class.animate-spin]="corefile.loading()"
+      />
     </button>
     @if (corefile.remoteChange()) {
       <span
@@ -34,7 +39,7 @@
     }
   </span>
   <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
-    @if (corefile.remoteChange()) {
+    @if (corefile.remoteChange() && hasChanges()) {
       <hlm-alert-dialog-header>
         <hlm-alert-dialog-media class="bg-teal-500/10 text-teal-600 dark:text-teal-400">
           <ng-icon name="lucideDownload" />
@@ -65,7 +70,7 @@
         <hlm-alert-dialog-media
           [class]="hasChanges() ? 'bg-destructive/10 text-destructive dark:bg-destructive/20' : ''"
         >
-          <ng-icon name="lucideRefreshCw" />
+          <ng-icon [name]="hasChanges() ? 'lucideRotateCcw' : 'lucideRefreshCw'" />
         </hlm-alert-dialog-media>
         <h2 hlmAlertDialogTitle>
           {{ hasChanges() ? 'Discard changes and reload?' : 'Reload from Kubernetes?' }}
