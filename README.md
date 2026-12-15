@@ -15,10 +15,48 @@ npm test -- --watch=false
 npm run build
 ```
 
-Configure the Kubernetes client in `src/server/k8s/connection.ts` for your
-environment. The application backend needs permission to get, update, and watch the ConfigMap, and to list
+Set `CORECTL_KUBE_CONFIG` to choose how the server authenticates:
+
+- `auto` (default): use the pod's service account when Kubernetes service environment variables
+  are present; otherwise use the client's standard kubeconfig loading (`KUBECONFIG` or `~/.kube/config`).
+- `kubeconfig`: force local kubeconfig loading. Set `KUBECONFIG` to select a file, or leave
+  it unset to use `~/.kube/config`.
+- `in-cluster`: require the Kubernetes service environment and use the mounted service account.
+  The Helm chart uses this mode and does not mount a local kubeconfig.
+
+For example, in PowerShell, set `$env:CORECTL_KUBE_CONFIG = 'kubeconfig'` and
+`$env:KUBECONFIG = 'C:\path\to\kubeconfig'` before running `npm start`.
+
+The application backend needs permission to get, update, and watch the ConfigMap, and to list
 CoreDNS pods and access `pods/proxy` in `kube-system` for the live metrics overview. Routes render
 on the client and fetch configuration at runtime; building does not contact Kubernetes.
+
+## Kubernetes deployment
+
+Build and push the image to a registry your cluster can pull from. Replace
+`registry.example.com` with your registry; on a mixed-architecture cluster, build for the
+target node architecture or publish a multi-platform image.
+
+```shell
+docker build -t registry.example.com/corectl:0.1.0 .
+docker push registry.example.com/corectl:0.1.0
+helm upgrade --install corectl ./charts/corectl --namespace corectl --create-namespace --set image.repository=registry.example.com/corectl --set-string image.tag=0.1.0
+kubectl --namespace corectl port-forward svc/corectl 4000:4000
+```
+
+Open `http://localhost:4000`. The chart creates a single replica, a ClusterIP Service and a
+service account with a Role and RoleBinding in `kube-system`; the Helm installer needs
+permission to create those RBAC resources there. Save targets `kube-system/coredns`. Metrics
+require the CoreDNS pods to expose metrics on port `9153` through the Kubernetes API proxy.
+The `/healthz` probes check the web process without calling the Kubernetes API.
+
+Corectl has no built-in user authentication. Keep the service private; if you expose it,
+require authentication and authorization on a trusted reverse proxy for both the UI and
+`/api`, and add the proxy's public hostname to the chart's `allowedHosts`. Configure the
+proxy to support unbuffered Server-Sent Events. For a private registry, set `imagePullSecrets`
+to reference a pull secret in the release namespace.
+
+## Project layout
 
 The Angular client in `src/app` is organized as follows; every component has separate
 `.ts`, `.html` and `.css` files:

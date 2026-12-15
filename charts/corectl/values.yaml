@@ -1,0 +1,17 @@
+# Publish an image and set image.repository to its registry path.
+image:
+  repository: corectl
+  # An empty tag uses the chart's appVersion.
+  tag: ''
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+service:
+  port: 4000
+
+# Add the hostname of an authenticated reverse proxy here if you use one.
+allowedHosts:
+  - localhost
+  - 127.0.0.1
+
+resources: {}

@@ -13,6 +13,7 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+app.get('/healthz', (_req, res) => res.status(200).type('text').send('ok'));
 app.use('/api', router);
 
 /**
