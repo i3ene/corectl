@@ -19,6 +19,7 @@
       <button
         hlmDropdownMenuCheckbox
         id="dark-mode"
+        aria-label="Dark mode"
         [checked]="theme.theme() === 'dark'"
         (triggered)="theme.toggle()"
       >
@@ -26,11 +27,7 @@
           [name]="theme.theme() === 'dark' ? 'lucideMoon' : 'lucideSun'"
           aria-hidden="true"
         />
-        Dark mode
-        <span class="ms-auto text-xs text-muted-foreground">
-          {{ theme.theme() === 'dark' ? 'On' : 'Off' }}
-        </span>
-        <hlm-dropdown-menu-checkbox-indicator />
+        {{ theme.theme() === 'dark' ? 'Dark theme' : 'Light theme' }}
       </button>
       <button
         hlmDropdownMenuCheckbox

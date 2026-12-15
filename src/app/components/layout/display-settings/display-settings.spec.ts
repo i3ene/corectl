@@ -37,12 +37,12 @@ describe('DisplaySettings', () => {
       expect(item(id).textContent).toContain(on ? 'On' : 'Off');
     };
 
-    expectToggle('dark-mode', false);
+    expect(item('dark-mode').textContent?.trim()).toBe('Light theme');
     const lightIcon = icon('dark-mode');
     item('dark-mode').click();
     fixture.detectChanges();
     expect(theme.theme()).toBe('dark');
-    expectToggle('dark-mode', true);
+    expect(item('dark-mode').textContent?.trim()).toBe('Dark theme');
     expect(icon('dark-mode')).not.toBe(lightIcon);
 
     expectToggle('page-animations', true);

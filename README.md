@@ -189,8 +189,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   discards the local changes, **Keep my changes** keeps them and bases them on
   the new revision, so the next save overwrites the change made in Kubernetes.
   The header shows **Live** while the stream is connected.
-- The **Display settings** menu (gear icon) in the header has a **Dark mode**
-  toggle (moon icon when on, sun when off). The theme follows the operating
+- The **Display settings** menu (gear icon) in the header has a theme item
+  (sun for light, moon for dark) that switches the theme on click. The theme follows the operating
   system until you pick one; the choice is stored in the browser
   (`localStorage`).
   Copy your changes before reloading after a conflict.
