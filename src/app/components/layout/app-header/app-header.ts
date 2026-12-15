@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChartArea, lucideFileCode } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmNavigationMenuImports } from '@spartan-ng/helm/navigation-menu';
 import { CorefileService } from '../../../services/corefile.service';
 import { ReloadButton } from '../../corefile/reload-button/reload-button';
 import { SaveButton } from '../../corefile/save-button/save-button';
@@ -16,7 +16,7 @@ import { DisplaySettings } from '../display-settings/display-settings';
     RouterLink,
     RouterLinkActive,
     NgIcon,
-    HlmButtonImports,
+    HlmNavigationMenuImports,
     DisplaySettings,
     ReloadButton,
     SaveButton,

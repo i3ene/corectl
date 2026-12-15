@@ -67,7 +67,7 @@
           unit=" ms"
           digits="1.0-2"
           [data]="latency()"
-          [colors]="{ Average: '#2563eb' }"
+          [colors]="{ Average: 'var(--chart-latency)' }"
         />
       } @placeholder {
         <app-content-skeleton layout="chart" label="Loading response times" />
@@ -82,7 +82,7 @@
           digits="1.0-0"
           [fixedMax]="100"
           [data]="cacheHits()"
-          [colors]="{ 'Hit ratio': '#0d9488' }"
+          [colors]="{ 'Hit ratio': 'var(--chart-cache)' }"
           emptyText="No cache lookups in the collected samples."
         />
       } @placeholder {
@@ -96,7 +96,7 @@
           description="Number of records in the CoreDNS cache"
           digits="1.0-0"
           [data]="cacheEntries()"
-          [colors]="{ Entries: '#7c3aed' }"
+          [colors]="{ Entries: 'var(--chart-entries)' }"
           emptyText="The CoreDNS pods expose no cache size."
         />
       } @placeholder {

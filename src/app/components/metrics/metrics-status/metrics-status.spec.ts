@@ -27,7 +27,7 @@ describe('metrics status warnings', () => {
     await fixture.whenStable();
     const host: HTMLElement = fixture.nativeElement;
     const warning = host.querySelector('[role="status"]')!;
-    expect(warning.classList.contains('bg-amber-50')).toBe(true);
+    expect(warning.classList.contains('bg-warning')).toBe(true);
     expect(warning.textContent).toContain('Charts show the last available data');
     expect(warning.textContent).toContain('Details: Failed to fetch');
     expect(warning.querySelector('ng-icon')).not.toBeNull();

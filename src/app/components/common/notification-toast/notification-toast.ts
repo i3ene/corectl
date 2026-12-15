@@ -79,21 +79,21 @@ export class NotificationToast {
     () =>
       ({
         warning:
-          'border-amber-300 bg-amber-50 text-amber-950 supports-[backdrop-filter]:bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100 dark:supports-[backdrop-filter]:bg-amber-950/50',
+          'border-warning-border bg-warning text-warning-foreground supports-[backdrop-filter]:bg-warning/80 dark:supports-[backdrop-filter]:bg-warning/50',
         error:
-          'border-red-300 bg-red-50 text-red-950 supports-[backdrop-filter]:bg-red-50/80 dark:border-red-800 dark:bg-red-950 dark:text-red-100 dark:supports-[backdrop-filter]:bg-red-950/50',
+          'border-error-border bg-error text-error-foreground supports-[backdrop-filter]:bg-error/80 dark:supports-[backdrop-filter]:bg-error/50',
         success:
-          'border-green-300 bg-green-50 text-green-950 supports-[backdrop-filter]:bg-green-50/80 dark:border-green-800 dark:bg-green-950 dark:text-green-100 dark:supports-[backdrop-filter]:bg-green-950/50',
-        info: 'border-blue-300 bg-blue-50 text-blue-950 supports-[backdrop-filter]:bg-blue-50/80 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100 dark:supports-[backdrop-filter]:bg-blue-950/50',
+          'border-success-border bg-success text-success-foreground supports-[backdrop-filter]:bg-success/80 dark:supports-[backdrop-filter]:bg-success/50',
+        info: 'border-info-border bg-info text-info-foreground supports-[backdrop-filter]:bg-info/80 dark:supports-[backdrop-filter]:bg-info/50',
       })[this.notification().severity],
   );
   protected readonly detailsClass = computed(
     () =>
       ({
-        warning: 'text-amber-800 dark:text-amber-300',
-        error: 'text-red-800 dark:text-red-300',
-        success: 'text-green-800 dark:text-green-300',
-        info: 'text-blue-800 dark:text-blue-300',
+        warning: 'text-warning-muted-foreground',
+        error: 'text-error-muted-foreground',
+        success: 'text-success-muted-foreground',
+        info: 'text-info-muted-foreground',
       })[this.notification().severity],
   );
   protected readonly timed = computed(() => Number.isFinite(this.notification().duration));

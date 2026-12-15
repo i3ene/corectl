@@ -41,7 +41,7 @@
     <div class="min-w-0 space-y-2">
       <p class="text-sm font-medium">
         Changes
-        <span class="text-emerald-600 dark:text-emerald-400">+{{ saveDiff().added }}</span>
+        <span class="text-diff-added-foreground">+{{ saveDiff().added }}</span>
         <span class="text-destructive">&minus;{{ saveDiff().removed }}</span>
         {{ saveDiff().added + saveDiff().removed === 1 ? 'line' : 'lines' }}
       </p>
@@ -49,7 +49,7 @@
         id="save-diff"
         class="max-h-72 overflow-auto rounded-lg border bg-muted/50 py-2 text-xs leading-5"
         aria-label="Changes to save"
-      ><code>@for (line of saveDiff().hunks; track $index) {@if (line) {<span class="block whitespace-pre px-3" [class]="line.type === 'add' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : line.type === 'remove' ? 'bg-destructive/10 text-destructive' : 'text-muted-foreground'">{{ line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ' }} {{ line.text }}</span>} @else {<span class="block px-3 text-muted-foreground/60">&hellip;</span>}}</code></pre>
+      ><code>@for (line of saveDiff().hunks; track $index) {@if (line) {<span class="block whitespace-pre px-3" [class]="line.type === 'add' ? 'bg-diff-added/15 text-diff-added-foreground' : line.type === 'remove' ? 'bg-destructive/10 text-destructive' : 'text-muted-foreground'">{{ line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ' }} {{ line.text }}</span>} @else {<span class="block px-3 text-muted-foreground/60">&hellip;</span>}}</code></pre>
     </div>
     <hlm-alert-dialog-footer>
       <button hlmAlertDialogCancel>

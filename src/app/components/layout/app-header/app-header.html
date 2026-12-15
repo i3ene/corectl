@@ -3,34 +3,34 @@
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
       <a routerLink="/corefile">
         <img src="/cube.svg" alt="corectl logo" class="inline-block h-6 mr-2" />
-        <span [style.margin-right.px]="1" class="text-xl font-bold text-[#0B2A35] dark:text-white"
-          >core</span
-        >
+        <span [style.margin-right.px]="1" class="text-xl font-bold text-brand-ink">core</span>
         <span
-          class="text-lg font-semibold tracking-wider"
-          [style.background-image]="'linear-gradient(to right, #0E9AA7, #2DD4BF)'"
-          [style.color]="'transparent'"
-          [style.background-clip]="'text'"
+          class="bg-linear-to-r from-brand-gradient-from to-brand-gradient-to bg-clip-text text-lg font-semibold tracking-wider text-transparent"
           >ctl</span
         >
       </a>
-      <nav aria-label="Main" class="flex items-center gap-1">
-        @for (link of links; track link.path) {
-          <a
-            hlmBtn
-            variant="ghost"
-            size="sm"
-            [id]="link.id"
-            [routerLink]="link.path"
-            routerLinkActive="bg-muted text-foreground"
-            #rla="routerLinkActive"
-            [class.text-muted-foreground]="!rla.isActive"
-            ariaCurrentWhenActive="page"
-          >
-            <ng-icon [name]="link.icon" />
-            {{ link.label }}
-          </a>
-        }
+      <nav hlmNavigationMenu aria-label="Main">
+        <ul hlmNavigationMenuList class="gap-1">
+          @for (link of links; track link.path) {
+            <li hlmNavigationMenuItem>
+              <a
+                hlmNavigationMenuLink
+                [id]="link.id"
+                [routerLink]="link.path"
+                routerLinkActive
+                #rla="routerLinkActive"
+                [active]="rla.isActive"
+                [class.text-muted-foreground]="!rla.isActive"
+                [class.text-foreground]="rla.isActive"
+                [class.font-medium]="rla.isActive"
+                ariaCurrentWhenActive="page"
+              >
+                <ng-icon [name]="link.icon" />
+                {{ link.label }}
+              </a>
+            </li>
+          }
+        </ul>
       </nav>
     </div>
     <div class="flex flex-wrap items-center gap-3">

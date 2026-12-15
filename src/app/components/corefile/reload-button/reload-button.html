@@ -32,16 +32,16 @@
         aria-hidden="true"
       >
         <span
-          class="absolute inline-flex size-full rounded-full bg-teal-400 opacity-75 motion-safe:animate-ping"
+          class="absolute inline-flex size-full rounded-full bg-update opacity-75 motion-safe:animate-ping"
         ></span>
-        <span class="relative inline-flex size-3 rounded-full bg-teal-500"></span>
+        <span class="relative inline-flex size-3 rounded-full bg-update"></span>
       </span>
     }
   </span>
   <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
     @if (corefile.remoteChange() && hasChanges()) {
       <hlm-alert-dialog-header>
-        <hlm-alert-dialog-media class="bg-teal-500/10 text-teal-600 dark:text-teal-400">
+        <hlm-alert-dialog-media class="bg-update/10 text-update-foreground">
           <ng-icon name="lucideDownload" />
         </hlm-alert-dialog-media>
         <h2 hlmAlertDialogTitle>The Corefile was changed in Kubernetes</h2>

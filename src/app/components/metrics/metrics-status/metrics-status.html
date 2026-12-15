@@ -2,20 +2,20 @@
 @if (metrics.warning(); as warning) {
   <div
     role="status"
-    class="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+    class="flex items-start gap-3 rounded-lg border border-warning-border bg-warning p-4 text-sm text-warning-foreground dark:bg-warning/40"
   >
     <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0 text-lg" aria-hidden="true" />
     <div class="min-w-0 space-y-1">
       <p class="font-medium">{{ warning.title }}</p>
       <p>{{ warning.description }}</p>
-      <p class="break-words text-xs text-amber-800 dark:text-amber-300">
+      <p class="break-words text-xs text-warning-muted-foreground">
         Details: {{ metrics.error() }}
       </p>
     </div>
   </div>
 }
 @if (latest?.failedPods) {
-  <p role="status" class="text-sm text-amber-700 dark:text-amber-400">
+  <p role="status" class="text-sm text-warning-muted-foreground">
     Metrics could not be read from {{ latest!.failedPods }}
     {{ latest!.failedPods === 1 ? 'pod' : 'pods' }}; charts show the available pods only.
   </p>

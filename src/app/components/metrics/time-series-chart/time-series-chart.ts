@@ -11,12 +11,13 @@ export type ChartType = 'line' | 'bar';
 /** Remembered chart type per chart id. */
 export const CHART_TYPE_STORAGE_KEY = 'corectl-chart-types';
 export const RCODE_COLORS: Readonly<Record<string, string>> = {
-  NOERROR: '#0d9488',
-  NXDOMAIN: '#d97706',
-  SERVFAIL: '#dc2626',
-  REFUSED: '#7c3aed',
+  NOERROR: 'var(--chart-noerror)',
+  NXDOMAIN: 'var(--chart-nxdomain)',
+  SERVFAIL: 'var(--chart-servfail)',
+  REFUSED: 'var(--chart-refused)',
 };
-const PALETTE = ['#2563eb', '#0d9488', '#d97706', '#db2777', '#7c3aed', '#65a30d', '#4f46e5'];
+/** CSS color values, so SVG elements must bind them as styles rather than attributes. */
+const PALETTE = Array.from({ length: 7 }, (_, index) => `var(--chart-series-${index + 1})`);
 const WIDTH = 800;
 const HEIGHT = 220;
 const TOP = 20;

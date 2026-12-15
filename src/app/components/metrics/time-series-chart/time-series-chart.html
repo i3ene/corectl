@@ -79,7 +79,7 @@
             [attr.y]="bar.y"
             [attr.width]="bar.width"
             [attr.height]="bar.height"
-            [attr.fill]="bar.color"
+            [style.fill]="bar.color"
           />
         }
       } @else {
@@ -87,7 +87,7 @@
           <path
             [attr.d]="line.path"
             fill="none"
-            [attr.stroke]="line.color"
+            [style.stroke]="line.color"
             stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -100,7 +100,7 @@
               [attr.cx]="point.x"
               [attr.cy]="value.y"
               r="4.5"
-              [attr.fill]="value.color"
+              [style.fill]="value.color"
               stroke="currentColor"
               class="text-card"
               stroke-width="2"

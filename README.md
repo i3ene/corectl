@@ -4,7 +4,12 @@
 
 Angular administration UI for the `Corefile` in Kubernetes ConfigMap
 `kube-system/coredns`. UI components and theme use Spartan NG (local Helm
-components under `libs/ui`).
+components under `libs/ui`). Every color is a CSS variable in `src/styles.css`
+with light and dark values (Spartan tokens plus app tokens such as `--warning`,
+`--live` and `--chart-*`); components use the matching Tailwind utilities
+(e.g. `bg-warning`) or `var(--…)`, never fixed color values.
+Metrics charts use a brighter palette in light mode, including the cache hit
+ratio donut.
 
 ## Development
 
@@ -89,7 +94,7 @@ The Angular client in `src/app` is organized as follows; every component has sep
 
 - `pages/`: routed pages (`dashboard`, `block`, `plugin`, `metrics`), named `*-page`.
 - `components/`: reusable components, grouped into `common` (breadcrumb, view toggle),
-  `layout` (header, theme toggle), `corefile` (block and plugin lists, forms, editors,
+  `layout` (header, display settings), `corefile` (block and plugin lists, forms, editors,
   save/reload) and `metrics` (charts, pod table).
 - `services/`: injectable state and API access; `guards/`: route guards;
   `directives/`: shared attribute directives (e.g. `StaggerEnter` for entrance animations).
