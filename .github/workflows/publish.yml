@@ -1,0 +1,64 @@
+name: Publish to GitHub Container Registry
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Resolve release version and registry paths
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tags must use vMAJOR.MINOR.PATCH (for example v0.1.0)."
+            exit 1
+          fi
+          repository="${GITHUB_REPOSITORY,,}"
+          {
+            echo "VERSION=$version"
+            echo "IMAGE=ghcr.io/$repository"
+            echo "CHART_REGISTRY=oci://ghcr.io/${repository%%/*}/charts"
+          } >> "$GITHUB_ENV"
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.19.0
+
+      - name: Package the Helm chart with the release image
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/corectl-chart"
+          cp -R charts/corectl "$RUNNER_TEMP/corectl-chart/"
+          chart="$RUNNER_TEMP/corectl-chart/corectl"
+          sed -i "s|^  repository: corectl$|  repository: $IMAGE|" "$chart/values.yaml"
+          grep -Fx "  repository: $IMAGE" "$chart/values.yaml"
+          helm lint "$chart" --strict
+          helm package "$chart" --version "$VERSION" --app-version "$VERSION" --destination "$RUNNER_TEMP"
+
+      - name: Build and push the container image
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker build --tag "$IMAGE:$VERSION" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+
+      - name: Push the Helm chart as an OCI artifact
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP/corectl-$VERSION.tgz" "$CHART_REGISTRY"

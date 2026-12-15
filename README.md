@@ -33,9 +33,35 @@ on the client and fetch configuration at runtime; building does not contact Kube
 
 ## Kubernetes deployment
 
-Build and push the image to a registry your cluster can pull from. Replace
-`registry.example.com` with your registry; on a mixed-architecture cluster, build for the
-target node architecture or publish a multi-platform image.
+Push a stable release tag, such as `v0.1.0`, to trigger the **Publish to GitHub Container
+Registry** workflow. It uses GitHub Actions' `GITHUB_TOKEN` to publish a `linux/amd64` image
+at `ghcr.io/i3ene/corectl:0.1.0` and a matching Helm OCI chart at
+`oci://ghcr.io/i3ene/charts/corectl` with version `0.1.0`. The packaged chart defaults to
+that image and tag. The workflow does not deploy to Kubernetes.
+
+With a clean working tree, run `npm version` with a stable version, or a bump such as
+`patch`, `minor`, or `major`. npm updates `package.json` and `package-lock.json`,
+commits the bump, and creates the matching local Git tag. Push the branch and tag
+explicitly to publish:
+
+```shell
+npm version 0.1.0
+git push
+git push origin v0.1.0
+```
+
+```shell
+helm upgrade --install corectl oci://ghcr.io/i3ene/charts/corectl --version 0.1.0 --namespace corectl --create-namespace
+kubectl --namespace corectl port-forward svc/corectl 4000:4000
+```
+
+Configure the two GHCR packages' visibility separately. For private packages, authenticate
+Helm to `ghcr.io` with a token that can read the chart and configure an image pull secret
+for the cluster. If a package already exists, grant this repository write access to it in
+the package's Actions settings before publishing.
+
+To publish to a different registry or build for another node architecture, build and push
+the image yourself and install from the local chart:
 
 ```shell
 docker build -t registry.example.com/corectl:0.1.0 .
