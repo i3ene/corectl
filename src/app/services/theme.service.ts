@@ -28,7 +28,10 @@ export class ThemeService {
   }
 
   toggle(): void {
-    const next: Theme = this.theme() === 'dark' ? 'light' : 'dark';
+    this.set(this.theme() === 'dark' ? 'light' : 'dark');
+  }
+
+  set(next: Theme): void {
     this.chosen.set(next);
     try {
       this.document.defaultView?.localStorage.setItem(THEME_STORAGE_KEY, next);

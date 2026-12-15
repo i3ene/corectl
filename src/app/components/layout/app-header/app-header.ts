@@ -7,7 +7,7 @@ import { CorefileService } from '../../../services/corefile.service';
 import { ReloadButton } from '../../corefile/reload-button/reload-button';
 import { SaveButton } from '../../corefile/save-button/save-button';
 import { SyncStatus } from '../../corefile/sync-status/sync-status';
-import { ThemeToggle } from '../theme-toggle/theme-toggle';
+import { DisplaySettings } from '../display-settings/display-settings';
 
 /** Logo, navigation and the global Corefile actions. */
 @Component({
@@ -17,10 +17,10 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
     RouterLinkActive,
     NgIcon,
     HlmButtonImports,
+    DisplaySettings,
     ReloadButton,
     SaveButton,
     SyncStatus,
-    ThemeToggle,
   ],
   providers: [provideIcons({ lucideChartArea, lucideFileCode })],
   templateUrl: './app-header.html',

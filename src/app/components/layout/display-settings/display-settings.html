@@ -1,0 +1,50 @@
+<button
+  hlmBtn
+  variant="ghost"
+  size="icon"
+  type="button"
+  id="display-settings"
+  [hlmDropdownMenuTrigger]="menu"
+  align="end"
+  [attr.aria-label]="label()"
+  [hlmTooltip]="label()"
+  position="bottom"
+>
+  <ng-icon name="lucideSettings2" />
+</button>
+<ng-template #menu>
+  <hlm-dropdown-menu class="w-52">
+    <hlm-dropdown-menu-group aria-label="Display">
+      <hlm-dropdown-menu-label>Display</hlm-dropdown-menu-label>
+      <button
+        hlmDropdownMenuCheckbox
+        id="dark-mode"
+        [checked]="theme.theme() === 'dark'"
+        (triggered)="theme.toggle()"
+      >
+        <ng-icon
+          [name]="theme.theme() === 'dark' ? 'lucideMoon' : 'lucideSun'"
+          aria-hidden="true"
+        />
+        Dark mode
+        <span class="ms-auto text-xs text-muted-foreground">
+          {{ theme.theme() === 'dark' ? 'On' : 'Off' }}
+        </span>
+        <hlm-dropdown-menu-checkbox-indicator />
+      </button>
+      <button
+        hlmDropdownMenuCheckbox
+        id="page-animations"
+        [checked]="motion.enabled()"
+        (triggered)="motion.toggle()"
+      >
+        <ng-icon [name]="motion.enabled() ? 'lucideZap' : 'lucideZapOff'" aria-hidden="true" />
+        Page animations
+        <span class="ms-auto text-xs text-muted-foreground">
+          {{ motion.enabled() ? 'On' : 'Off' }}
+        </span>
+        <hlm-dropdown-menu-checkbox-indicator />
+      </button>
+    </hlm-dropdown-menu-group>
+  </hlm-dropdown-menu>
+</ng-template>

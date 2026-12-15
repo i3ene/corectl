@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CoreDnsMetricsResponse } from '../../../shared/metrics';
@@ -29,6 +29,7 @@ const response: CoreDnsMetricsResponse = { ...history[1], history, error: '' };
 describe('metrics page', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       imports: [MetricsPage],
       providers: [
         provideHttpClient(),
@@ -39,7 +40,7 @@ describe('metrics page', () => {
     });
   });
 
-  it('shows every chart and the per-pod figures of the last interval', async () => {
+  it('keeps offscreen metrics as placeholders and renders each card independently', async () => {
     const fixture = TestBed.createComponent(MetricsPage);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('app-content-skeleton').length).toBe(7);
@@ -48,6 +49,35 @@ describe('metrics page', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
+    const grid = element.querySelector('.metrics-chart-grid')!;
+    const cards = await fixture.getDeferBlocks();
+
+    expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(7);
+    expect(grid.querySelector('app-time-series-chart, app-cache-donut, app-pod-table')).toBeNull();
+
+    await cards[0].render(DeferBlockState.Complete);
+
+    expect(grid.querySelectorAll('app-time-series-chart')).toHaveLength(1);
+    expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(6);
+    expect(grid.querySelector('app-pod-table')).toBeNull();
+
+    const order = () =>
+      [...grid.querySelectorAll<HTMLElement>('.stagger-enter')].map((card) =>
+        card.style.getPropertyValue('--enter-order'),
+      );
+    const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 50));
+    // Cards rendered together are staggered in document order, not in the order they loaded.
+    await cards[2].render(DeferBlockState.Complete);
+    await cards[1].render(DeferBlockState.Complete);
+    await nextFrame();
+    expect(order()).toEqual(['0', '1', '2']);
+
+    // A card scrolled into view later starts its own batch instead of waiting for its grid position.
+    await cards[6].render(DeferBlockState.Complete);
+    await nextFrame();
+    expect(order()).toEqual(['0', '1', '2', '0']);
+
+    for (const card of cards.slice(3, 6)) await card.render(DeferBlockState.Complete);
 
     expect(element.querySelector('app-content-skeleton')).toBeNull();
     expect(element.querySelector('h1')!.textContent).toContain('DNS metrics');

@@ -91,6 +91,52 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :root:has(app-root.page-motion-enabled) {
+    view-transition-name: none;
+  }
+
+  app-root.page-motion-enabled main {
+    view-transition-name: corectl-page;
+  }
+
+  /* The transition overlay paints above the live page, including its sticky header. */
+  app-root.page-motion-enabled app-header {
+    view-transition-name: corectl-header;
+  }
+
+  ::view-transition-group(corectl-header) {
+    z-index: 1;
+    background-color: var(--background);
+    animation: none;
+  }
+
+  ::view-transition-old(corectl-header) {
+    display: none;
+  }
+
+  ::view-transition-new(corectl-header) {
+    animation: none;
+  }
+
+  ::view-transition-group(corectl-page) {
+    animation-duration: 160ms;
+  }
+
+  /* Deferred cards animate when rendered; see StaggerEnter for the per-batch order. */
+  app-root.page-motion-enabled .stagger-enter {
+    animation: corectl-chart-enter 240ms ease-out backwards;
+    animation-delay: calc(var(--enter-order, 0) * 50ms);
+  }
+}
+
+@keyframes corectl-chart-enter {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
 /* Angular CDK drag and drop (plugin and server block reordering). */
 .cdk-drag-preview {
   @apply rounded-xl opacity-90 shadow-lg;

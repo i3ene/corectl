@@ -91,7 +91,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
 - `components/`: reusable components, grouped into `common` (breadcrumb, view toggle),
   `layout` (header, theme toggle), `corefile` (block and plugin lists, forms, editors,
   save/reload) and `metrics` (charts, pod table).
-- `services/`: injectable state and API access; `guards/`: route guards.
+- `services/`: injectable state and API access; `guards/`: route guards;
+  `directives/`: shared attribute directives (e.g. `StaggerEnter` for entrance animations).
 - `utils/`: pure helper functions such as metrics series and Corefile entry mapping.
 
 ## Editing
@@ -188,10 +189,21 @@ The Angular client in `src/app` is organized as follows; every component has sep
   discards the local changes, **Keep my changes** keeps them and bases them on
   the new revision, so the next save overwrites the change made in Kubernetes.
   The header shows **Live** while the stream is connected.
-- The sun/moon button in the header switches between light and dark mode. The
-  theme follows the operating system until you pick one; the choice is stored
-  in the browser (`localStorage`).
+- The **Display settings** menu (gear icon) in the header has a **Dark mode**
+  toggle (moon icon when on, sun when off). The theme follows the operating
+  system until you pick one; the choice is stored in the browser
+  (`localStorage`).
   Copy your changes before reloading after a conflict.
+- The same menu's **Page animations** option shows a zap icon when on and a
+  crossed-out zap when off. It turns page transitions and
+  staggered Metrics chart entrances on or off. The choice is saved in the
+  browser. Both effects are skipped when the operating system requests reduced
+  motion; page transitions also require browser support for View Transitions.
+  On the Metrics page, each chart and the Pods table replace their skeleton
+  when scrolled into view. Their entrance animations start at that point;
+  cards appearing together are staggered top to bottom.
+  Opening another page scrolls to the top, and browser Back and Forward
+  restore the previous scroll position.
 
 Unedited source, comments, unknown options, quoted values, placeholders,
 snippets, and import statements are retained. Creating a snippet adds a named

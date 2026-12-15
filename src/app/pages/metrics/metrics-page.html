@@ -30,61 +30,95 @@
     </div>
   }
   @if (metrics.latest()) {
-    @let cache = metrics.cache();
-    <div class="grid gap-4 lg:grid-cols-2">
-      <app-time-series-chart
-        class="lg:col-span-2"
-        chartId="page-response-chart"
-        title="Responses per second by response code"
-        description="CoreDNS responses per second, grouped by response code"
-        unit="/s"
-        [data]="metrics.responses()"
-        [stackable]="true"
-      />
-      <app-time-series-chart
-        chartId="request-type-chart"
-        title="Queries per second by record type"
-        description="CoreDNS queries per second, grouped by DNS record type"
-        unit="/s"
-        [data]="requestTypes()"
-        [stackable]="true"
-      />
-      <app-time-series-chart
-        chartId="latency-chart"
-        title="Average response time"
-        description="Average CoreDNS response time in milliseconds"
-        unit=" ms"
-        digits="1.0-2"
-        [data]="latency()"
-        [colors]="{ Average: '#2563eb' }"
-      />
-      <app-time-series-chart
-        chartId="cache-ratio-chart"
-        title="Cache hit ratio over time"
-        description="Share of CoreDNS cache lookups that were hits, in percent"
-        unit="%"
-        digits="1.0-0"
-        [fixedMax]="100"
-        [data]="cacheHits()"
-        [colors]="{ 'Hit ratio': '#0d9488' }"
-        emptyText="No cache lookups in the collected samples."
-      />
-      <app-time-series-chart
-        chartId="cache-entry-chart"
-        title="Cached records"
-        description="Number of records in the CoreDNS cache"
-        digits="1.0-0"
-        [data]="cacheEntries()"
-        [colors]="{ Entries: '#7c3aed' }"
-        emptyText="The CoreDNS pods expose no cache size."
-      />
-      <app-cache-donut
-        [hits]="cache.hits"
-        [misses]="cache.misses"
-        [available]="cache.available"
-        [entries]="cache.entries"
-      />
-      <app-pod-table class="lg:col-span-2" [pods]="pods()" />
+    <div class="metrics-chart-grid grid gap-4 lg:grid-cols-2">
+      @defer (on viewport) {
+        <app-time-series-chart
+          appStaggerEnter
+          class="lg:col-span-2"
+          chartId="page-response-chart"
+          title="Responses per second by response code"
+          description="CoreDNS responses per second, grouped by response code"
+          unit="/s"
+          [data]="metrics.responses()"
+          [stackable]="true"
+        />
+      } @placeholder {
+        <app-content-skeleton class="lg:col-span-2" layout="chart" label="Loading DNS responses" />
+      }
+      @defer (on viewport) {
+        <app-time-series-chart
+          appStaggerEnter
+          chartId="request-type-chart"
+          title="Queries per second by record type"
+          description="CoreDNS queries per second, grouped by DNS record type"
+          unit="/s"
+          [data]="requestTypes()"
+          [stackable]="true"
+        />
+      } @placeholder {
+        <app-content-skeleton layout="chart" label="Loading DNS queries" />
+      }
+      @defer (on viewport) {
+        <app-time-series-chart
+          appStaggerEnter
+          chartId="latency-chart"
+          title="Average response time"
+          description="Average CoreDNS response time in milliseconds"
+          unit=" ms"
+          digits="1.0-2"
+          [data]="latency()"
+          [colors]="{ Average: '#2563eb' }"
+        />
+      } @placeholder {
+        <app-content-skeleton layout="chart" label="Loading response times" />
+      }
+      @defer (on viewport) {
+        <app-time-series-chart
+          appStaggerEnter
+          chartId="cache-ratio-chart"
+          title="Cache hit ratio over time"
+          description="Share of CoreDNS cache lookups that were hits, in percent"
+          unit="%"
+          digits="1.0-0"
+          [fixedMax]="100"
+          [data]="cacheHits()"
+          [colors]="{ 'Hit ratio': '#0d9488' }"
+          emptyText="No cache lookups in the collected samples."
+        />
+      } @placeholder {
+        <app-content-skeleton layout="chart" label="Loading cache hit ratio" />
+      }
+      @defer (on viewport) {
+        <app-time-series-chart
+          appStaggerEnter
+          chartId="cache-entry-chart"
+          title="Cached records"
+          description="Number of records in the CoreDNS cache"
+          digits="1.0-0"
+          [data]="cacheEntries()"
+          [colors]="{ Entries: '#7c3aed' }"
+          emptyText="The CoreDNS pods expose no cache size."
+        />
+      } @placeholder {
+        <app-content-skeleton layout="chart" label="Loading cached records" />
+      }
+      @defer (on viewport) {
+        @let cache = metrics.cache();
+        <app-cache-donut
+          appStaggerEnter
+          [hits]="cache.hits"
+          [misses]="cache.misses"
+          [available]="cache.available"
+          [entries]="cache.entries"
+        />
+      } @placeholder {
+        <app-content-skeleton layout="chart" label="Loading cache metrics" />
+      }
+      @defer (on viewport) {
+        <app-pod-table appStaggerEnter class="lg:col-span-2" [pods]="pods()" />
+      } @placeholder {
+        <app-content-skeleton class="lg:col-span-2" layout="table" label="Loading CoreDNS pods" />
+      }
     </div>
   }
 </div>
