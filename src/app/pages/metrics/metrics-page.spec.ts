@@ -5,8 +5,8 @@ import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/test
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { NgIcon } from '@ng-icons/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CoreDnsMetricsResponse } from '@corectl/shared/metrics';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { METRICS_INTERVAL_HEADER, type CoreDnsMetricsResponse } from '@corectl/shared/metrics';
 import { CHART_TYPE_STORAGE_KEY } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
 import { MetricsService } from '@corectl/app/services/metrics.service';
 import { MetricsPage } from './metrics-page';
@@ -51,6 +51,37 @@ describe('metrics page', () => {
         { provide: PLATFORM_ID, useValue: 'browser' },
       ],
     });
+  });
+
+  it('polls at the backend interval even if the first response has no metrics', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const fixture = TestBed.createComponent(MetricsPage);
+    try {
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne('/api/metrics').flush(
+        { message: 'No metrics yet' },
+        {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { [METRICS_INTERVAL_HEADER]: '25000' },
+        },
+      );
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(24_999);
+      http.expectNone('/api/metrics');
+
+      await vi.advanceTimersByTimeAsync(1);
+      http.expectOne('/api/metrics').flush(response, {
+        headers: { [METRICS_INTERVAL_HEADER]: '25000' },
+      });
+      await Promise.resolve();
+      fixture.destroy();
+      await vi.advanceTimersByTimeAsync(25_000);
+      http.expectNone('/api/metrics');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

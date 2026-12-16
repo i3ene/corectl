@@ -4,16 +4,6 @@ export const DEFAULT_EVENT_RETENTION_MS = 24 * 60 * 60_000;
 /** Bounds memory use even with a long retention and frequent reloads. */
 export const MAX_EVENTS = 1000;
 
-/** Reads `CORECTL_EVENT_RETENTION_HOURS`; invalid or missing values fall back to 24 hours. */
-export function eventRetentionFromEnv(
-  value: string | undefined = process.env['CORECTL_EVENT_RETENTION_HOURS'],
-): number {
-  const hours = Number(value);
-  return value && Number.isFinite(hours) && hours > 0
-    ? hours * 60 * 60_000
-    : DEFAULT_EVENT_RETENTION_MS;
-}
-
 /**
  * In-memory log of Corefile and reload events. It outlives the metrics history but drops events
  * older than the retention period; restarting the backend clears it.

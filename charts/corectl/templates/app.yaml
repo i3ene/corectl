@@ -46,6 +46,12 @@ spec:
           env:
             - name: CORECTL_KUBE_CONFIG
               value: in-cluster
+            - name: CORECTL_METRICS_INTERVAL_SECONDS
+              value: {{ .Values.metrics.updateIntervalSeconds | quote }}
+            - name: CORECTL_CHART_HISTORY_MINUTES
+              value: {{ .Values.metrics.chartHistoryMinutes | quote }}
+            - name: CORECTL_EVENT_RETENTION_HOURS
+              value: {{ .Values.metrics.eventRetentionHours | quote }}
             - name: NG_ALLOWED_HOSTS
               value: {{ join "," .Values.allowedHosts | quote }}
           ports:

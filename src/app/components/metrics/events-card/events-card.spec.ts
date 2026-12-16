@@ -39,6 +39,23 @@ describe('events card', () => {
     items[1].triggerEventHandler('focus');
     items[1].triggerEventHandler('blur');
     expect(highlighted).toEqual([failure.timestamp, null]);
+
+    const toggle = fixture.nativeElement.querySelector('#events-order') as HTMLButtonElement;
+    const listChildren = () =>
+      [...fixture.nativeElement.querySelector('[role=list]').children].map((child: Element) =>
+        child.hasAttribute('hlmMarker') ? 'separator' : child.localName,
+      );
+    expect(listChildren()).toEqual(['separator', 'hlm-trace']);
+    expect(toggle.textContent).toContain('Oldest first');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.textContent).toContain('Newest first');
+    expect(listChildren()).toEqual(['hlm-trace', 'separator']);
+    expect(
+      fixture.debugElement
+        .queryAll(By.css('hlm-trace-line'))
+        .map((item) => item.nativeElement.textContent),
+    ).toEqual([expect.stringContaining(failure.label), expect.stringContaining(save.label)]);
   });
 
   it('paginates newest first, groups by day and filters by time range and type', () => {

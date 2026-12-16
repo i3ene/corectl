@@ -199,6 +199,10 @@ describe('Corefile API', () => {
     await getMetrics({} as Request, res);
 
     expect(status).toHaveBeenCalledWith(503);
+    expect(res.set).toHaveBeenCalledWith(
+      'X-Corectl-Metrics-Interval-Ms',
+      String(metrics.intervalMs),
+    );
     expect(json).toHaveBeenCalledWith({
       message: 'No running CoreDNS pods were found in kube-system.',
     });

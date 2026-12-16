@@ -81,6 +81,22 @@ permission to create those RBAC resources there. Save targets `kube-system/cored
 require the CoreDNS pods to expose metrics on port `9153` through the Kubernetes API proxy.
 The `/healthz` probes check the web process without calling the Kubernetes API.
 
+Set these environment variables on the Corectl container, or use the corresponding Helm
+values. Changes take effect when the Corectl pod restarts.
+
+| Environment variable               | Helm value                      | Default | Controls                                                    |
+| ---------------------------------- | ------------------------------- | ------: | ----------------------------------------------------------- |
+| `CORECTL_METRICS_INTERVAL_SECONDS` | `metrics.updateIntervalSeconds` |      10 | CoreDNS sampling and browser refresh interval, in seconds   |
+| `CORECTL_CHART_HISTORY_MINUTES`    | `metrics.chartHistoryMinutes`   |      15 | Maximum age of samples shown in charts, in minutes          |
+| `CORECTL_EVENT_RETENTION_HOURS`    | `metrics.eventRetentionHours`   |      24 | Maximum age of events, in hours; at most 1,000 are retained |
+
+For example, pass `--set metrics.updateIntervalSeconds=30,metrics.chartHistoryMinutes=60,metrics.eventRetentionHours=48`
+to `helm upgrade`. Values must be positive; fractional durations are supported. The update
+interval must be at least one second and the chart window must be at least as long as that
+interval. Invalid durations log a warning and use their defaults; if the resulting chart
+window is shorter than the interval, Corectl reports a configuration error at startup.
+Longer chart windows or shorter intervals increase memory use and metrics response sizes.
+
 Corectl has no built-in user authentication. Keep the service private; if you expose it,
 require authentication and authorization on a trusted reverse proxy for both the UI and
 `/api`, and add the proxy's public hostname to the chart's `allowedHosts`. Configure the
@@ -121,8 +137,8 @@ The root manifest is available as `@corectl/package.json`.
   series add up can be switched between a line chart and a stacked bar chart; the choice is
   remembered per chart. The queries-by-record-type chart defaults to stacked bars until you
   choose a view. Hover a point in time, or focus a chart and use the arrow keys, to see its
-  timestamp and values. The backend samples every 10 seconds, even with no clients connected, and
-  retains a shared 15-minute history in memory. New clients and page refreshes immediately
+  timestamp and values. The backend samples even with no clients connected and retains a
+  shared rolling history in memory. New clients and page refreshes immediately
   receive the available history; restarting the backend clears it. Cache counters on the donut
   are cumulative since each pod started. CoreDNS must already expose metrics on port `9153`
   (typically through its built-in `prometheus` plugin).
@@ -132,9 +148,10 @@ The root manifest is available as `@corectl/package.json`.
   are marked on chart timelines. Each kind has its own color and icon (save, external change,
   reload attempt, reload failure) above the chart; hover an icon for details. When several
   events fall on one sample, the most important kind is shown. The **Events** card lists all
-  retained events grouped under day separators. Each page reads from oldest (top) to newest
-  (bottom) and is scrolled to its newest event; the first page holds the newest events. There
-  is a time-range filter (presets or a custom day range picker with start and end times), an
+  retained events grouped by day; each day separator sits on the older side of its events.
+  Each page reads oldest first (newest at the bottom, scrolled into view) or, after toggling
+  the order, newest first; the first page always holds the newest events. There is a
+  time-range filter (presets or a custom day range picker with start and end times), an
   event-type filter and pagination. Hovering or focusing an event
   highlights its time in every chart. Events older than CORECTL_EVENT_RETENTION_HOURS
   (default 24) are discarded, at most 1000 are kept, and restarting the backend clears them.

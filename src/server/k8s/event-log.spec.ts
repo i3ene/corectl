@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '@corectl/shared/metrics';
-import {
-  DEFAULT_EVENT_RETENTION_MS,
-  EventLog,
-  eventRetentionFromEnv,
-  MAX_EVENTS,
-} from './event-log';
+import { EventLog, MAX_EVENTS } from './event-log';
 
 const start = Date.parse('2026-12-14T12:00:00Z');
 
@@ -65,13 +60,5 @@ describe('event log', () => {
     const events = log.list(start + 40_000);
     expect(events).toHaveLength(MAX_EVENTS);
     expect(events.at(-1)?.resourceVersion).toBe(String(MAX_EVENTS + 4));
-  });
-
-  it('reads the retention from the environment with a 24 hour fallback', () => {
-    expect(eventRetentionFromEnv('2')).toBe(2 * 60 * 60_000);
-    expect(eventRetentionFromEnv('0.5')).toBe(30 * 60_000);
-    for (const invalid of [undefined, '', '0', '-1', 'soon']) {
-      expect(eventRetentionFromEnv(invalid)).toBe(DEFAULT_EVENT_RETENTION_MS);
-    }
   });
 });

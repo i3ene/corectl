@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   Component,
@@ -10,7 +10,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCalendarRange } from '@ng-icons/lucide';
+import {
+  lucideArrowDownNarrowWide,
+  lucideArrowUpNarrowWide,
+  lucideCalendarRange,
+} from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -37,13 +42,15 @@ import {
 
 /**
  * Lists retained Corefile and reload events, filterable by time and kind. Pages go from newest to
- * oldest; each page reads chronologically with its newest event at the bottom.
+ * oldest; each page reads oldest-first (newest at the bottom) or newest-first.
  */
 @Component({
   selector: 'app-events-card',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     NgIcon,
+    HlmButtonImports,
     HlmDatePickerImports,
     HlmInputImports,
     HlmLabelImports,
@@ -54,7 +61,14 @@ import {
     HlmTooltipImports,
     HlmTraceImports,
   ],
-  providers: [provideIcons({ ...TIMELINE_MARKER_ICONS, lucideCalendarRange })],
+  providers: [
+    provideIcons({
+      ...TIMELINE_MARKER_ICONS,
+      lucideArrowDownNarrowWide,
+      lucideArrowUpNarrowWide,
+      lucideCalendarRange,
+    }),
+  ],
   templateUrl: './events-card.html',
   styleUrl: './events-card.css',
   host: { class: 'block' },
@@ -72,6 +86,13 @@ export class EventsCard {
     EVENT_RANGES.find((range) => range.value === value)?.label ?? '';
   protected readonly range = signal<EventRange>('all');
   protected readonly days = signal<[Date, Date] | null>(null);
+  /** Order within a page; the first page always holds the newest events. */
+  protected readonly order = signal<'oldest-first' | 'newest-first'>('oldest-first');
+  protected readonly orderToggleLabel = computed(() =>
+    this.order() === 'oldest-first'
+      ? 'Order: oldest first. Switch to newest first'
+      : 'Order: newest first. Switch to oldest first',
+  );
   protected readonly fromTime = signal('00:00:00');
   protected readonly toTime = signal('23:59:59');
   protected readonly kinds = signal<TimelineAnnotationKind[]>([]);
@@ -102,9 +123,8 @@ export class EventsCard {
   );
   protected readonly visibleDays = computed(() => {
     const start = (this.page() - 1) * this.pageSize();
-    const page = this.filtered()
-      .slice(start, start + this.pageSize())
-      .reverse();
+    const page = this.filtered().slice(start, start + this.pageSize());
+    if (this.order() === 'oldest-first') page.reverse();
     return groupEventsByDay(page, this.now());
   });
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
@@ -116,10 +136,11 @@ export class EventsCard {
   );
 
   constructor() {
+    // Keep the newest event in view: at the bottom for oldest-first, at the top otherwise.
     afterRenderEffect(() => {
       this.listKey();
       const list = this.list()?.nativeElement;
-      if (list) list.scrollTop = list.scrollHeight;
+      if (list) list.scrollTop = this.order() === 'oldest-first' ? list.scrollHeight : 0;
     });
   }
   protected readonly retentionLabel = computed(() => {
@@ -145,6 +166,10 @@ export class EventsCard {
   protected setTime(which: 'from' | 'to', value: string): void {
     (which === 'from' ? this.fromTime : this.toTime).set(value);
     this.page.set(1);
+  }
+
+  protected toggleOrder(): void {
+    this.order.update((order) => (order === 'oldest-first' ? 'newest-first' : 'oldest-first'));
   }
 
   protected setKinds(kinds: unknown): void {

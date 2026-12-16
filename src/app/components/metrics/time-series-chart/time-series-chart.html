@@ -74,7 +74,7 @@
       [attr.aria-describedby]="active() ? chartId() + '-tooltip' : null"
       [attr.aria-label]="
         description() +
-        ' over the last 15 minutes, as ' +
+        ' over the available history, as ' +
         (chartType() === 'bar' ? 'stacked bar chart' : 'line chart')
       "
       class="w-full overflow-visible rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"

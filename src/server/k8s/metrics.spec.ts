@@ -11,6 +11,9 @@ describe('shared CoreDNS metrics history', () => {
   let collector: MetricsCollector;
 
   beforeEach(() => {
+    vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', undefined);
+    vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', undefined);
+    vi.stubEnv('CORECTL_EVENT_RETENTION_HOURS', undefined);
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     vi.resetAllMocks();
@@ -29,6 +32,7 @@ describe('shared CoreDNS metrics history', () => {
 
   afterEach(() => {
     collector.stop();
+    vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -76,6 +80,51 @@ describe('shared CoreDNS metrics history', () => {
     resolve('coredns_dns_responses_total{rcode="NOERROR"} 100');
     const response = await collector.read();
     expect(response?.history).toHaveLength(1);
+  });
+
+  it('uses the environment for sampling cadence and independent chart and event retention', async () => {
+    vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', '20');
+    vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', '0.5');
+    vi.stubEnv('CORECTL_EVENT_RETENTION_HOURS', '0.01');
+    collector = new MetricsCollector(api);
+    collector.start();
+    collector.recordSave('old');
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(api.listNamespacedPod).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    collector.recordSave('recent');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(api.listNamespacedPod).toHaveBeenCalledTimes(3);
+
+    const response = await collector.read();
+    expect(response?.history.map(({ sampledAt }) => sampledAt)).toEqual([
+      '2026-12-14T12:00:20.000Z',
+      '2026-12-14T12:00:40.000Z',
+    ]);
+    expect(response?.events.map(({ resourceVersion }) => resourceVersion)).toEqual(['recent']);
+    expect(response?.eventRetentionMs).toBe(36_000);
+  });
+
+  it('warns and uses defaults for invalid environment values', async () => {
+    vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', '3000000');
+    vi.stubEnv('CORECTL_EVENT_RETENTION_HOURS', '1e308');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    collector = new MetricsCollector(api);
+    collector.start();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(api.listNamespacedPod).toHaveBeenCalledTimes(2);
+    expect((await collector.read())?.eventRetentionMs).toBe(86_400_000);
+    expect(warn.mock.calls.flat()).toEqual([
+      expect.stringContaining('CORECTL_METRICS_INTERVAL_SECONDS'),
+      expect.stringContaining('CORECTL_EVENT_RETENTION_HOURS'),
+    ]);
+  });
+
+  it('rejects a chart history window shorter than the sampling interval', () => {
+    vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', '0.1');
+    expect(() => new MetricsCollector(api)).toThrow('CORECTL_CHART_HISTORY_MINUTES');
   });
 
   it('retains cached data with an explicit error on failure and clears the error after recovery', async () => {

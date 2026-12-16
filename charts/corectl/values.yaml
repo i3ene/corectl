@@ -9,6 +9,11 @@ imagePullSecrets: []
 service:
   port: 4000
 
+metrics:
+  updateIntervalSeconds: 10
+  chartHistoryMinutes: 15
+  eventRetentionHours: 24
+
 # Add the hostname of an authenticated reverse proxy here if you use one.
 allowedHosts:
   - localhost

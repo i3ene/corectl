@@ -1,25 +1,43 @@
 import { createHash } from 'node:crypto';
 import type { CoreV1Api, V1Pod } from '@kubernetes/client-node';
 import type { Request, Response } from 'express';
-import type {
-  CoreDnsMetricsResponse,
-  CoreDnsMetricsSnapshot,
-  CoreDnsPodMetrics,
+import {
+  DEFAULT_METRICS_INTERVAL_MS,
+  MAX_METRICS_INTERVAL_MS,
+  METRICS_INTERVAL_HEADER,
+  MIN_METRICS_INTERVAL_MS,
+  type CoreDnsMetricsResponse,
+  type CoreDnsMetricsSnapshot,
+  type CoreDnsPodMetrics,
 } from '@corectl/shared/metrics';
-import { EventLog, eventRetentionFromEnv } from './event-log';
+import { DEFAULT_EVENT_RETENTION_MS, EventLog } from './event-log';
 import { ReloadObserver } from './reload-observer';
 
 const NAMESPACE = 'kube-system';
 const POD_LABEL_SELECTOR = 'k8s-app=kube-dns';
 const METRICS_PORT = 9153;
-const SAMPLE_INTERVAL_MS = 10_000;
-const HISTORY_WINDOW_MS = 15 * 60_000;
+const DEFAULT_HISTORY_WINDOW_MS = 15 * 60_000;
 const METRICS_ERROR =
   'Unable to read CoreDNS metrics. Check the pod metrics endpoint on port 9153 and Kubernetes permissions for listing pods and accessing pods/proxy in kube-system.';
 type MetricsApi = Pick<
   CoreV1Api,
   'listNamespacedPod' | 'connectGetNamespacedPodProxyWithPath' | 'readNamespacedConfigMap'
 >;
+
+function durationFromEnv(
+  name: string,
+  unitMs: number,
+  defaultMs: number,
+  minMs = 1,
+  maxMs = Number.MAX_SAFE_INTEGER,
+): number {
+  const value = process.env[name];
+  if (value === undefined) return defaultMs;
+  const ms = Math.round(Number(value) * unitMs);
+  if (Number.isSafeInteger(ms) && ms >= minMs && ms <= maxMs) return ms;
+  console.warn(`Invalid ${name}; using ${defaultMs / unitMs} instead.`);
+  return defaultMs;
+}
 
 interface MetricSample {
   name: string;
@@ -137,12 +155,28 @@ export class MetricsCollector {
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly observer = new ReloadObserver();
   private readonly eventLog: EventLog;
+  readonly intervalMs = durationFromEnv(
+    'CORECTL_METRICS_INTERVAL_SECONDS',
+    1000,
+    DEFAULT_METRICS_INTERVAL_MS,
+    MIN_METRICS_INTERVAL_MS,
+    MAX_METRICS_INTERVAL_MS,
+  );
+  private readonly historyWindowMs = durationFromEnv(
+    'CORECTL_CHART_HISTORY_MINUTES',
+    60_000,
+    DEFAULT_HISTORY_WINDOW_MS,
+  );
 
-  constructor(
-    private readonly k8sApi: MetricsApi,
-    eventRetentionMs = eventRetentionFromEnv(),
-  ) {
-    this.eventLog = new EventLog(eventRetentionMs);
+  constructor(private readonly k8sApi: MetricsApi) {
+    if (this.historyWindowMs < this.intervalMs) {
+      throw new Error(
+        'CORECTL_CHART_HISTORY_MINUTES must cover at least one CORECTL_METRICS_INTERVAL_SECONDS interval.',
+      );
+    }
+    this.eventLog = new EventLog(
+      durationFromEnv('CORECTL_EVENT_RETENTION_HOURS', 3_600_000, DEFAULT_EVENT_RETENTION_MS),
+    );
   }
 
   /** Records a Corefile save made through Corectl, so the change is not reported as external. */
@@ -153,7 +187,7 @@ export class MetricsCollector {
   start(): void {
     if (this.timer) return;
     void this.refresh();
-    this.timer = setInterval(() => void this.refresh(), SAMPLE_INTERVAL_MS);
+    this.timer = setInterval(() => void this.refresh(), this.intervalMs);
     this.timer.unref();
   }
 
@@ -190,7 +224,7 @@ export class MetricsCollector {
   }
 
   private prune(): void {
-    const cutoff = Date.now() - HISTORY_WINDOW_MS;
+    const cutoff = Date.now() - this.historyWindowMs;
     this.history = this.history.filter((sample) => Date.parse(sample.sampledAt) >= cutoff);
   }
 
@@ -293,6 +327,7 @@ export function createMetricsHandler(collector: MetricsCollector) {
   return async (_req: Request, res: Response): Promise<void> => {
     collector.start();
     res.set('Cache-Control', 'no-store');
+    res.set(METRICS_INTERVAL_HEADER, String(collector.intervalMs));
     const response = await collector.read();
     if (!response) {
       res.status(503).json({ message: collector.errorMessage });
