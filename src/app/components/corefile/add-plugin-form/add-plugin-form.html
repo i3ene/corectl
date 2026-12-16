@@ -2,49 +2,100 @@
   role="group"
   class="max-w-xl space-y-1.5"
   aria-labelledby="add-plugin-title"
-  (submit)="$event.preventDefault(); addPlugin(pluginName.value)"
+  (submit)="$event.preventDefault(); addPlugin()"
 >
   <h2 id="add-plugin-title" class="text-sm font-medium">Add plugin</h2>
   <div class="flex gap-2">
-    <input
-      hlmInput
-      id="new-plugin"
-      class="min-w-0 flex-1 font-mono"
-      #pluginName
-      list="plugin-names"
-      placeholder="forward, cache, import..."
-      required
-      aria-label="Plugin name or snippet import"
-      aria-describedby="new-plugin-hint"
-      [disabled]="corefile.saving() || corefile.pending()"
-    />
-    <!-- Disabled buttons get no pointer events, so the wrapper shows the reason then. -->
-    <span
-      class="inline-flex"
-      [hlmTooltip]="addPluginLabel()"
-      [tooltipDisabled]="!(corefile.saving() || corefile.pending())"
+    <label for="new-plugin" class="sr-only">Plugin</label>
+    <hlm-select
+      class="min-w-0 flex-1"
+      [value]="selection()"
+      [disabled]="editingBlocked()"
+      (valueChange)="selectPlugin($event ?? null)"
     >
+      <hlm-select-trigger buttonId="new-plugin" class="w-full">
+        @if (selection() === null) {
+          <hlm-select-value placeholder="Select a plugin" />
+        }
+        <ng-template hlmSelectValueTemplate let-name>
+          <ng-container *ngTemplateOutlet="pluginLabel; context: { $implicit: name }" />
+        </ng-template>
+      </hlm-select-trigger>
+      <hlm-select-content *hlmSelectPortal showScroll>
+        <hlm-select-group>
+          <hlm-select-label>Available plugins</hlm-select-label>
+          @for (definition of definitions; track definition.name) {
+            <hlm-select-item [value]="definition.name">
+              <ng-container
+                *ngTemplateOutlet="pluginLabel; context: { $implicit: definition.name }"
+              />
+            </hlm-select-item>
+          }
+        </hlm-select-group>
+        <hlm-select-group>
+          <hlm-select-label>Other</hlm-select-label>
+          <hlm-select-item [value]="customPlugin">
+            <ng-container *ngTemplateOutlet="pluginLabel; context: { $implicit: customPlugin }" />
+          </hlm-select-item>
+        </hlm-select-group>
+      </hlm-select-content>
+    </hlm-select>
+    <!-- Disabled buttons get no pointer events, so the wrapper shows the reason then. -->
+    <span class="inline-flex" [hlmTooltip]="addPluginLabel()" [tooltipDisabled]="!editingBlocked()">
       <button
         hlmBtn
         type="submit"
         id="add-plugin"
         aria-label="Add plugin"
-        [disabled]="corefile.saving() || corefile.pending()"
+        [disabled]="editingBlocked() || selection() === null"
       >
         <ng-icon name="lucidePlus" />
         Add
       </button>
     </span>
   </div>
-  <datalist id="plugin-names">
-    @for (definition of definitions; track definition.name) {
-      <option [value]="definition.name"></option>
-    }
-  </datalist>
-  <p id="new-plugin-hint" class="text-xs text-muted-foreground">
-    Pick a plugin, or type <code>import &lt;snippet&gt;</code>. It is added at the end of the block.
+  @if (selection() === customPlugin) {
+    <input
+      hlmInput
+      #name
+      class="w-full font-mono"
+      placeholder="Custom plugin name"
+      aria-label="Custom plugin name"
+      required
+      [value]="customName()"
+      [disabled]="editingBlocked()"
+      (input)="customName.set(name.value)"
+    />
+  }
+  <p class="text-xs text-muted-foreground">
+    Plugins are added at the end of the block. To use a snippet, select <code>import</code> and
+    enter the snippet name in its editor.
   </p>
   @if (error()) {
     <p role="alert" class="text-sm text-destructive">{{ error() }}</p>
   }
 </form>
+
+<ng-template #pluginLabel let-name>
+  <span class="flex min-w-0 items-center gap-2">
+    <ng-icon
+      class="shrink-0 text-muted-foreground"
+      aria-hidden="true"
+      [name]="
+        name === customPlugin
+          ? 'lucidePencil'
+          : name === 'import'
+            ? 'lucideFileInput'
+            : 'lucidePuzzle'
+      "
+    />
+    @if (name === customPlugin) {
+      <span class="truncate">{{ name }}</span>
+    } @else {
+      <code class="truncate">{{ name }}</code>
+      @if (name === 'import') {
+        <span class="truncate text-xs text-muted-foreground">Snippet or file</span>
+      }
+    }
+  </span>
+</ng-template>

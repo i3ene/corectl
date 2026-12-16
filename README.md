@@ -135,6 +135,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   refreshes keep existing content visible. Skeleton animations respect reduced motion.
 - Breadcrumb dropdowns switch between server blocks and snippets (in separate groups),
   or between plugin occurrences in the currently selected block or snippet.
+- To add a plugin, select it from the scrollable **Add plugin** dropdown or choose **Custom plugin…**
+  to enter the name of an unregistered plugin.
 - Every plugin card has a **Form** tab generated from the plugin's typed
   interface (`src/shared/coredns/plugins/I*.ts`): text, number, select, switch,
   list, nested group, repeated group, and variant controls. A **Raw** tab
