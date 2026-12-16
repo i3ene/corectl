@@ -31,12 +31,12 @@
           </p>
         }
       </div>
-    } @else if (!metrics.error()) {
+    } @else if (metrics.loading()) {
       <div class="h-9" aria-hidden="true"></div>
     }
   </div>
   <app-metrics-status [failedPods]="paused() ? visibleLatest()?.failedPods : undefined" />
-  @if (!metrics.latest() && !metrics.error()) {
+  @if (metrics.loading()) {
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <app-content-skeleton class="lg:col-span-2" layout="chart" label="Loading DNS responses" />
       <app-content-skeleton layout="chart" label="Loading DNS queries" />

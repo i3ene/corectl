@@ -13,9 +13,18 @@
     </div>
   </div>
 }
-@if (visibleFailedPods(); as failedPods) {
+@if (!metrics.setupPending() && visibleFailedPods(); as failedPods) {
   <p role="status" class="text-sm text-warning-muted-foreground">
     Metrics could not be read from {{ failedPods }} {{ failedPods === 1 ? 'pod' : 'pods' }}; charts
     show the available pods only.
   </p>
+}
+@if (metrics.setupPending()) {
+  <div role="status" class="flex items-start gap-3 rounded-lg border bg-muted p-4 text-sm">
+    <hlm-spinner class="mt-0.5 shrink-0" aria-hidden="true" />
+    <div>
+      <p class="font-medium">Pending Prometheus setup</p>
+      <p class="text-muted-foreground">{{ setupMessage }}</p>
+    </div>
+  </div>
 }

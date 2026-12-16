@@ -10,6 +10,8 @@ import {
   DEFAULT_METRICS_INTERVAL_MS,
   MAX_METRICS_INTERVAL_MS,
   METRICS_INTERVAL_HEADER,
+  METRICS_SETUP_PENDING_HEADER,
+  METRICS_SETUP_PENDING_MESSAGE,
   MIN_METRICS_INTERVAL_MS,
   type CoreDnsMetricsResponse,
   type CoreDnsMetricsSnapshot,
@@ -21,12 +23,24 @@ import { ReloadObserver } from './reload-observer';
 const NAMESPACE = 'kube-system';
 const POD_LABEL_SELECTOR = 'k8s-app=kube-dns';
 const DEFAULT_HISTORY_WINDOW_MS = 15 * 60_000;
+const PROMETHEUS_SETUP_GRACE_MS = 3 * 60_000;
 const METRICS_ERROR =
   'Unable to read CoreDNS metrics. Check the Prometheus listen address, whether CoreDNS has loaded the Corefile, and Kubernetes permissions for listing pods and accessing pods/proxy in kube-system.';
 type MetricsApi = Pick<
   CoreV1Api,
   'listNamespacedPod' | 'connectGetNamespacedPodProxyWithPath' | 'readNamespacedConfigMap'
 >;
+
+function isProxyConnectionRefused(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === 503 &&
+    'body' in error &&
+    typeof error.body === 'string' &&
+    /\bconnect: connection refused\b/i.test(error.body)
+  );
+}
 
 function durationFromEnv(
   name: string,
@@ -155,6 +169,10 @@ function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
 export class MetricsCollector {
   private history: CoreDnsMetricsSnapshot[] = [];
   private error = '';
+  private configuredPortsKey: string | undefined;
+  private setupDeadline = 0;
+  private setupPending = false;
+  private lastRefusalWarning = '';
   private inFlight: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly observer = new ReloadObserver();
@@ -224,7 +242,11 @@ export class MetricsCollector {
   }
 
   get errorMessage(): string {
-    return this.error || METRICS_ERROR;
+    return this.setupPending ? METRICS_SETUP_PENDING_MESSAGE : this.error || METRICS_ERROR;
+  }
+
+  get prometheusSetupPending(): boolean {
+    return this.setupPending;
   }
 
   private prune(): void {
@@ -276,8 +298,18 @@ export class MetricsCollector {
   private async collect(): Promise<void> {
     try {
       const corefile = await this.readCorefile();
-      const ports = (corefile && prometheusPorts(corefile.source)) ?? [DEFAULT_PROMETHEUS_PORT];
+      const configuredPorts = corefile && prometheusPorts(corefile.source);
+      const ports = configuredPorts ?? [DEFAULT_PROMETHEUS_PORT];
+      if (configuredPorts) {
+        const key = [...configuredPorts].sort((a, b) => a - b).join(',');
+        if (key !== this.configuredPortsKey) {
+          this.configuredPortsKey = key;
+          this.setupDeadline = key ? Date.now() + PROMETHEUS_SETUP_GRACE_MS : 0;
+        }
+      }
       if (!ports.length) {
+        this.setupPending = false;
+        this.lastRefusalWarning = '';
         this.error = PROMETHEUS_REQUIRED_MESSAGE;
         return;
       }
@@ -290,6 +322,7 @@ export class MetricsCollector {
         (pod: V1Pod) => pod.status?.phase === 'Running' && pod.metadata?.name,
       );
       if (runningPods.length === 0) {
+        this.setupPending = false;
         this.error = 'No running CoreDNS pods were found in kube-system.';
         console.error(this.error);
         return;
@@ -302,13 +335,34 @@ export class MetricsCollector {
         result.status === 'fulfilled' ? [result.value] : [],
       );
       const failedPods = results.length - pods.length;
+      let refusedPods = 0;
       for (const result of results) {
-        if (result.status === 'rejected')
-          console.error('CoreDNS pod metrics request failed', result.reason);
+        if (result.status !== 'rejected') continue;
+        const reason: unknown = result.reason;
+        if (reason instanceof AggregateError && reason.errors.every(isProxyConnectionRefused)) {
+          refusedPods++;
+        } else {
+          console.error('CoreDNS pod metrics request failed', reason);
+        }
       }
+      this.setupPending =
+        !!configuredPorts &&
+        refusedPods > 0 &&
+        refusedPods === failedPods &&
+        Date.now() < this.setupDeadline;
+      const refusalWarning =
+        refusedPods > 0 && !this.setupPending
+          ? `Prometheus connection refused on ${refusedPods} of ${runningPods.length} CoreDNS pods (port(s) ${ports.join(', ')}). Check that CoreDNS has loaded the Corefile and is listening on the pod IP.`
+          : '';
+      if (refusalWarning && refusalWarning !== this.lastRefusalWarning) {
+        console.warn(refusalWarning);
+      }
+      this.lastRefusalWarning = refusalWarning;
       if (pods.length === 0) {
-        throw new Error('No CoreDNS pod metrics could be read.');
+        this.error = refusedPods === failedPods ? refusalWarning : METRICS_ERROR;
+        return;
       }
+      if (!failedPods) this.setupDeadline = 0;
       const sampledAt = new Date();
       const observed = this.observer.observe(corefile?.revision, pods, sampledAt);
       const snapshot: CoreDnsMetricsSnapshot = {
@@ -322,6 +376,7 @@ export class MetricsCollector {
       this.prune();
       this.error = '';
     } catch (error: unknown) {
+      this.setupPending = false;
       console.error('CoreDNS metrics request failed', error);
       this.error = METRICS_ERROR;
     }
@@ -334,6 +389,7 @@ export function createMetricsHandler(collector: MetricsCollector) {
     res.set('Cache-Control', 'no-store');
     res.set(METRICS_INTERVAL_HEADER, String(collector.intervalMs));
     const response = await collector.read();
+    if (collector.prometheusSetupPending) res.set(METRICS_SETUP_PENDING_HEADER, 'true');
     if (!response) {
       res.status(503).json({ message: collector.errorMessage });
       return;

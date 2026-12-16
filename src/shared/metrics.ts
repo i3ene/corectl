@@ -2,6 +2,9 @@ export const DEFAULT_METRICS_INTERVAL_MS = 10_000;
 export const MIN_METRICS_INTERVAL_MS = 1000;
 export const MAX_METRICS_INTERVAL_MS = 2 ** 31 - 1;
 export const METRICS_INTERVAL_HEADER = 'X-Corectl-Metrics-Interval-Ms';
+export const METRICS_SETUP_PENDING_HEADER = 'X-Corectl-Prometheus-Setup-Pending';
+export const METRICS_SETUP_PENDING_MESSAGE =
+  'Waiting for CoreDNS pods to load the Corefile and start serving metrics. Corectl will retry automatically.';
 
 /**
  * Passively observed reload state of a pod for the current Corefile revision:

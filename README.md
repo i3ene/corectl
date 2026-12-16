@@ -147,6 +147,9 @@ The root manifest is available as `@corectl/package.json`.
   environment variable), Corectl tries `9153`. If no `prometheus` directive is configured,
   the Metrics link is disabled. Use the plus button beside it to add `prometheus :9153`
   to a server block in the draft, then review and save the Corefile manually.
+  When CoreDNS refuses the metrics connection after a port is first detected or changed,
+  Corectl shows **Pending Prometheus setup** for up to three minutes while retrying. Persistent
+  refusals surface as a warning with the port and a listener/reload hint.
   The backend keeps an event log of Corefile saves made with Corectl (from any browser),
   Corefile changes made without Corectl (for example with kubectl, Helm or another controller),
   and observed reload attempts or failure-counter increases. Events within the metrics history

@@ -6,7 +6,11 @@ import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { NgIcon } from '@ng-icons/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { METRICS_INTERVAL_HEADER, type CoreDnsMetricsResponse } from '@corectl/shared/metrics';
+import {
+  METRICS_INTERVAL_HEADER,
+  METRICS_SETUP_PENDING_HEADER,
+  type CoreDnsMetricsResponse,
+} from '@corectl/shared/metrics';
 import { CHART_TYPE_STORAGE_KEY } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
 import { MetricsService } from '@corectl/app/services/metrics.service';
 import { MetricsPage } from './metrics-page';
@@ -53,7 +57,7 @@ describe('metrics page', () => {
     });
   });
 
-  it('polls at the backend interval even if the first response has no metrics', async () => {
+  it('shows pending Prometheus setup and retries at the backend interval until metrics arrive', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const fixture = TestBed.createComponent(MetricsPage);
     try {
@@ -64,10 +68,19 @@ describe('metrics page', () => {
         {
           status: 503,
           statusText: 'Service Unavailable',
-          headers: { [METRICS_INTERVAL_HEADER]: '25000' },
+          headers: {
+            [METRICS_INTERVAL_HEADER]: '25000',
+            [METRICS_SETUP_PENDING_HEADER]: 'true',
+          },
         },
       );
       await Promise.resolve();
+      fixture.detectChanges();
+      const element: HTMLElement = fixture.nativeElement;
+      const status = () => element.querySelector('app-metrics-status')?.textContent;
+      expect(status()).toContain('Pending Prometheus setup');
+      expect(status()).not.toContain('DNS metrics are unavailable');
+      expect(element.querySelector('app-content-skeleton')).toBeNull();
       await vi.advanceTimersByTimeAsync(24_999);
       http.expectNone('/api/metrics');
 
@@ -76,6 +89,8 @@ describe('metrics page', () => {
         headers: { [METRICS_INTERVAL_HEADER]: '25000' },
       });
       await Promise.resolve();
+      fixture.detectChanges();
+      expect(status()).not.toContain('Pending Prometheus setup');
       fixture.destroy();
       await vi.advanceTimersByTimeAsync(25_000);
       http.expectNone('/api/metrics');

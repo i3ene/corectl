@@ -16,6 +16,7 @@ import {
   DEFAULT_METRICS_INTERVAL_MS,
   MAX_METRICS_INTERVAL_MS,
   METRICS_INTERVAL_HEADER,
+  METRICS_SETUP_PENDING_HEADER,
   MIN_METRICS_INTERVAL_MS,
   type CoreDnsEvent,
   type CoreDnsMetricsResponse,
@@ -36,6 +37,8 @@ export class MetricsService {
   readonly events = signal<readonly CoreDnsEvent[]>([]);
   readonly eventRetentionMs = signal<number | null>(null);
   readonly error = signal('');
+  readonly setupPending = signal(false);
+  readonly loading = computed(() => !this.latest() && !this.error() && !this.setupPending());
   readonly warning = computed(() =>
     this.error()
       ? {
@@ -133,10 +136,16 @@ export class MetricsService {
       this.events.set(Array.isArray(events) ? events : []);
       this.eventRetentionMs.set(eventRetentionMs ?? null);
       this.latest.set(latest);
+      this.setupPending.set(headers.get(METRICS_SETUP_PENDING_HEADER) === 'true');
       this.error.set(error);
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse) this.applyPollInterval(error.headers);
-      this.error.set(errorMessage(error));
+      const pending =
+        error instanceof HttpErrorResponse &&
+        error.status === 503 &&
+        error.headers.get(METRICS_SETUP_PENDING_HEADER) === 'true';
+      this.setupPending.set(pending);
+      this.error.set(pending ? '' : errorMessage(error));
     } finally {
       this.requestInFlight = false;
     }

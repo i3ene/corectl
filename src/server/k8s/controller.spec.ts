@@ -210,6 +210,22 @@ describe('Corefile API', () => {
     });
   });
 
+  it('marks a refused metrics endpoint as pending while waiting for setup', async () => {
+    api.connectGetNamespacedPodProxyWithPath.mockRejectedValue(
+      Object.assign(new Error('Service Unavailable'), {
+        code: 503,
+        body: '{"message":"dial tcp 10.0.2.56:9153: connect: connection refused"}',
+      }),
+    );
+    const { res, status, json } = response();
+    await getMetrics({} as Request, res);
+    expect(status).toHaveBeenCalledWith(503);
+    expect(res.set).toHaveBeenCalledWith('X-Corectl-Prometheus-Setup-Pending', 'true');
+    expect(json).toHaveBeenCalledWith({
+      message: expect.stringContaining('Waiting for CoreDNS pods'),
+    });
+  });
+
   it('does not report cache metrics as available when CoreDNS exposes no cache samples', async () => {
     api.listNamespacedPod.mockResolvedValue({
       items: [{ metadata: { name: 'coredns-1' }, status: { phase: 'Running' } }],

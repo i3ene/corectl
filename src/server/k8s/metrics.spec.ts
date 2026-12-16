@@ -101,6 +101,48 @@ describe('shared CoreDNS metrics history', () => {
     expect((await collector.read())?.error).toBe('');
   });
 
+  it('treats setup refusals as pending for a bounded time and reports persistent refusals once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    api.readNamespacedConfigMap.mockResolvedValueOnce({ data: { Corefile: '. {\n errors\n}' } });
+    await collector.refresh();
+    api.connectGetNamespacedPodProxyWithPath.mockRejectedValue(
+      Object.assign(new Error('Unknown API Status Code!'), {
+        code: 503,
+        body: '{"message":"dial tcp 10.0.2.56:9153: connect: connection refused"}',
+      }),
+    );
+    await collector.refresh();
+    expect(await collector.read()).toBeNull();
+    expect(collector.prometheusSetupPending).toBe(true);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(180_000);
+    await collector.refresh();
+    expect(collector.prometheusSetupPending).toBe(false);
+    expect(collector.errorMessage).toContain('Prometheus connection refused');
+    await collector.refresh();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+
+    api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(
+      'coredns_dns_responses_total{rcode="NOERROR"} 100',
+    );
+    await collector.refresh();
+    expect((await collector.read())?.error).toBe('');
+  });
+
+  it('does not hide unrelated proxy failures during the setup window', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    api.connectGetNamespacedPodProxyWithPath.mockRejectedValue(
+      Object.assign(new Error('Forbidden'), { code: 403, body: '{}' }),
+    );
+    await collector.refresh();
+    expect(collector.prometheusSetupPending).toBe(false);
+    expect(collector.errorMessage).toContain('Kubernetes permissions');
+    expect(error).toHaveBeenCalled();
+  });
   it('uses the environment for sampling cadence and independent chart and event retention', async () => {
     vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', '20');
     vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', '0.5');
