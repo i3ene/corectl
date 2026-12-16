@@ -47,6 +47,7 @@
       ) {
         <app-content-skeleton layout="chart" [label]="label" />
       }
+      <app-content-skeleton class="lg:col-span-2" layout="table" label="Loading events" />
       <app-content-skeleton class="lg:col-span-2" layout="table" label="Loading CoreDNS pods" />
     </div>
   }
@@ -152,7 +153,23 @@
         <app-content-skeleton layout="chart" label="Loading cache metrics" />
       }
       @defer (on viewport) {
-        <app-pod-table appStaggerEnter class="lg:col-span-2" [pods]="pods()" />
+        <app-events-card
+          appStaggerEnter
+          class="lg:col-span-2"
+          [events]="events()"
+          [retentionMs]="metrics.eventRetentionMs()"
+          (highlight)="cursorTimestamp.set($event)"
+        />
+      } @placeholder {
+        <app-content-skeleton class="lg:col-span-2" layout="table" label="Loading events" />
+      }
+      @defer (on viewport) {
+        <app-pod-table
+          appStaggerEnter
+          class="lg:col-span-2"
+          [pods]="pods()"
+          [configuration]="configuration()"
+        />
       } @placeholder {
         <app-content-skeleton class="lg:col-span-2" layout="table" label="Loading CoreDNS pods" />
       }

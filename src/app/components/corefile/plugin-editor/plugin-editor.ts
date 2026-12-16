@@ -40,6 +40,7 @@ import { PluginEditorValue } from '@corectl/plugins/plugin-definition';
 import { parseTyped, serializeTyped, TypedState } from '@corectl/plugins/typed';
 import {
   CorefileDirective,
+  formatPluginDeclaration,
   parseDirectives,
   removeDirective,
   replaceDirective,
@@ -155,7 +156,9 @@ export class PluginEditor {
 
   protected readonly preview = computed(() => {
     try {
-      return this.changed() ? this.declaration() : this.original();
+      return this.changed()
+        ? formatPluginDeclaration(this.corefile.source(), this.declaration())
+        : this.original();
     } catch {
       return '';
     }

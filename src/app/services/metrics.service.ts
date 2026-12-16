@@ -12,7 +12,11 @@ import {
 } from '@angular/core';
 import { notify as toast } from '@corectl/app/utils/notify';
 import { firstValueFrom } from 'rxjs';
-import type { CoreDnsMetricsResponse, CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
+import type {
+  CoreDnsEvent,
+  CoreDnsMetricsResponse,
+  CoreDnsMetricsSnapshot,
+} from '@corectl/shared/metrics';
 import { cacheSummary, responseSeries } from '@corectl/app/utils/metrics-series';
 
 const POLL_INTERVAL_MS = 10_000;
@@ -25,6 +29,9 @@ export class MetricsService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly latest = signal<CoreDnsMetricsSnapshot | null>(null);
   readonly history = signal<readonly CoreDnsMetricsSnapshot[]>([]);
+  /** Corefile and reload events within the backend's retention period, oldest first. */
+  readonly events = signal<readonly CoreDnsEvent[]>([]);
+  readonly eventRetentionMs = signal<number | null>(null);
   readonly error = signal('');
   readonly warning = computed(() =>
     this.error()
@@ -93,8 +100,10 @@ export class MetricsService {
       ) {
         throw new Error('The metrics API returned no CoreDNS pods.');
       }
-      const { history, error, ...latest } = response;
+      const { history, error, events, eventRetentionMs, ...latest } = response;
       this.history.set(history);
+      this.events.set(Array.isArray(events) ? events : []);
+      this.eventRetentionMs.set(eventRetentionMs ?? null);
       this.latest.set(latest);
       this.error.set(error);
     } catch (error: unknown) {

@@ -154,7 +154,10 @@ describe('Corefile API', () => {
       sampledAt: expect.any(String),
       history: [expect.objectContaining({ sampledAt: expect.any(String), failedPods: 0 })],
       error: '',
+      events: [],
+      eventRetentionMs: 86_400_000,
       failedPods: 0,
+      corefileRevision: { hash: expect.stringMatching(/^[a-f0-9]{128}$/), resourceVersion: '7' },
       pods: [
         {
           name: 'coredns-1',

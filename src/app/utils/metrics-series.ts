@@ -1,4 +1,10 @@
-import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '@corectl/shared/metrics';
+import type {
+  CoreDnsEvent,
+  CoreDnsEventKind,
+  CoreDnsMetricsSnapshot,
+  CoreDnsPodMetrics,
+  CoreDnsReloadStatus,
+} from '@corectl/shared/metrics';
 
 /** One point in time of a chart; `values` is null while no rate can be calculated yet. */
 export interface SeriesPoint {
@@ -19,10 +25,25 @@ export interface PodSummary {
   latencyMs: number | null;
   cacheHitPercent: number | null;
   cacheEntries: number | null;
-  reloadStatus: 'Loaded' | 'Behind' | 'Not verified' | 'Not exposed';
+  reloadStatus: CoreDnsReloadStatus;
   reloadVersionHash: string | null;
   reloadFailedAvailable: boolean;
   reloadFailedCount: number | null;
+}
+
+export const RELOAD_STATUS_LABELS: Record<CoreDnsReloadStatus, string> = {
+  pending: 'Pending',
+  synchronized: 'Reload observed',
+  'reload-failed': 'Reload failed',
+  unknown: 'Unknown',
+  unavailable: 'No metrics',
+};
+
+export interface ConfigurationStatus {
+  state: 'applying' | 'applied' | 'failed' | 'unknown';
+  label: string;
+  changedAt: number | null;
+  counts: Partial<Record<CoreDnsReloadStatus, number>>;
 }
 
 export interface CacheSummary {
@@ -32,9 +53,12 @@ export interface CacheSummary {
   entries: number | null;
 }
 
+export type TimelineAnnotationKind = CoreDnsEventKind;
+
 export interface TimelineAnnotation {
   timestamp: number;
   label: string;
+  kind: TimelineAnnotationKind;
 }
 
 /** Cumulative cache counters from a snapshot, summed across pods. */
@@ -52,68 +76,74 @@ export function cacheSummary(latest: CoreDnsMetricsSnapshot | null): CacheSummar
   };
 }
 
-/** Marks changed CoreDNS reload hashes as attempts and explicit counter increases as failures. */
-function reloadAnnotations(history: readonly CoreDnsMetricsSnapshot[]): TimelineAnnotation[] {
-  let previous = new Map<string, { hash?: string; failures?: number }>();
-  const observations = new Map<number, Map<string, Set<string>>>();
-  for (const snapshot of history) {
-    const timestamp = Date.parse(snapshot.sampledAt);
-    if (!Number.isFinite(timestamp)) {
-      previous = new Map();
-      continue;
-    }
-    const current = new Map<string, { hash?: string; failures?: number }>();
-    for (const pod of snapshot.pods) {
-      const before = previous.get(pod.name);
-      const failureIncreased =
-        before?.failures !== undefined &&
-        pod.reloadFailedCount !== undefined &&
-        pod.reloadFailedCount > before.failures;
-      const versionChanged =
-        before?.hash !== undefined &&
-        pod.reloadVersionHash !== undefined &&
-        pod.reloadVersionHash !== before.hash;
-      if (failureIncreased || versionChanged) {
-        const label = failureIncreased
-          ? 'CoreDNS reload failure observed'
-          : 'CoreDNS reload attempt observed';
-        const labels = observations.get(timestamp) ?? new Map<string, Set<string>>();
-        const pods = labels.get(label) ?? new Set<string>();
-        pods.add(pod.name);
-        labels.set(label, pods);
-        observations.set(timestamp, labels);
-      }
-      current.set(pod.name, {
-        ...(pod.reloadVersionHash ? { hash: pod.reloadVersionHash } : {}),
-        ...(pod.reloadFailedCount !== undefined ? { failures: pod.reloadFailedCount } : {}),
-      });
-    }
-    previous = current;
+/** Overall state of the latest Corefile revision across all pods, derived from pod states. */
+export function configurationStatus(
+  latest: CoreDnsMetricsSnapshot | null,
+): ConfigurationStatus | null {
+  if (!latest?.corefileRevision) return null;
+  const counts: Partial<Record<CoreDnsReloadStatus, number>> = {};
+  for (const pod of latest.pods) {
+    const status = pod.reloadStatus ?? 'unavailable';
+    counts[status] = (counts[status] ?? 0) + 1;
   }
-  return [...observations]
-    .sort(([first], [second]) => first - second)
-    .flatMap(([timestamp, labels]) =>
-      [...labels].map(([label, pods]) => ({
-        timestamp,
-        label: pods.size === 1 ? `${label} (${[...pods][0]})` : `${label} (${pods.size} pods)`,
-      })),
-    );
+  const changedAt = latest.corefileRevision.changedAt
+    ? Date.parse(latest.corefileRevision.changedAt)
+    : null;
+  const total = latest.pods.length;
+  const state: ConfigurationStatus['state'] = counts['reload-failed']
+    ? 'failed'
+    : counts.pending
+      ? 'applying'
+      : total > 0 && counts.synchronized === total
+        ? 'applied'
+        : 'unknown';
+  const label = {
+    failed: 'Reload failed',
+    applying: 'Applying',
+    applied: 'Reload observed on all pods',
+    unknown: changedAt === null ? 'No change observed yet' : 'Unknown',
+  }[state];
+  return { state, label, changedAt, counts };
 }
 
-export function timelineAnnotations(
+const EVENT_LABELS: Record<TimelineAnnotationKind, string> = {
+  save: 'Corefile saved with Corectl',
+  external: 'External Corefile change detected',
+  reload: 'CoreDNS reload attempt observed',
+  failure: 'CoreDNS reload failure observed',
+};
+
+/** Turns backend events into annotations, oldest first. */
+export function timelineAnnotations(events: readonly CoreDnsEvent[]): TimelineAnnotation[] {
+  return events
+    .map((event) => {
+      const pods = event.pods ?? [];
+      const suffix = !pods.length
+        ? ''
+        : pods.length === 1
+          ? ` (${pods[0]})`
+          : ` (${pods.length} pods)`;
+      return {
+        timestamp: Date.parse(event.timestamp),
+        kind: event.kind,
+        label: EVENT_LABELS[event.kind] + suffix,
+      };
+    })
+    .filter((annotation) => Number.isFinite(annotation.timestamp))
+    .sort((left, right) => left.timestamp - right.timestamp);
+}
+
+/** Annotations within the time range of the given history, so chart markers can snap to a sample. */
+export function annotationsInHistory(
+  annotations: readonly TimelineAnnotation[],
   history: readonly CoreDnsMetricsSnapshot[],
-  saveTimestamps: readonly number[] = [],
 ): TimelineAnnotation[] {
   const first = Date.parse(history[0]?.sampledAt ?? '');
   const last = Date.parse(history.at(-1)?.sampledAt ?? '');
-  const saves = saveTimestamps
-    .filter((timestamp) => timestamp >= first && timestamp <= last)
-    .map((timestamp) => ({ timestamp, label: 'Corefile saved to Kubernetes' }));
-  return [...reloadAnnotations(history), ...saves].sort(
-    (left, right) => left.timestamp - right.timestamp,
+  return annotations.filter(
+    (annotation) => annotation.timestamp >= first && annotation.timestamp <= last,
   );
 }
-
 /** Pairs every pod with its previous sample and lets `compute` turn the pairs into values. */
 export function deltaSeries(
   history: readonly CoreDnsMetricsSnapshot[],
@@ -219,14 +249,8 @@ export function podSummaries(history: readonly CoreDnsMetricsSnapshot[]): PodSum
       latencyMs: pairs.length ? averageLatencyMs(pairs) : null,
       cacheHitPercent: pod.cacheAvailable && pairs.length ? cacheHitPercent(pairs) : null,
       cacheEntries: pod.cacheEntries ?? null,
-      reloadStatus:
-        pod.reloadStatus === 'loaded'
-          ? 'Loaded'
-          : pod.reloadStatus === 'behind'
-            ? 'Behind'
-            : pod.reloadVersionAvailable || pod.reloadFailedAvailable
-              ? 'Not verified'
-              : 'Not exposed',
+      reloadStatus: pod.reloadStatus ?? (pod.reloadVersionHash ? 'unknown' : 'unavailable'),
+
       reloadVersionHash: pod.reloadVersionHash ?? null,
       reloadFailedAvailable: pod.reloadFailedAvailable ?? false,
       reloadFailedCount: pod.reloadFailedCount ?? null,

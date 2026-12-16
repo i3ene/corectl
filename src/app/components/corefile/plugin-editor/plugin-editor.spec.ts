@@ -101,6 +101,28 @@ describe('plugin editor', () => {
     expect(service.pending()).toBe(false);
   });
 
+  it('previews raw edits with the same nested indentation as the applied declaration', async () => {
+    const { service, fixture, element } = await render(
+      '. {\n    forward . 1.1.1.1 {\n       policy random\n    }\n}\n',
+    );
+    button(element, 'Raw').click();
+    await fixture.whenStable();
+    const body = element.querySelector<HTMLTextAreaElement>('#plugin-body-0')!;
+    const edited = 'policy sequential\n future {\nflag # }\n   }\nhealth_check 5s';
+    body.value = edited;
+    body.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const declaration =
+      'forward . 1.1.1.1 {\n   policy sequential\n   future {\n      flag # }\n   }\n   health_check 5s\n}';
+    expect(element.querySelector('pre')?.textContent).toBe(declaration);
+    expect(body.value).toBe(edited);
+
+    button(element, 'Apply to draft').click();
+    await fixture.whenStable();
+    expect(service.source()).toBe(`. {\n    ${declaration.replaceAll('\n', '\n    ')}\n}\n`);
+  });
+
   it('suggests local snippets for imports without restricting arbitrary paths', async () => {
     const { service, fixture, element } = await render(
       '(common) {\n cache 30\n}\n(other) {\n errors\n}\n. {\n import /etc/coredns/*.override\n}\n',

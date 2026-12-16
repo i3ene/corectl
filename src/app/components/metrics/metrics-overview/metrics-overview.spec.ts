@@ -20,7 +20,13 @@ const history = [100, 120, 160].map((counter, index) => ({
     },
   ],
 }));
-const response: CoreDnsMetricsResponse = { ...history[2], history, error: '' };
+const response: CoreDnsMetricsResponse = {
+  ...history[2],
+  history,
+  error: '',
+  events: [],
+  eventRetentionMs: 86_400_000,
+};
 
 describe('metrics overview', () => {
   beforeEach(() => {

@@ -40,7 +40,12 @@
       "@spartan-ng/helm/navigation-menu": ["./libs/ui/navigation-menu/src/index.ts"],
       "@spartan-ng/helm/autocomplete": ["./libs/ui/autocomplete/src/index.ts"],
       "@spartan-ng/helm/popover": ["./libs/ui/popover/src/index.ts"],
-      "@spartan-ng/helm/input-group": ["./libs/ui/input-group/src/index.ts"]
+      "@spartan-ng/helm/input-group": ["./libs/ui/input-group/src/index.ts"],
+      "@spartan-ng/helm/date-picker": ["./libs/ui/date-picker/src/index.ts"],
+      "@spartan-ng/helm/calendar": ["./libs/ui/calendar/src/index.ts"],
+      "@spartan-ng/helm/marker": ["./libs/ui/marker/src/index.ts"],
+      "@spartan-ng/helm/trace": ["./libs/ui/trace/src/index.ts"],
+      "@spartan-ng/helm/spinner": ["./libs/ui/spinner/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

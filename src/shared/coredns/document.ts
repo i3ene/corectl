@@ -236,6 +236,11 @@ export function indentDeclaration(declaration: string, base: string, step: strin
   }
 }
 
+/** Formats a plugin's options using the Corefile's indentation style. */
+export function formatPluginDeclaration(source: string, declaration: string, base = ''): string {
+  return indentDeclaration(declaration, base, indentSteps(source).option);
+}
+
 export function replaceDirective(
   source: string,
   node: CorefileDirective,
@@ -244,7 +249,7 @@ export function replaceDirective(
   const parsed = parseDirectives(declaration);
   if (parsed.length !== 1) throw new CorefileSyntaxError('Enter exactly one plugin declaration.');
   const base = lineIndent(source, node.start) ?? '';
-  const formatted = indentDeclaration(declaration, base, indentSteps(source).option);
+  const formatted = formatPluginDeclaration(source, declaration, base);
   const next = source.slice(0, node.start) + formatted + source.slice(node.end);
   parseCorefile(next);
   return next;

@@ -25,11 +25,17 @@ const history = [0, 10].map((seconds) => ({
       cacheMisses: seconds,
       cacheEntries: 42,
       cacheAvailable: true,
-      reloadStatus: 'loaded' as const,
+      reloadStatus: 'unavailable' as const,
     },
   ],
 }));
-const response: CoreDnsMetricsResponse = { ...history[1], history, error: '' };
+const response: CoreDnsMetricsResponse = {
+  ...history[1],
+  history,
+  error: '',
+  events: [],
+  eventRetentionMs: 86_400_000,
+};
 
 describe('metrics page', () => {
   afterEach(() => localStorage.removeItem(CHART_TYPE_STORAGE_KEY));
@@ -81,7 +87,7 @@ describe('metrics page', () => {
     const element: HTMLElement = fixture.nativeElement;
     const header = element.querySelector('h1')!.parentElement!.parentElement!;
     const skeletons = element.querySelectorAll('app-content-skeleton');
-    expect(skeletons).toHaveLength(7);
+    expect(skeletons).toHaveLength(8);
     expect(skeletons[0].parentElement?.parentElement).toBe(header.parentElement);
     expect(element.querySelector('app-pod-table')).toBeNull();
     TestBed.inject(HttpTestingController).expectOne('/api/metrics').flush(response);
@@ -92,13 +98,13 @@ describe('metrics page', () => {
 
     expect(grid.parentElement).toBe(header.parentElement);
     expect(element.querySelector('app-metrics-status')?.parentElement).toBe(header.parentElement);
-    expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(7);
+    expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(8);
     expect(grid.querySelector('app-time-series-chart, app-cache-donut, app-pod-table')).toBeNull();
 
     await cards[0].render(DeferBlockState.Complete);
 
     expect(grid.querySelectorAll('app-time-series-chart')).toHaveLength(1);
-    expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(6);
+    expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(7);
     expect(grid.querySelector('app-pod-table')).toBeNull();
 
     const order = () =>
@@ -117,7 +123,8 @@ describe('metrics page', () => {
     await nextFrame();
     expect(order()).toEqual(['0', '1', '2', '0']);
 
-    for (const card of cards.slice(3, 6)) await card.render(DeferBlockState.Complete);
+    for (const card of [...cards.slice(3, 6), cards[7]])
+      await card.render(DeferBlockState.Complete);
 
     expect(element.querySelector('app-content-skeleton')).toBeNull();
     expect(element.querySelector('h1')!.textContent).toContain('DNS metrics');
@@ -133,7 +140,7 @@ describe('metrics page', () => {
     const row = [...element.querySelectorAll('tbody tr td')].map((cell) =>
       cell.textContent!.trim(),
     );
-    expect(row).toEqual(['coredns-abc', '3', '0.33 ms', '67%', '42', 'Loaded', 'Not exposed']);
+    expect(row).toEqual(['coredns-abc', '3', '0.33 ms', '67%', '42', 'No metrics', 'Not exposed']);
     expect(element.querySelector('app-breadcrumb')).toBeNull();
   });
 
@@ -205,8 +212,11 @@ describe('metrics page', () => {
     };
     metrics.history.set([...history, initialLatest, next]);
     metrics.latest.set(next);
+    metrics.events.set([{ timestamp: next.sampledAt, kind: 'external' }]);
     fixture.detectChanges();
 
+    const eventsText = () => element.querySelector('app-events-card')?.textContent ?? '';
+    expect(eventsText()).not.toContain('External Corefile change detected');
     expect(responsePath()).toBe(initialPath);
     expect(element.querySelector('app-cache-donut svg')?.getAttribute('aria-label')).toBe(
       'Cache hit ratio: 67 percent',
@@ -220,6 +230,7 @@ describe('metrics page', () => {
     fixture.detectChanges();
     expect(button.textContent).toContain('Pause live updates');
     expect(icon()).toBe('lucidePause');
+    expect(eventsText()).toContain('External Corefile change detected');
     expect(responsePath()).not.toBe(initialPath);
     expect(element.querySelector('app-cache-donut svg')?.getAttribute('aria-label')).toBe(
       'Cache hit ratio: 100 percent',

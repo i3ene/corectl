@@ -14,11 +14,12 @@ const watch = new Watch(kubeConfig);
 const watcher = new CorefileWatcher((path, query, callback, done) =>
   watch.watch(path, query, callback, done),
 );
-const { getCorefile, saveCorefile } = createCorefileHandlers(k8sApi, (snapshot) =>
-  watcher.publish(snapshot),
-);
 /** Started by the server entry point (and lazily on first request), not on import, so builds stay offline. */
 export const metrics = new MetricsCollector(k8sApi);
+const { getCorefile, saveCorefile } = createCorefileHandlers(k8sApi, (snapshot) => {
+  metrics.recordSave(snapshot.resourceVersion);
+  watcher.publish(snapshot);
+});
 const getMetrics = createMetricsHandler(metrics);
 
 router.get('/corefile', getCorefile);

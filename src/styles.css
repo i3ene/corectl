@@ -85,6 +85,10 @@
   --chart-series-5: #ac52ff;
   --chart-series-6: #54a100;
   --chart-series-7: #6352ff;
+  --chart-marker-save: #0078ff;
+  --chart-marker-external: #e07b00;
+  --chart-marker-reload: #00a39c;
+  --chart-marker-failure: #ff3748;
 }
 
 :root.dark {
@@ -104,6 +108,10 @@
   --chart-series-5: #7c3aed;
   --chart-series-6: #65a30d;
   --chart-series-7: #4f46e5;
+  --chart-marker-save: #3b82f6;
+  --chart-marker-external: #f59e0b;
+  --chart-marker-reload: #14b8a6;
+  --chart-marker-failure: #ef4444;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

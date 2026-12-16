@@ -32,7 +32,38 @@
 </div>
 @let state = plotState();
 @if (state.ready) {
-  <div class="relative mt-3" (pointerleave)="clearPoint()">
+  <!-- Always reserved, so the chart does not move when the first marker appears. -->
+  <div class="relative mt-3 h-6" data-marker-lane>
+    @for (group of annotationPoints(); track group.x) {
+      <ng-template #markerTip>
+        <ul class="space-y-0.5">
+          @for (item of group.items; track $index) {
+            <li class="flex items-center gap-1.5">
+              <ng-icon
+                [name]="markers[item.kind].icon"
+                [style.color]="markers[item.kind].color"
+                aria-hidden="true"
+              />
+              {{ item.label }}
+              <span class="opacity-75">· {{ item.timestamp | date: 'mediumTime' }}</span>
+            </li>
+          }
+        </ul>
+      </ng-template>
+      <span
+        data-marker
+        aria-hidden="true"
+        class="absolute top-0 flex size-5 -translate-x-1/2 items-center justify-center rounded-full border bg-card text-xs"
+        [style.left.%]="(group.x / 800) * 100"
+        [style.color]="group.marker.color"
+        [style.border-color]="group.marker.color"
+        [hlmTooltip]="markerTip"
+      >
+        <ng-icon [name]="group.marker.icon" size="0.75rem" />
+      </span>
+    }
+  </div>
+  <div class="relative" (pointerleave)="clearPoint()">
     <svg
       viewBox="0 0 800 260"
       role="img"
@@ -60,26 +91,18 @@
           vector-effect="non-scaling-stroke"
         />
       }
-      @for (annotation of annotationPoints(); track annotation.timestamp) {
-        <g aria-hidden="true">
-          <line
-            [attr.x1]="annotation.x"
-            [attr.x2]="annotation.x"
-            y1="10"
-            y2="220"
-            stroke="currentColor"
-            class="text-muted-foreground"
-            stroke-dasharray="2 4"
-            vector-effect="non-scaling-stroke"
-          />
-          <circle
-            [attr.cx]="annotation.x"
-            cy="12"
-            r="3"
-            fill="currentColor"
-            class="text-muted-foreground"
-          />
-        </g>
+      @for (group of annotationPoints(); track group.x) {
+        <line
+          aria-hidden="true"
+          [attr.x1]="group.x"
+          [attr.x2]="group.x"
+          y1="0"
+          y2="220"
+          stroke="currentColor"
+          [style.color]="group.marker.color"
+          stroke-dasharray="2 4"
+          vector-effect="non-scaling-stroke"
+        />
       }
       @if (active(); as point) {
         <line
@@ -187,16 +210,6 @@
         </span>
       }
     </div>
-    @if (annotationPoints().length) {
-      <ul
-        class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-        [attr.aria-label]="title() + ' timeline annotations'"
-      >
-        @for (annotation of annotations(); track annotation.timestamp) {
-          <li>{{ annotation.label }} · {{ annotation.timestamp | date: 'mediumTime' }}</li>
-        }
-      </ul>
-    }
     @if (active(); as point) {
       <div
         [id]="chartId() + '-tooltip'"

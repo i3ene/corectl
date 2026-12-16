@@ -1,14 +1,36 @@
+/**
+ * Passively observed reload state of a pod for the current Corefile revision:
+ * - `pending`: the Corefile changed, but the pod still reports the hash it had before the change.
+ * - `synchronized`: the pod reported a new hash after the change and no failed reload since then.
+ *   CoreDNS also publishes the hash of a failed reload, so this is a strong hint, not proof.
+ * - `reload-failed`: the failed-reload counter increased since the change.
+ * - `unknown`: no Corefile change was observed yet, or the pod has no comparable baseline.
+ * - `unavailable`: the pod does not expose the reload metrics.
+ */
+export type CoreDnsReloadStatus =
+  'pending' | 'synchronized' | 'reload-failed' | 'unknown' | 'unavailable';
+
+/** The Corefile in the ConfigMap as seen by the metrics collector. */
+export interface CoreDnsCorefileRevision {
+  /** SHA-512 of the raw Corefile text; only used to detect changes, not comparable to CoreDNS. */
+  hash: string;
+  resourceVersion?: string;
+  /** When the collector first observed this revision as a change; absent for the initial one. */
+  changedAt?: string;
+  /** The reload hash first reported by a pod for this revision, once one has reloaded. */
+  observedReloadHash?: string;
+}
+
 export interface CoreDnsPodMetrics {
   name: string;
   responses: Record<string, number>;
   cacheHits: number;
   cacheMisses: number;
   cacheAvailable: boolean;
-  reloadStatus?: 'loaded' | 'behind' | 'unavailable';
+  reloadStatus?: CoreDnsReloadStatus;
   reloadVersionAvailable?: boolean;
   reloadFailedAvailable?: boolean;
   reloadVersionHash?: string;
-  savedCorefileHash?: string;
   reloadFailedCount?: number;
   /** Requests by query type (A, AAAA, SRV, ...); cumulative since pod start. */
   requestTypes?: Record<string, number>;
@@ -23,9 +45,30 @@ export interface CoreDnsMetricsSnapshot {
   sampledAt: string;
   pods: CoreDnsPodMetrics[];
   failedPods: number;
+  corefileRevision?: CoreDnsCorefileRevision;
+}
+
+/**
+ * Something that happened to the Corefile or the CoreDNS pods:
+ * - `save`: saved through Corectl (from any browser).
+ * - `external`: the Corefile changed without a Corectl save, e.g. with kubectl or Helm.
+ * - `reload`: pods reported a new reload hash.
+ * - `failure`: the failed-reload counter of pods increased.
+ */
+export type CoreDnsEventKind = 'save' | 'external' | 'reload' | 'failure';
+
+export interface CoreDnsEvent {
+  timestamp: string;
+  kind: CoreDnsEventKind;
+  /** Affected pods for `reload` and `failure`. */
+  pods?: string[];
+  resourceVersion?: string;
 }
 
 export interface CoreDnsMetricsResponse extends CoreDnsMetricsSnapshot {
   history: CoreDnsMetricsSnapshot[];
   error: string;
+  /** Events within the retention period, oldest first. */
+  events: CoreDnsEvent[];
+  eventRetentionMs: number;
 }

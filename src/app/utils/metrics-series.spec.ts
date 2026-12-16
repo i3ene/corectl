@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '@corectl/shared/metrics';
 import {
+  annotationsInHistory,
   cacheEntrySeries,
   cacheHitSeries,
+  configurationStatus,
   latencySeries,
   podSummaries,
   requestTypeSeries,
@@ -19,7 +21,7 @@ function snapshot(seconds: number, pods: Partial<CoreDnsPodMetrics>[]): CoreDnsM
       cacheHits: 0,
       cacheMisses: 0,
       cacheAvailable: true,
-      reloadStatus: 'loaded',
+      reloadStatus: 'unknown',
       ...pod,
     })),
   };
@@ -79,81 +81,82 @@ describe('metrics calculations', () => {
     expect(second).toMatchObject({ name: 'coredns-2', latencyMs: null, cacheHitPercent: null });
   });
 
-  it('shows reload metric availability without claiming an unverified version is loaded', () => {
-    const [summary] = podSummaries([
+  it('passes the observed reload status through and treats missing metrics as unavailable', () => {
+    const [observed, missing] = podSummaries([
       snapshot(0, [
         {
-          reloadStatus: 'unavailable',
+          reloadStatus: 'pending',
           reloadVersionAvailable: true,
           reloadVersionHash: 'abc123',
           reloadFailedAvailable: true,
           reloadFailedCount: 2,
         },
+        { name: 'coredns-2', reloadStatus: undefined },
       ]),
     ]);
 
-    expect(summary).toMatchObject({
-      reloadStatus: 'Not verified',
+    expect(observed).toMatchObject({
+      reloadStatus: 'pending',
       reloadVersionHash: 'abc123',
       reloadFailedAvailable: true,
       reloadFailedCount: 2,
     });
+    expect(missing.reloadStatus).toBe('unavailable');
   });
 
-  it('annotates observed reload attempts and failure-counter increases', () => {
-    const initial = snapshot(0, [
-      {
-        reloadStatus: 'unavailable',
-        reloadVersionHash: 'first',
-        reloadFailedCount: 0,
-      },
-    ]);
-    const attempted = snapshot(10, [
-      {
-        reloadStatus: 'unavailable',
-        reloadVersionHash: 'second',
-        reloadFailedCount: 0,
-      },
-    ]);
-    const failed = snapshot(20, [
-      {
-        reloadStatus: 'unavailable',
-        reloadVersionHash: 'third',
-        reloadFailedCount: 1,
-      },
+  it('summarises the latest Corefile revision across pods', () => {
+    const revision = { hash: 'r2', changedAt: '2026-12-14T12:00:05.000Z' };
+    const withStatuses = (...statuses: CoreDnsPodMetrics['reloadStatus'][]) => ({
+      ...snapshot(
+        10,
+        statuses.map((reloadStatus, index) => ({ name: `coredns-${index}`, reloadStatus })),
+      ),
+      corefileRevision: revision,
+    });
+
+    expect(configurationStatus(withStatuses('synchronized', 'pending'))).toMatchObject({
+      state: 'applying',
+      label: 'Applying',
+      changedAt: Date.parse(revision.changedAt),
+      counts: { synchronized: 1, pending: 1 },
+    });
+    expect(configurationStatus(withStatuses('synchronized', 'synchronized'))?.state).toBe(
+      'applied',
+    );
+    expect(configurationStatus(withStatuses('reload-failed', 'pending'))?.state).toBe('failed');
+    expect(
+      configurationStatus({ ...withStatuses('unknown'), corefileRevision: { hash: 'r1' } }),
+    ).toMatchObject({ state: 'unknown', label: 'No change observed yet', changedAt: null });
+    expect(configurationStatus(snapshot(0, []))).toBeNull();
+  });
+
+  it('labels backend events and limits chart annotations to the visible history', () => {
+    const first = snapshot(0, []);
+    const last = snapshot(10, []);
+    const at = (offset: number) => new Date(Date.parse(first.sampledAt) + offset).toISOString();
+    const annotations = timelineAnnotations([
+      { timestamp: at(5_000), kind: 'failure', pods: ['coredns-1'] },
+      { timestamp: at(-60_000), kind: 'save', resourceVersion: '4' },
+      { timestamp: at(1_000), kind: 'reload', pods: ['coredns-1', 'coredns-2'] },
+      { timestamp: 'invalid', kind: 'external' },
     ]);
 
-    expect(timelineAnnotations([initial, attempted, failed])).toEqual([
+    expect(annotations).toEqual([
+      { timestamp: Date.parse(at(-60_000)), kind: 'save', label: 'Corefile saved with Corectl' },
       {
-        timestamp: Date.parse(attempted.sampledAt),
-        label: 'CoreDNS reload attempt observed (coredns-1)',
+        timestamp: Date.parse(at(1_000)),
+        kind: 'reload',
+        label: 'CoreDNS reload attempt observed (2 pods)',
       },
       {
-        timestamp: Date.parse(failed.sampledAt),
+        timestamp: Date.parse(at(5_000)),
+        kind: 'failure',
         label: 'CoreDNS reload failure observed (coredns-1)',
       },
     ]);
-    expect(timelineAnnotations([initial, snapshot(10, [])])).toEqual([]);
-  });
-
-  it('includes successful save annotations only within the visible metrics history', () => {
-    const first = snapshot(0, []);
-    const last = snapshot(10, []);
-
-    expect(
-      timelineAnnotations(
-        [first, last],
-        [
-          Date.parse(first.sampledAt) - 1,
-          Date.parse(first.sampledAt) + 1,
-          Date.parse(last.sampledAt) + 1,
-        ],
-      ),
-    ).toEqual([
-      {
-        timestamp: Date.parse(first.sampledAt) + 1,
-        label: 'Corefile saved to Kubernetes',
-      },
+    expect(annotationsInHistory(annotations, [first, last]).map(({ kind }) => kind)).toEqual([
+      'reload',
+      'failure',
     ]);
   });
 });

@@ -1,0 +1,148 @@
+<section class="rounded-xl border bg-card p-4" aria-labelledby="events-card-title">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h3 id="events-card-title" class="font-medium">Events</h3>
+      <p class="mt-1 text-xs text-muted-foreground">
+        Corefile saves, external changes and observed CoreDNS reloads.
+        @if (retentionLabel()) {
+          Events older than {{ retentionLabel() }} are discarded.
+        }
+      </p>
+    </div>
+    <hlm-select
+      class="w-44"
+      [value]="range()"
+      [itemToString]="rangeLabel"
+      (valueChange)="setRange($event)"
+    >
+      <hlm-select-trigger class="w-full" buttonId="events-range" aria-label="Time range">
+        <ng-icon name="lucideCalendarRange" aria-hidden="true" />
+        <hlm-select-value />
+      </hlm-select-trigger>
+      <hlm-select-content *hlmSelectPortal>
+        @for (option of ranges; track option.value) {
+          <hlm-select-item [value]="option.value">{{ option.label }}</hlm-select-item>
+        }
+      </hlm-select-content>
+    </hlm-select>
+  </div>
+
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <hlm-toggle-group
+      type="multiple"
+      variant="outline"
+      size="sm"
+      aria-label="Filter by event type; none selected shows all"
+      [value]="kinds()"
+      (valueChange)="setKinds($event)"
+    >
+      @for (kind of kindOptions; track kind) {
+        @let marker = markers[kind];
+        <button
+          hlmToggleGroupItem
+          [value]="kind"
+          [id]="'events-kind-' + kind"
+          [attr.aria-label]="marker.name"
+          [hlmTooltip]="marker.name"
+        >
+          <ng-icon [name]="marker.icon" [style.color]="marker.color" />
+          <span class="hidden sm:inline">{{ marker.name }}</span>
+        </button>
+      }
+    </hlm-toggle-group>
+
+    @if (range() === 'custom') {
+      <div class="flex flex-wrap items-center gap-2">
+        <label hlmLabel for="events-days" class="text-sm">Days</label>
+        <hlm-date-range-picker
+          class="min-w-60"
+          [date]="days() ?? undefined"
+          [minDate]="firstDay()"
+          [maxDate]="lastDay()"
+          [autoCloseOnEndSelection]="true"
+          (dateChange)="setDays($event)"
+        >
+          <hlm-date-picker-trigger class="w-full" buttonId="events-days"
+            >Pick a date range</hlm-date-picker-trigger
+          >
+        </hlm-date-range-picker>
+        <label hlmLabel for="events-from-time" class="text-sm">From</label>
+        <input
+          #fromTimeInput
+          hlmInput
+          id="events-from-time"
+          type="time"
+          step="1"
+          class="w-32 appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+          [value]="fromTime()"
+          (change)="setTime('from', fromTimeInput.value)"
+        />
+        <label hlmLabel for="events-to-time" class="text-sm">To</label>
+        <input
+          #toTimeInput
+          hlmInput
+          id="events-to-time"
+          type="time"
+          step="1"
+          class="w-32 appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+          [value]="toTime()"
+          (change)="setTime('to', toTimeInput.value)"
+        />
+      </div>
+    }
+  </div>
+
+  @if (filtered().length) {
+    <div
+      #list
+      class="mt-3 h-72 space-y-2 overflow-y-auto pe-1"
+      role="list"
+      aria-label="Events, oldest first; the first page holds the newest events"
+    >
+      @for (group of visibleDays(); track group.day) {
+        <div hlmMarker variant="separator" class="text-xs" role="presentation">
+          <span hlmMarkerContent>{{ group.label ?? (group.day | date: 'mediumDate') }}</span>
+        </div>
+        <hlm-trace class="w-full">
+          @for (event of group.events; track $index) {
+            @let marker = markers[event.kind];
+            <hlm-trace-line
+              role="listitem"
+              tabindex="0"
+              class="w-full gap-2 rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              [status]="event.kind === 'failure' ? 'error' : undefined"
+              (pointerenter)="highlight.emit(event.timestamp)"
+              (pointerleave)="highlight.emit(null)"
+              (focus)="highlight.emit(event.timestamp)"
+              (blur)="highlight.emit(null)"
+            >
+              <hlm-trace-icon [style.color]="marker.color">
+                <ng-icon [name]="marker.icon" />
+              </hlm-trace-icon>
+              <hlm-trace-title class="min-w-0 flex-1 truncate">
+                <span class="sr-only">{{ marker.name }}: </span>{{ event.label }}
+              </hlm-trace-title>
+              <hlm-trace-description class="shrink-0 tabular-nums">
+                <time [attr.datetime]="event.timestamp | date: 'yyyy-MM-ddTHH:mm:ss'">{{
+                  event.timestamp | date: 'mediumTime'
+                }}</time>
+              </hlm-trace-description>
+            </hlm-trace-line>
+          }
+        </hlm-trace>
+      }
+    </div>
+    <hlm-numbered-pagination
+      class="-mx-4 -mb-2 block"
+      [(currentPage)]="page"
+      [(itemsPerPage)]="pageSize"
+      [totalItems]="filtered().length"
+      [pageSizes]="[10, 25, 50]"
+      [maxSize]="5"
+    />
+  } @else {
+    <p class="mt-3 flex h-72 items-center justify-center text-sm text-muted-foreground">
+      {{ events().length ? 'No events match the selected filters.' : 'No events observed yet.' }}
+    </p>
+  }
+</section>

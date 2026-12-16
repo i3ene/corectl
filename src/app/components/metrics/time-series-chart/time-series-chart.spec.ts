@@ -1,5 +1,7 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { NgIcon } from '@ng-icons/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageMotionService } from '@corectl/app/services/page-motion.service';
 import type { SeriesPoint } from '@corectl/app/utils/metrics-series';
@@ -233,17 +235,27 @@ describe('time series chart', () => {
     expect(target.nativeElement.querySelector('[role="tooltip"]')?.textContent).toContain('2/s');
   });
 
-  it('renders timeline annotations with an accessible text label', () => {
+  it('marks annotations by kind and shares one marker per sample with the most important kind', () => {
     const fixture = render();
     fixture.componentRef.setInput('annotations', [
-      { timestamp: data[1].timestamp, label: 'CoreDNS reload observed' },
+      { timestamp: data[1].timestamp, kind: 'save', label: 'Corefile saved to Kubernetes' },
+      {
+        timestamp: data[2].timestamp - 1,
+        kind: 'reload',
+        label: 'CoreDNS reload attempt observed',
+      },
+      { timestamp: data[2].timestamp, kind: 'failure', label: 'CoreDNS reload failure observed' },
     ]);
     fixture.detectChanges();
 
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('svg g[aria-hidden="true"] line')).not.toBeNull();
-    expect(
-      element.querySelector('[aria-label="Responses timeline annotations"]')?.textContent,
-    ).toContain('CoreDNS reload observed');
+    const icons = (selector: string) =>
+      fixture.debugElement
+        .queryAll(By.css(selector))
+        .map((icon) => icon.injector.get(NgIcon).name());
+    expect(icons('[data-marker] ng-icon')).toEqual(['lucideSave', 'lucideTriangleAlert']);
+    const markers = element.querySelectorAll<HTMLElement>('[data-marker]');
+    expect(markers[1].style.color).toBe('var(--chart-marker-failure)');
+    expect(element.querySelectorAll('svg line[stroke-dasharray="2 4"]')).toHaveLength(2);
   });
 });

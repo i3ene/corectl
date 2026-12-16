@@ -32,8 +32,6 @@ export class CorefileService {
   readonly remoteChange = signal<CorefileSnapshot | null>(null);
   /** Whether the live update stream from the server is connected. */
   readonly syncConnected = signal(false);
-  /** Successful Corefile saves in this client session, for metrics timeline annotations. */
-  readonly saveEvents = signal<number[]>([]);
   private deferredRemote: CorefileSnapshot | null = null;
 
   constructor() {
@@ -106,7 +104,6 @@ export class CorefileService {
       this.resourceVersion = response.resourceVersion;
       this.savedSource.set(source);
       this.remoteChange.set(null);
-      this.saveEvents.update((events) => [...events, Date.now()]);
       return true;
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 409) {

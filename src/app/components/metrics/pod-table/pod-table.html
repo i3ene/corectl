@@ -1,5 +1,26 @@
 <section class="rounded-xl border bg-card p-4" aria-labelledby="pod-table-title">
-  <h3 id="pod-table-title" class="mb-3 font-medium">Pods</h3>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h3 id="pod-table-title" class="font-medium">Pods</h3>
+    @if (configuration(); as config) {
+      <p class="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+        Latest Corefile:
+        <span
+          hlmBadge
+          class="gap-1"
+          [variant]="configurationVariant(config.state)"
+          [attr.aria-busy]="config.state === 'applying'"
+        >
+          @if (config.state === 'applying') {
+            <hlm-spinner class="text-[length:--spacing(3)]" aria-hidden="true" />
+          }
+          {{ config.label }}
+        </span>
+        @if (config.changedAt !== null) {
+          <span class="text-xs">changed {{ config.changedAt | date: 'mediumTime' }}</span>
+        }
+      </p>
+    }
+  </div>
   <div hlmTableContainer>
     <table hlmTable>
       <thead hlmTableHeader>
@@ -9,7 +30,7 @@
           <th hlmTableHead class="text-right">Avg. response time</th>
           <th hlmTableHead class="text-right">Cache hit ratio</th>
           <th hlmTableHead class="text-right">Cached records</th>
-          <th hlmTableHead>CoreDNS reload</th>
+          <th hlmTableHead>Corefile reload</th>
           <th hlmTableHead class="text-right">Failed reloads</th>
         </tr>
       </thead>
@@ -32,7 +53,9 @@
               {{ pod.cacheEntries === null ? '–' : (pod.cacheEntries | number) }}
             </td>
             <td hlmTableCell>
-              <span hlmBadge variant="outline">{{ pod.reloadStatus }}</span>
+              <span hlmBadge [variant]="statusVariant(pod.reloadStatus)">{{
+                labels[pod.reloadStatus]
+              }}</span>
               @if (pod.reloadVersionHash; as hash) {
                 <code
                   class="mt-1 block max-w-48 truncate text-xs text-muted-foreground"
@@ -56,7 +79,9 @@
     </table>
   </div>
   <p class="mt-3 text-xs text-muted-foreground">
-    Rates and ratios cover the last sampling interval. CoreDNS reload versions are not considered
-    verified unless Corectl can match the pod's parsed configuration hash.
+    Observed passively from the ConfigMap and CoreDNS reload metrics. "Pending" pods still report
+    the hash from before the latest Corefile change; "Reload observed" pods report a new hash
+    without an increased failure counter. CoreDNS also publishes the hash of a failed reload, so
+    this is a strong indication rather than proof that the new Corefile is active.
   </p>
 </section>

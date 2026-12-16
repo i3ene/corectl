@@ -20,6 +20,10 @@ describe('shared CoreDNS metrics history', () => {
     api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(
       'coredns_dns_responses_total{rcode="NOERROR"} 100',
     );
+    api.readNamespacedConfigMap.mockResolvedValue({
+      metadata: { resourceVersion: '1' },
+      data: { Corefile: '. {\n  reload\n}\n' },
+    });
     collector = new MetricsCollector(api);
   });
 
@@ -39,7 +43,6 @@ describe('shared CoreDNS metrics history', () => {
     expect(first?.pods[0].reloadStatus).toBe('unavailable');
     expect(second).toEqual(first);
     expect(api.listNamespacedPod).toHaveBeenCalledTimes(4);
-    expect(api.readNamespacedConfigMap).not.toHaveBeenCalled();
 
     collector.stop();
     await vi.advanceTimersByTimeAsync(20_000);
@@ -93,58 +96,75 @@ describe('shared CoreDNS metrics history', () => {
     expect((await collector.read())?.error).toBe('');
   });
 
-  it('keeps status unavailable when the CoreDNS version hash differs from a raw Corefile hash', async () => {
-    const corefile = '. {\n  reload\n}\n';
-    const rawHash = createHash('sha512').update(corefile).digest('hex');
-    const versionHash = 'a'.repeat(128);
-    api.readNamespacedConfigMap.mockResolvedValue({ data: { Corefile: corefile } });
-    api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(
+  it('observes Corefile revisions from the ConfigMap and derives per-pod reload states', async () => {
+    const metrics = (hash: string, failures: number) =>
       [
         'coredns_dns_responses_total{rcode="NOERROR"} 100',
         '# TYPE coredns_reload_failed_total counter',
-        'coredns_reload_failed_total 0',
+        `coredns_reload_failed_total ${failures}`,
         '# TYPE coredns_reload_version_info gauge',
-        `coredns_reload_version_info{hash="sha512",value="${versionHash}"} 1`,
-      ].join('\n'),
-    );
+        `coredns_reload_version_info{hash="sha512",value="${hash}"} 1`,
+      ].join('\n');
+    const before = 'a'.repeat(128);
+    const after = 'b'.repeat(128);
+    api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(metrics(before, 0));
 
     await collector.refresh();
-
     expect(api.readNamespacedConfigMap).toHaveBeenCalledWith({
       namespace: 'kube-system',
       name: 'coredns',
     });
-    expect((await collector.read())?.pods[0]).toMatchObject({
-      reloadStatus: 'unavailable',
-      reloadVersionAvailable: true,
-      reloadFailedAvailable: true,
-      reloadVersionHash: versionHash,
-      savedCorefileHash: rawHash,
+    const initial = await collector.read();
+    expect(initial?.pods[0]).toMatchObject({
+      reloadStatus: 'unknown',
+      reloadVersionHash: before,
       reloadFailedCount: 0,
     });
+    expect(initial?.corefileRevision).toEqual({
+      hash: createHash('sha512').update('. {\n  reload\n}\n').digest('hex'),
+      resourceVersion: '1',
+    });
+
+    api.readNamespacedConfigMap.mockResolvedValue({
+      metadata: { resourceVersion: '2' },
+      data: { Corefile: '. {\n  reload\n  log\n}\n' },
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await collector.refresh();
+    const pending = await collector.read();
+    expect(pending?.pods[0].reloadStatus).toBe('pending');
+    expect(pending?.corefileRevision).toMatchObject({
+      resourceVersion: '2',
+      changedAt: '2026-12-14T12:00:10.000Z',
+    });
+
+    api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(metrics(after, 1));
+    await vi.advanceTimersByTimeAsync(10_000);
+    await collector.refresh();
+    const failed = await collector.read();
+    expect(failed?.pods[0].reloadStatus).toBe('reload-failed');
+    expect(failed?.events).toEqual([
+      { timestamp: '2026-12-14T12:00:10.000Z', kind: 'external', resourceVersion: '2' },
+      { timestamp: '2026-12-14T12:00:20.000Z', kind: 'failure', pods: ['coredns-1'] },
+    ]);
   });
 
-  it('does not infer reload status when the failed counter is absent', async () => {
-    api.readNamespacedConfigMap.mockResolvedValue({ data: { Corefile: 'saved config' } });
-    api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(
-      [
-        'coredns_dns_responses_total{rcode="NOERROR"} 100',
-        `coredns_reload_version_info{hash="sha512",value="${'a'.repeat(128)}"} 1`,
-      ].join('\n'),
-    );
-
+  it('records Corectl saves instead of reporting the saved revision as external', async () => {
+    await collector.refresh();
+    collector.recordSave('2');
+    api.readNamespacedConfigMap.mockResolvedValue({
+      metadata: { resourceVersion: '2' },
+      data: { Corefile: '. {\n  reload\n  log\n}\n' },
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
     await collector.refresh();
 
-    expect((await collector.read())?.pods[0]).toMatchObject({
-      reloadStatus: 'unavailable',
-      reloadVersionAvailable: true,
-      reloadFailedAvailable: false,
-    });
+    expect((await collector.read())?.events).toEqual([
+      { timestamp: '2026-12-14T12:00:00.000Z', kind: 'save', resourceVersion: '2' },
+    ]);
   });
 
-  it('reports reload state unavailable when reload metrics are missing, ambiguous, or show failures', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    api.readNamespacedConfigMap.mockResolvedValue({ data: { Corefile: 'saved config' } });
+  it('reports reload state unavailable when the version metric is missing or ambiguous', async () => {
     const hash = 'a'.repeat(128);
     api.connectGetNamespacedPodProxyWithPath.mockResolvedValue(
       [

@@ -3,20 +3,22 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePause, lucidePlay } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import type { CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
+import type { CoreDnsEvent, CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
 import { CacheDonut } from '@corectl/app/components/metrics/cache-donut/cache-donut';
 import { MetricsService } from '@corectl/app/services/metrics.service';
-import { CorefileService } from '@corectl/app/services/corefile.service';
 import {
+  annotationsInHistory,
   cacheEntrySeries,
   cacheHitSeries,
   cacheSummary,
   latencySeries,
+  configurationStatus,
   podSummaries,
   responseSeries,
   requestTypeSeries,
   timelineAnnotations,
 } from '@corectl/app/utils/metrics-series';
+import { EventsCard } from '@corectl/app/components/metrics/events-card/events-card';
 import { PodTable } from '@corectl/app/components/metrics/pod-table/pod-table';
 import { MetricsStatus } from '@corectl/app/components/metrics/metrics-status/metrics-status';
 import { TimeSeriesChart } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
@@ -31,6 +33,7 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
     NgIcon,
     HlmButtonImports,
     CacheDonut,
+    EventsCard,
     MetricsStatus,
     PodTable,
     TimeSeriesChart,
@@ -43,10 +46,10 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
 })
 export class MetricsPage {
   protected readonly metrics = inject(MetricsService);
-  private readonly corefile = inject(CorefileService);
   private readonly pausedSnapshot = signal<{
     latest: CoreDnsMetricsSnapshot;
     history: readonly CoreDnsMetricsSnapshot[];
+    events: readonly CoreDnsEvent[];
   } | null>(null);
   protected readonly paused = computed(() => this.pausedSnapshot() !== null);
   protected readonly visibleLatest = computed(
@@ -62,8 +65,14 @@ export class MetricsPage {
   protected readonly cacheEntries = computed(() => cacheEntrySeries(this.visibleHistory()));
   protected readonly pods = computed(() => podSummaries(this.visibleHistory()));
   protected readonly cache = computed(() => cacheSummary(this.visibleLatest()));
+  protected readonly configuration = computed(() => configurationStatus(this.visibleLatest()));
+  /** All retained events, for the events card. */
+  protected readonly events = computed(() =>
+    timelineAnnotations(this.pausedSnapshot()?.events ?? this.metrics.events()),
+  );
+  /** Events within the visible history, for chart markers. */
   protected readonly annotations = computed(() =>
-    timelineAnnotations(this.visibleHistory(), this.corefile.saveEvents()),
+    annotationsInHistory(this.events(), this.visibleHistory()),
   );
   protected readonly cursorTimestamp = signal<number | null>(null);
 
@@ -78,6 +87,12 @@ export class MetricsPage {
     }
 
     const latest = this.metrics.latest();
-    if (latest) this.pausedSnapshot.set({ latest, history: this.metrics.history() });
+    if (latest) {
+      this.pausedSnapshot.set({
+        latest,
+        history: this.metrics.history(),
+        events: this.metrics.events(),
+      });
+    }
   }
 }

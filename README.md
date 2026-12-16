@@ -116,9 +116,8 @@ The root manifest is available as `@corectl/package.json`.
   external Prometheus server). Whether it is collapsed is remembered in the browser. **All
   metrics** (or **Metrics** in the header navigation) opens a dedicated page with queries by record type, average
   response time, cache hit ratio over time, cached records, and per-pod figures,
-  including exposed CoreDNS reload versions and failure counts. Reload state is
-  marked **Not verified** unless Corectl can safely match the pod's parsed
-  configuration. Charts whose
+  including a passively observed Corefile reload state per pod and for the latest
+  Corefile overall. Charts whose
   series add up can be switched between a line chart and a stacked bar chart; the choice is
   remembered per chart. The queries-by-record-type chart defaults to stacked bars until you
   choose a view. Hover a point in time, or focus a chart and use the arrow keys, to see its
@@ -127,9 +126,32 @@ The root manifest is available as `@corectl/package.json`.
   receive the available history; restarting the backend clears it. Cache counters on the donut
   are cumulative since each pod started. CoreDNS must already expose metrics on port `9153`
   (typically through its built-in `prometheus` plugin).
-  Successful Corefile saves and observed reload attempts or failure-counter
-  increases are marked on chart timelines. A changed reload hash indicates an
-  attempt, not a confirmed successful reload.
+  The backend keeps an event log of Corefile saves made with Corectl (from any browser),
+  Corefile changes made without Corectl (for example with kubectl, Helm or another controller),
+  and observed reload attempts or failure-counter increases. Events within the metrics history
+  are marked on chart timelines. Each kind has its own color and icon (save, external change,
+  reload attempt, reload failure) above the chart; hover an icon for details. When several
+  events fall on one sample, the most important kind is shown. The **Events** card lists all
+  retained events grouped under day separators. Each page reads from oldest (top) to newest
+  (bottom) and is scrolled to its newest event; the first page holds the newest events. There
+  is a time-range filter (presets or a custom day range picker with start and end times), an
+  event-type filter and pagination. Hovering or focusing an event
+  highlights its time in every chart. Events older than CORECTL_EVENT_RETENTION_HOURS
+  (default 24) are discarded, at most 1000 are kept, and restarting the backend clears them.
+- Reload states are derived only from observations; Corectl never probes, restarts or
+  reconfigures CoreDNS. The backend reads the coredns ConfigMap on every sample and treats a
+  changed Corefile as a new revision, regardless of which tool changed it. Each pod's
+  coredns_reload_version_info hash and coredns_reload_failed_total counter from the sample
+  before the change form its baseline: **Pending** means the pod still reports the old hash,
+  **Reload observed** means it reports a new hash and the failure counter did not increase, and
+  **Reload failed** means the counter increased. Pods without a baseline (new or restarted) are
+  compared with the hash reported by already reloaded pods. Before the first observed change,
+  or without a failure counter, the state is **Unknown**; pods without the
+  eload metrics show
+  **No metrics**. CoreDNS hashes its parsed server blocks rather than the Corefile text, so the
+  expected hash cannot be calculated in advance, and it publishes the new hash even when a reload
+  fails. "Reload observed" is therefore a strong indication, not proof, that the pod runs the
+  latest Corefile. A failure can be missed if a pod restarts between two samples.
   If a refresh fails, an amber warning and a toast explain that cached charts may be out
   of date; polling retries automatically without repeating the toast for the same error.
 - Notifications match the metrics warning banner's theme-aware colors, border and typography,

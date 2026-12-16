@@ -17,6 +17,11 @@ import { lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle } from '@
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { SeriesPoint, TimelineAnnotation } from '@corectl/app/utils/metrics-series';
+import {
+  TIMELINE_MARKER_ICONS,
+  TIMELINE_MARKER_PRIORITY,
+  TIMELINE_MARKERS,
+} from '@corectl/app/utils/timeline-markers';
 import { PageMotionService } from '@corectl/app/services/page-motion.service';
 
 export type ChartType = 'line' | 'bar';
@@ -96,7 +101,14 @@ function niceMax(value: number): number {
 @Component({
   selector: 'app-time-series-chart',
   imports: [DatePipe, DecimalPipe, NgIcon, HlmToggleGroupImports, HlmTooltipImports],
-  providers: [provideIcons({ lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle })],
+  providers: [
+    provideIcons({
+      lucideChartColumnStacked,
+      lucideChartLine,
+      lucideLoaderCircle,
+      ...TIMELINE_MARKER_ICONS,
+    }),
+  ],
   host: {
     class: 'block rounded-xl border bg-card p-4',
     '[style.--chart-reflow-duration.ms]': 'reflowDuration',
@@ -227,20 +239,29 @@ export class TimeSeriesChart {
     const index = this.activeIndex();
     return index === null ? null : (this.points()[index] ?? null);
   });
+  protected readonly markers = TIMELINE_MARKERS;
+  /** Annotations snapped to their closest sample; several at one sample share a marker. */
   protected readonly annotationPoints = computed(() => {
     const points = this.points();
     if (!points.length) return [];
-    return this.annotations().map((annotation) => ({
-      ...annotation,
-      x: points.reduce(
+    const groups = new Map<number, TimelineAnnotation[]>();
+    for (const annotation of this.annotations()) {
+      const { x } = points.reduce(
         (closest, point) =>
           Math.abs(point.timestamp - annotation.timestamp) <
           Math.abs(closest.timestamp - annotation.timestamp)
             ? point
             : closest,
         points[0]!,
-      ).x,
-    }));
+      );
+      groups.set(x, [...(groups.get(x) ?? []), annotation]);
+    }
+    return [...groups].map(([x, items]) => {
+      const kind = TIMELINE_MARKER_PRIORITY.find((candidate) =>
+        items.some((item) => item.kind === candidate),
+      )!;
+      return { x, kind, marker: TIMELINE_MARKERS[kind], items };
+    });
   });
   protected readonly hitWidth = computed(() => this.layout().hitWidth);
   protected readonly yTicks = computed(() =>

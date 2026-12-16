@@ -6,6 +6,8 @@ import type {
   CoreDnsMetricsSnapshot,
   CoreDnsPodMetrics,
 } from '@corectl/shared/metrics';
+import { EventLog, eventRetentionFromEnv } from './event-log';
+import { ReloadObserver } from './reload-observer';
 
 const NAMESPACE = 'kube-system';
 const POD_LABEL_SELECTOR = 'k8s-app=kube-dns';
@@ -67,11 +69,7 @@ function sumMetric(samples: MetricSample[], name: string): number {
   return samples.reduce((total, sample) => total + (sample.name === name ? sample.value : 0), 0);
 }
 
-function parsePodMetrics(
-  name: string,
-  text: string,
-  savedCorefileHash?: string,
-): CoreDnsPodMetrics {
+function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
   const samples = parseSamples(text);
   const responseMetric = 'coredns_dns_responses_total';
   if (!hasMetric(text, responseMetric, samples)) {
@@ -113,7 +111,6 @@ function parsePodMetrics(
     /^[a-fA-F0-9]{128}$/.test(version.labels['value'])
       ? version.labels['value'].toLowerCase()
       : undefined;
-  const reloadStatus: NonNullable<CoreDnsPodMetrics['reloadStatus']> = 'unavailable';
   return {
     name,
     responses,
@@ -126,11 +123,9 @@ function parsePodMetrics(
     cacheAvailable: samples.some(
       (sample) => sample.name === hitsMetric || sample.name === missesMetric,
     ),
-    reloadStatus,
     reloadVersionAvailable,
     reloadFailedAvailable,
     ...(versionHash ? { reloadVersionHash: versionHash } : {}),
-    ...(savedCorefileHash ? { savedCorefileHash } : {}),
     ...(reloadFailedCount === undefined ? {} : { reloadFailedCount }),
   };
 }
@@ -140,8 +135,20 @@ export class MetricsCollector {
   private error = '';
   private inFlight: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
+  private readonly observer = new ReloadObserver();
+  private readonly eventLog: EventLog;
 
-  constructor(private readonly k8sApi: MetricsApi) {}
+  constructor(
+    private readonly k8sApi: MetricsApi,
+    eventRetentionMs = eventRetentionFromEnv(),
+  ) {
+    this.eventLog = new EventLog(eventRetentionMs);
+  }
+
+  /** Records a Corefile save made through Corectl, so the change is not reported as external. */
+  recordSave(resourceVersion: string): void {
+    this.eventLog.recordSave(resourceVersion);
+  }
 
   start(): void {
     if (this.timer) return;
@@ -167,7 +174,15 @@ export class MetricsCollector {
     if (!this.history.length && this.inFlight) await this.inFlight;
     this.prune();
     const latest = this.history.at(-1);
-    return latest ? { ...latest, history: [...this.history], error: this.error } : null;
+    return latest
+      ? {
+          ...latest,
+          history: [...this.history],
+          error: this.error,
+          events: this.eventLog.list(),
+          eventRetentionMs: this.eventLog.retentionMs,
+        }
+      : null;
   }
 
   get errorMessage(): string {
@@ -177,6 +192,27 @@ export class MetricsCollector {
   private prune(): void {
     const cutoff = Date.now() - HISTORY_WINDOW_MS;
     this.history = this.history.filter((sample) => Date.parse(sample.sampledAt) >= cutoff);
+  }
+
+  private async readCorefileRevision(): Promise<
+    { hash: string; resourceVersion?: string } | undefined
+  > {
+    try {
+      const configMap = await this.k8sApi.readNamespacedConfigMap({
+        namespace: NAMESPACE,
+        name: 'coredns',
+      });
+      const corefile = configMap.data?.['Corefile'];
+      if (corefile === undefined) return undefined;
+      const resourceVersion = configMap.metadata?.resourceVersion;
+      return {
+        hash: createHash('sha512').update(corefile).digest('hex'),
+        ...(resourceVersion ? { resourceVersion } : {}),
+      };
+    } catch (error: unknown) {
+      console.error('CoreDNS Corefile ConfigMap request failed', error);
+      return undefined;
+    }
   }
 
   private async collect(): Promise<void> {
@@ -212,30 +248,12 @@ export class MetricsCollector {
         if (result.status === 'rejected')
           console.error('CoreDNS pod metrics request failed', result.reason);
       }
-      const hasReloadVersionMetric = scraped.some(({ text }) => {
-        const samples = parseSamples(text);
-        return hasMetric(text, 'coredns_reload_version_info', samples);
-      });
-      let savedCorefileHash: string | undefined;
-      if (hasReloadVersionMetric) {
-        try {
-          const configMap = await this.k8sApi.readNamespacedConfigMap({
-            namespace: NAMESPACE,
-            name: 'coredns',
-          });
-          const corefile = configMap.data?.['Corefile'];
-          if (corefile !== undefined) {
-            savedCorefileHash = createHash('sha512').update(corefile).digest('hex');
-          }
-        } catch (error: unknown) {
-          console.error('CoreDNS Corefile ConfigMap request failed', error);
-        }
-      }
+      const revision = await this.readCorefileRevision();
       const results = scraped.map(({ name, text }) => {
         try {
           return {
             status: 'fulfilled' as const,
-            value: parsePodMetrics(name, text, savedCorefileHash),
+            value: parsePodMetrics(name, text),
           };
         } catch (reason: unknown) {
           return { status: 'rejected' as const, reason };
@@ -252,11 +270,15 @@ export class MetricsCollector {
       if (pods.length === 0) {
         throw new Error('No CoreDNS pod metrics could be read.');
       }
+      const sampledAt = new Date();
+      const observed = this.observer.observe(revision, pods, sampledAt);
       const snapshot: CoreDnsMetricsSnapshot = {
-        sampledAt: new Date().toISOString(),
-        pods,
+        sampledAt: sampledAt.toISOString(),
+        pods: observed.pods,
         failedPods,
+        ...(observed.revision ? { corefileRevision: observed.revision } : {}),
       };
+      this.eventLog.observe(snapshot, observed.revision?.changedAt === snapshot.sampledAt);
       this.history.push(snapshot);
       this.prune();
       this.error = '';

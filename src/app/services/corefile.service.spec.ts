@@ -39,7 +39,6 @@ describe('Corefile drafts', () => {
     expect(service.error()).toContain('Review');
     expect(service.source()).toContain('log');
     expect(service.remoteChange()?.resourceVersion).toBe('2');
-    expect(service.saveEvents()).toEqual([]);
     service.keepLocalChanges();
     const retry = service.save();
     const retryRequest = http.expectOne('/api/corefile');
@@ -47,8 +46,6 @@ describe('Corefile drafts', () => {
     retryRequest.flush({ source: service.source(), resourceVersion: '3' });
     expect(await retry).toBe(true);
     expect(service.dirty()).toBe(false);
-    expect(service.saveEvents()).toHaveLength(1);
-    expect(service.saveEvents()[0]).toBeTypeOf('number');
     http.verify();
   });
 
