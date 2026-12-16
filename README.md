@@ -200,6 +200,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   system until you pick one; the choice is stored in the browser
   (`localStorage`).
   Copy your changes before reloading after a conflict.
+- **About** in the header menu shows the running app version and links to the
+  project on GitHub.
 - The same menu's **Page animations** option shows a zap icon when on and a
   crossed-out zap when off. It controls page transitions, staggered Metrics
   card entrances and chart motion. The choice is saved in the
@@ -210,8 +212,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   cards appearing together are staggered top to bottom.
   When chart data first appears or you switch chart types, lines draw from left
   to right and stacked bars grow from the baseline, staggered from left to right.
-  On live refreshes, existing points and bars slide into their new positions,
-  then newly appended line segments and bars appear.
+  On live refreshes, new line segments draw in as existing points slide into
+  their new positions. New bars rise after existing bars finish sliding.
   The cache donut sweeps to its current ratio and animates ratio changes between
   samples.
   Opening another page scrolls to the top, and browser Back and Forward

@@ -34,7 +34,7 @@
   }
 
   :host-context(.page-motion-enabled) .chart-line-tail {
-    animation: corectl-chart-line-reveal 320ms ease-out var(--chart-reflow-duration) backwards;
+    animation: corectl-chart-line-reveal var(--chart-reflow-duration) ease-out;
   }
 
   :host-context(.page-motion-enabled) .chart-bar-enter {

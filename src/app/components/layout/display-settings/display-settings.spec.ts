@@ -1,6 +1,7 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { version } from '../../../../../package.json';
 import { PageMotionService } from '../../../services/page-motion.service';
 import { ThemeService } from '../../../services/theme.service';
 import { DisplaySettings } from './display-settings';
@@ -52,5 +53,25 @@ describe('DisplaySettings', () => {
     expect(motion.enabled()).toBe(false);
     expectToggle('page-animations', false);
     expect(icon('page-animations')).not.toBe(onIcon);
+  });
+
+  it('shows the packaged version and opens app information from the menu', async () => {
+    const fixture = TestBed.createComponent(DisplaySettings);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    element.querySelector<HTMLButtonElement>('#display-settings')!.click();
+    await fixture.whenStable();
+
+    const about = document.querySelector<HTMLButtonElement>(
+      'hlm-dropdown-menu button[aria-haspopup="menu"]',
+    )!;
+    expect(about.textContent).toContain(`v${version}`);
+
+    about.click();
+    await fixture.whenStable();
+
+    const submenu = document.querySelector('[aria-label="About corectl"]')!;
+    expect(submenu.textContent).toContain('CoreDNS');
+    expect(submenu.querySelector('a')?.href).toBe('https://github.com/i3ene/corectl');
   });
 });

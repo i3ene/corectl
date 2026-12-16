@@ -43,5 +43,31 @@
         <hlm-dropdown-menu-checkbox-indicator />
       </button>
     </hlm-dropdown-menu-group>
+    <hlm-dropdown-menu-separator />
+    <button type="button" hlmDropdownMenuItem [hlmDropdownMenuSubTrigger]="about">
+      <ng-icon name="lucideInfo" aria-hidden="true" />
+      About
+      <span class="ms-auto flex items-center gap-1 text-xs text-muted-foreground">
+        v{{ version }}
+        <hlm-dropdown-menu-item-sub-indicator />
+      </span>
+    </button>
   </hlm-dropdown-menu>
+</ng-template>
+<ng-template #about>
+  <hlm-dropdown-menu-sub class="w-56" aria-label="About corectl">
+    <hlm-dropdown-menu-label class="text-foreground">corectl</hlm-dropdown-menu-label>
+    <p class="px-1.5 pb-2 text-xs text-muted-foreground">
+      Manage CoreDNS configuration in Kubernetes and monitor DNS traffic.
+    </p>
+    <a
+      hlmDropdownMenuItem
+      href="https://github.com/i3ene/corectl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <ng-icon name="lucideExternalLink" aria-hidden="true" />
+      Project on GitHub
+    </a>
+  </hlm-dropdown-menu-sub>
 </ng-template>
