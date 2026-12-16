@@ -1,5 +1,5 @@
-import { IMetadata, IMetadataPlugin } from '../../../../shared/coredns/plugins/metadata';
-import { Plugin } from '../plugin';
+import { IMetadata, IMetadataPlugin } from '@corectl/shared/coredns/plugins/metadata';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Metadata implements IMetadata {

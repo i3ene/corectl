@@ -6,7 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
-import { metrics, router } from './k8s/routes';
+import { metrics, router } from '@corectl/server/k8s/routes';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 

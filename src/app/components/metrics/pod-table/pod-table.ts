@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { HlmTableImports } from '@spartan-ng/helm/table';
-import { PodSummary } from '../../../utils/metrics-series';
+import { PodSummary } from '@corectl/app/utils/metrics-series';
 
 /** Per-pod breakdown of the latest sampling interval. */
 @Component({

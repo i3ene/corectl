@@ -3,8 +3,8 @@ import {
   ITemplateEdnsError,
   ITemplatePlugin,
   ITemplateVar,
-} from '../../../../shared/coredns/plugins/template';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/template';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseRawDeclaration, quote, splitArgs } from './util';
 
 export class Template implements ITemplate {

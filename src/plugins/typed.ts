@@ -1,4 +1,4 @@
-import { CorefileDirective, parseDirectives } from '../shared/coredns/document';
+import { CorefileDirective, parseDirectives } from '@corectl/shared/coredns/document';
 import { PluginDefinition } from './plugin-definition';
 
 export interface TypedState<T = unknown> {

@@ -1,5 +1,5 @@
-import { ACLAction, IACL, IACLPlugin, IACLRule } from '../../../../shared/coredns/plugins/acl';
-import { Plugin } from '../plugin';
+import { ACLAction, IACL, IACLPlugin, IACLRule } from '@corectl/shared/coredns/plugins/acl';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class ACLRule implements IACLRule {
   public action: ACLAction = ACLAction.Allow;

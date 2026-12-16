@@ -3,8 +3,8 @@ import {
   IProxyprotoPlugin,
   IProxyprotoUdpSessionTracking,
   ProxyprotoDefault,
-} from '../../../../shared/coredns/plugins/proxyproto';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/proxyproto';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Proxyproto implements IProxyproto {

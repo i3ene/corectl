@@ -1,5 +1,5 @@
-import { ISign, ISignKey, ISignPlugin } from '../../../../shared/coredns/plugins/sign';
-import { Plugin } from '../plugin';
+import { ISign, ISignKey, ISignPlugin } from '@corectl/shared/coredns/plugins/sign';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Sign implements ISign {

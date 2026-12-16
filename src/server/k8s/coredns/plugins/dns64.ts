@@ -1,5 +1,5 @@
-import { IDns64, IDns64Plugin } from '../../../../shared/coredns/plugins/dns64';
-import { Plugin } from '../plugin';
+import { IDns64, IDns64Plugin } from '@corectl/shared/coredns/plugins/dns64';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Dns64 implements IDns64 {

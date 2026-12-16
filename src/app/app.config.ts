@@ -4,7 +4,7 @@ import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angu
 import { provideHttpClient } from '@angular/common/http';
 import { provideClientHydration } from '@angular/platform-browser';
 import { routes } from './app.routes';
-import { PageMotionService } from './services/page-motion.service';
+import { PageMotionService } from '@corectl/app/services/page-motion.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [

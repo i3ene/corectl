@@ -1,10 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HlmToasterImports } from '@spartan-ng/helm/sonner';
-import { AppHeader } from './components/layout/app-header/app-header';
-import { CorefileService } from './services/corefile.service';
-import { PageMotionService } from './services/page-motion.service';
-import { ThemeService } from './services/theme.service';
+import { AppHeader } from '@corectl/app/components/layout/app-header/app-header';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { PageMotionService } from '@corectl/app/services/page-motion.service';
+import { ThemeService } from '@corectl/app/services/theme.service';
 
 @Component({
   selector: 'app-root',

@@ -1,5 +1,5 @@
-import { ILocal, ILocalPlugin } from '../../../../shared/coredns/plugins/local';
-import { Plugin } from '../plugin';
+import { ILocal, ILocalPlugin } from '@corectl/shared/coredns/plugins/local';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Local implements ILocal {

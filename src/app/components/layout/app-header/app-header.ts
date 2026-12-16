@@ -3,11 +3,11 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChartArea, lucideFileCode } from '@ng-icons/lucide';
 import { HlmNavigationMenuImports } from '@spartan-ng/helm/navigation-menu';
-import { CorefileService } from '../../../services/corefile.service';
-import { ReloadButton } from '../../corefile/reload-button/reload-button';
-import { SaveButton } from '../../corefile/save-button/save-button';
-import { SyncStatus } from '../../corefile/sync-status/sync-status';
-import { DisplaySettings } from '../display-settings/display-settings';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { ReloadButton } from '@corectl/app/components/corefile/reload-button/reload-button';
+import { SaveButton } from '@corectl/app/components/corefile/save-button/save-button';
+import { SyncStatus } from '@corectl/app/components/corefile/sync-status/sync-status';
+import { DisplaySettings } from '@corectl/app/components/layout/display-settings/display-settings';
 
 /** Logo, navigation and the global Corefile actions. */
 @Component({

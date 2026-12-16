@@ -1,5 +1,5 @@
-import { IMultisocket, IMultisocketPlugin } from '../../../../shared/coredns/plugins/multisocket';
-import { Plugin } from '../plugin';
+import { IMultisocket, IMultisocketPlugin } from '@corectl/shared/coredns/plugins/multisocket';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Multisocket implements IMultisocket {

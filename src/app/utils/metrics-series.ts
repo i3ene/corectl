@@ -1,4 +1,4 @@
-import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '../../shared/metrics';
+import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '@corectl/shared/metrics';
 
 /** One point in time of a chart; `values` is null while no rate can be calculated yet. */
 export interface SeriesPoint {

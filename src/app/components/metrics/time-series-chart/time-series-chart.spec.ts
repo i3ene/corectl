@@ -1,8 +1,8 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PageMotionService } from '../../../services/page-motion.service';
-import type { SeriesPoint } from '../../../utils/metrics-series';
+import { PageMotionService } from '@corectl/app/services/page-motion.service';
+import type { SeriesPoint } from '@corectl/app/utils/metrics-series';
 import { CHART_TYPE_STORAGE_KEY, TimeSeriesChart } from './time-series-chart';
 
 const data: SeriesPoint[] = [

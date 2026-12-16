@@ -1,11 +1,11 @@
-import { Schema } from '../../shared/coredns/schema';
+import { Schema } from '@corectl/shared/coredns/schema';
 import {
   formatDeclaration,
   line,
   parseRawDeclaration,
   splitArgs,
-} from '../../server/k8s/coredns/plugins/util';
-import { definePlugin } from '../plugin-definition';
+} from '@corectl/server/k8s/coredns/plugins/util';
+import { definePlugin } from '@corectl/plugins/plugin-definition';
 
 export interface IFanoutTls {
   cert?: string;

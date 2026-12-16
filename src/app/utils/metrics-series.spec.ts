@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '../../shared/metrics';
+import type { CoreDnsMetricsSnapshot, CoreDnsPodMetrics } from '@corectl/shared/metrics';
 import {
   cacheEntrySeries,
   cacheHitSeries,

@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, DestroyRef, inject, PLATFORM_ID, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CorefileResponse, parseCorefile } from '../../shared/coredns/document';
+import { CorefileResponse, parseCorefile } from '@corectl/shared/coredns/document';
 
 /** A Corefile revision pushed by the server when the ConfigMap changes in Kubernetes. */
 export interface CorefileSnapshot {

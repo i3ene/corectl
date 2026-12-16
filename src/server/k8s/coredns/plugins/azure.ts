@@ -1,5 +1,5 @@
-import { IAzure, IAzurePlugin } from '../../../../shared/coredns/plugins/azure';
-import { Plugin } from '../plugin';
+import { IAzure, IAzurePlugin } from '@corectl/shared/coredns/plugins/azure';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Azure implements IAzure {

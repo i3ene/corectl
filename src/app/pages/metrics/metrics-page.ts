@@ -1,19 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject } from '@angular/core';
-import { CacheDonut } from '../../components/metrics/cache-donut/cache-donut';
-import { MetricsService } from '../../services/metrics.service';
+import { CacheDonut } from '@corectl/app/components/metrics/cache-donut/cache-donut';
+import { MetricsService } from '@corectl/app/services/metrics.service';
 import {
   cacheEntrySeries,
   cacheHitSeries,
   latencySeries,
   podSummaries,
   requestTypeSeries,
-} from '../../utils/metrics-series';
-import { PodTable } from '../../components/metrics/pod-table/pod-table';
-import { MetricsStatus } from '../../components/metrics/metrics-status/metrics-status';
-import { TimeSeriesChart } from '../../components/metrics/time-series-chart/time-series-chart';
-import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
-import { StaggerEnter } from '../../directives/stagger-enter';
+} from '@corectl/app/utils/metrics-series';
+import { PodTable } from '@corectl/app/components/metrics/pod-table/pod-table';
+import { MetricsStatus } from '@corectl/app/components/metrics/metrics-status/metrics-status';
+import { TimeSeriesChart } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
+import { ContentSkeleton } from '@corectl/app/components/common/content-skeleton/content-skeleton';
+import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
 
 /** Full-page CoreDNS metrics with all charts and a per-pod breakdown. */
 @Component({

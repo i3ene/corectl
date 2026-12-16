@@ -1,5 +1,5 @@
-import { INsid, INsidPlugin } from '../../../../shared/coredns/plugins/nsid';
-import { Plugin } from '../plugin';
+import { INsid, INsidPlugin } from '@corectl/shared/coredns/plugins/nsid';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Nsid implements INsid {

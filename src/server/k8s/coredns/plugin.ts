@@ -1,4 +1,4 @@
-import { IPlugin } from '../../../shared/coredns/plugin';
+import { IPlugin } from '@corectl/shared/coredns/plugin';
 import { Config } from './config';
 
 export const PluginRegistry = new Map<string, ParsablePlugin>();

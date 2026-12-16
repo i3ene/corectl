@@ -1,5 +1,5 @@
-import { IQuic, IQuicPlugin } from '../../../../shared/coredns/plugins/quic';
-import { Plugin } from '../plugin';
+import { IQuic, IQuicPlugin } from '@corectl/shared/coredns/plugins/quic';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Quic implements IQuic {

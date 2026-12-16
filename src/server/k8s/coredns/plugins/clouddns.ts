@@ -1,5 +1,5 @@
-import { IClouddns, IClouddnsPlugin } from '../../../../shared/coredns/plugins/clouddns';
-import { Plugin } from '../plugin';
+import { IClouddns, IClouddnsPlugin } from '@corectl/shared/coredns/plugins/clouddns';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Clouddns implements IClouddns {

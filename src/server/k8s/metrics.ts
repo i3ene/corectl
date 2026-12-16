@@ -4,7 +4,7 @@ import type {
   CoreDnsMetricsResponse,
   CoreDnsMetricsSnapshot,
   CoreDnsPodMetrics,
-} from '../../shared/metrics';
+} from '@corectl/shared/metrics';
 
 const NAMESPACE = 'kube-system';
 const POD_LABEL_SELECTOR = 'k8s-app=kube-dns';

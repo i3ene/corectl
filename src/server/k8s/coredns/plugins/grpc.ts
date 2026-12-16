@@ -1,5 +1,5 @@
-import { IGrpc, IGrpcPlugin } from '../../../../shared/coredns/plugins/grpc';
-import { Plugin } from '../plugin';
+import { IGrpc, IGrpcPlugin } from '@corectl/shared/coredns/plugins/grpc';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Grpc implements IGrpc {

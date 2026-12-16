@@ -1,5 +1,5 @@
-import { IFile, IFilePlugin } from '../../../../shared/coredns/plugins/file';
-import { Plugin } from '../plugin';
+import { IFile, IFilePlugin } from '@corectl/shared/coredns/plugins/file';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class File implements IFile {

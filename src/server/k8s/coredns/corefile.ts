@@ -1,8 +1,8 @@
-import { ICorefile } from '../../../shared/coredns/corefile';
-import { CorefileDirective, parseCorefile } from '../../../shared/coredns/document';
+import { ICorefile } from '@corectl/shared/coredns/corefile';
+import { CorefileDirective, parseCorefile } from '@corectl/shared/coredns/document';
 import { Config } from './config';
 import { PluginRegistry } from './plugin';
-import plugins from './plugins';
+import plugins from '@corectl/server/k8s/coredns/plugins';
 import { ServerBlock } from './server-block';
 
 for (const plugin of plugins) PluginRegistry.set(new plugin().name, plugin);

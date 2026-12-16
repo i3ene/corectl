@@ -4,8 +4,8 @@ import {
   IForwardHealthCheck,
   IForwardPlugin,
   IForwardTls,
-} from '../../../../shared/coredns/plugins/forward';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/forward';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseRawDeclaration, splitArgs } from './util';
 
 const policies: readonly string[] = ['random', 'round_robin', 'sequential'];

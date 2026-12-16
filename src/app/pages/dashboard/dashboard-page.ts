@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { directiveHeader } from '../../../shared/coredns/document';
-import { AddBlockForm } from '../../components/corefile/add-block-form/add-block-form';
-import { BlockList } from '../../components/corefile/block-list/block-list';
-import { MetricsOverview } from '../../components/metrics/metrics-overview/metrics-overview';
-import { CorefileService } from '../../services/corefile.service';
-import { ViewModeService } from '../../services/view-mode.service';
-import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
+import { directiveHeader } from '@corectl/shared/coredns/document';
+import { AddBlockForm } from '@corectl/app/components/corefile/add-block-form/add-block-form';
+import { BlockList } from '@corectl/app/components/corefile/block-list/block-list';
+import { MetricsOverview } from '@corectl/app/components/metrics/metrics-overview/metrics-overview';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { ViewModeService } from '@corectl/app/services/view-mode.service';
+import { ContentSkeleton } from '@corectl/app/components/common/content-skeleton/content-skeleton';
 
 /** Start page: DNS traffic summary and the Corefile's server blocks and snippets. */
 @Component({

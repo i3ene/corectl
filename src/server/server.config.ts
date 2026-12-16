@@ -1,6 +1,6 @@
 import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
-import { appConfig } from '../app/app.config';
+import { appConfig } from '@corectl/app/app.config';
 import { serverRoutes } from './server.routes';
 
 const serverConfig: ApplicationConfig = {

@@ -12,9 +12,9 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { version } from '../../../../../package.json';
-import { PageMotionService } from '../../../services/page-motion.service';
-import { ThemeService } from '../../../services/theme.service';
+import { version } from '@corectl/package.json';
+import { PageMotionService } from '@corectl/app/services/page-motion.service';
+import { ThemeService } from '@corectl/app/services/theme.service';
 
 /** Header menu for display preferences and app information. */
 @Component({

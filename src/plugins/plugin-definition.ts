@@ -1,5 +1,5 @@
 import { InputSignal, Type } from '@angular/core';
-import { Schema } from '../shared/coredns/schema';
+import { Schema } from '@corectl/shared/coredns/schema';
 
 /** Raw declaration parts used by the raw editor and by custom editor components. */
 export interface PluginEditorValue {

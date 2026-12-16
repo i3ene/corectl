@@ -1,5 +1,5 @@
 import { builtinPlugins } from './builtin';
-import { fanout } from './fanout';
+import { fanout } from '@corectl/plugins/fanout';
 import { PluginDefinition } from './plugin-definition';
 
 // Register trusted, build-time extensions here. Never load code from a Corefile.

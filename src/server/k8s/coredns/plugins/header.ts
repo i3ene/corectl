@@ -1,5 +1,5 @@
-import { IHeader, IHeaderPlugin, IHeaderRule } from '../../../../shared/coredns/plugins/header';
-import { Plugin } from '../plugin';
+import { IHeader, IHeaderPlugin, IHeaderRule } from '@corectl/shared/coredns/plugins/header';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Header implements IHeader {

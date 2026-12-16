@@ -1,5 +1,5 @@
-import { IAuto, IAutoDirectory, IAutoPlugin } from '../../../../shared/coredns/plugins/auto';
-import { Plugin } from '../plugin';
+import { IAuto, IAutoDirectory, IAutoPlugin } from '@corectl/shared/coredns/plugins/auto';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Auto implements IAuto {

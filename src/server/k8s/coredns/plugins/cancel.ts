@@ -1,5 +1,5 @@
-import { ICancel, ICancelPlugin } from '../../../../shared/coredns/plugins/cancel';
-import { Plugin } from '../plugin';
+import { ICancel, ICancelPlugin } from '@corectl/shared/coredns/plugins/cancel';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Cancel implements ICancel {

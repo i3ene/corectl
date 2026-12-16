@@ -3,8 +3,8 @@ import {
   IRoute53AwsAccessKey,
   IRoute53Credentials,
   IRoute53Plugin,
-} from '../../../../shared/coredns/plugins/route53';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/route53';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Route53 implements IRoute53 {

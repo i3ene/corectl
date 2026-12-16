@@ -1,5 +1,5 @@
-import { IK8sExternal, IK8sExternalPlugin } from '../../../../shared/coredns/plugins/k8s_external';
-import { Plugin } from '../plugin';
+import { IK8sExternal, IK8sExternalPlugin } from '@corectl/shared/coredns/plugins/k8s_external';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class K8sExternal implements IK8sExternal {

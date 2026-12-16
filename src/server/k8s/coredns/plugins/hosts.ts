@@ -1,5 +1,5 @@
-import { IHosts, IHostsPlugin } from '../../../../shared/coredns/plugins/hosts';
-import { Plugin } from '../plugin';
+import { IHosts, IHostsPlugin } from '@corectl/shared/coredns/plugins/hosts';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Hosts implements IHosts {
   public file?: string = undefined;

@@ -7,11 +7,11 @@ import {
   lucideRotateCcw,
   lucideX,
 } from '@ng-icons/lucide';
-import { notify as toast } from '../../../utils/notify';
+import { notify as toast } from '@corectl/app/utils/notify';
 import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { CorefileService } from '../../../services/corefile.service';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 const REMOTE_CHANGE_TOAST = 'remote-change';
 

@@ -1,5 +1,5 @@
-import { IRoot, IRootPlugin } from '../../../../shared/coredns/plugins/root';
-import { Plugin } from '../plugin';
+import { IRoot, IRootPlugin } from '@corectl/shared/coredns/plugins/root';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Root implements IRoot {

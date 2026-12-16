@@ -1,5 +1,5 @@
-import { ITimeouts, ITimeoutsPlugin } from '../../../../shared/coredns/plugins/timeouts';
-import { Plugin } from '../plugin';
+import { ITimeouts, ITimeoutsPlugin } from '@corectl/shared/coredns/plugins/timeouts';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Timeouts implements ITimeouts {

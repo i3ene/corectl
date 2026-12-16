@@ -1,5 +1,5 @@
-import { IGeoip, IGeoipPlugin } from '../../../../shared/coredns/plugins/geoip';
-import { Plugin } from '../plugin';
+import { IGeoip, IGeoipPlugin } from '@corectl/shared/coredns/plugins/geoip';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Geoip implements IGeoip {

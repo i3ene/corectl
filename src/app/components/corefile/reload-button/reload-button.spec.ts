@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgIcon } from '@ng-icons/core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CorefileService } from '../../../services/corefile.service';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 import { ReloadButton } from './reload-button';
 
 const source = '. {\n  errors\n}\n';

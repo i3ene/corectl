@@ -1,5 +1,5 @@
-import { IEtcd, IEtcdCredentials, IEtcdPlugin } from '../../../../shared/coredns/plugins/etcd';
-import { Plugin } from '../plugin';
+import { IEtcd, IEtcdCredentials, IEtcdPlugin } from '@corectl/shared/coredns/plugins/etcd';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Etcd implements IEtcd {

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import type { CoreV1Api } from '@kubernetes/client-node';
-import { Corefile } from './coredns/corefile';
-import { parseCorefile } from '../../shared/coredns/document';
+import { Corefile } from '@corectl/server/k8s/coredns/corefile';
+import { parseCorefile } from '@corectl/shared/coredns/document';
 
 export function createCorefileHandlers(
   k8sApi: Pick<CoreV1Api, 'readNamespacedConfigMap' | 'replaceNamespacedConfigMap'>,

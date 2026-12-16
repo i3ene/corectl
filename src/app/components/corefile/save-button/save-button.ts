@@ -1,12 +1,12 @@
 import { Component, computed, inject } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLoaderCircle, lucideSave, lucideX } from '@ng-icons/lucide';
-import { notify as toast } from '../../../utils/notify';
+import { notify as toast } from '@corectl/app/utils/notify';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { diffHunks, diffLines } from '../../../../shared/coredns/diff';
-import { CorefileService } from '../../../services/corefile.service';
+import { diffHunks, diffLines } from '@corectl/shared/coredns/diff';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 /** Saves the draft to Kubernetes after showing the changes. */
 @Component({

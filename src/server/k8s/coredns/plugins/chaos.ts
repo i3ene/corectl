@@ -1,5 +1,5 @@
-import { IChaos, IChaosPlugin } from '../../../../shared/coredns/plugins/chaos';
-import { Plugin } from '../plugin';
+import { IChaos, IChaosPlugin } from '@corectl/shared/coredns/plugins/chaos';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Chaos implements IChaos {

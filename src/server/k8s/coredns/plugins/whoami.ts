@@ -1,5 +1,5 @@
-import { IWhoami, IWhoamiPlugin } from '../../../../shared/coredns/plugins/whoami';
-import { Plugin } from '../plugin';
+import { IWhoami, IWhoamiPlugin } from '@corectl/shared/coredns/plugins/whoami';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Whoami implements IWhoami {
   [key: string]: never;

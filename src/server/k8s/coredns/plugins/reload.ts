@@ -1,5 +1,5 @@
-import { IReload, IReloadPlugin } from '../../../../shared/coredns/plugins/reload';
-import { Plugin } from '../plugin';
+import { IReload, IReloadPlugin } from '@corectl/shared/coredns/plugins/reload';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Reload implements IReload {
   public interval?: string = undefined;

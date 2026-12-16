@@ -3,7 +3,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLayoutList, lucideTable2 } from '@ng-icons/lucide';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { ViewMode } from '../../../services/view-mode.service';
+import { ViewMode } from '@corectl/app/services/view-mode.service';
 
 /** Switches a list between card and table layout. */
 @Component({

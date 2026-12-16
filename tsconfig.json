@@ -12,6 +12,8 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
+      "@corectl/*": ["./src/*"],
+      "@corectl/package.json": ["./package.json"],
       "@spartan-ng/helm/table": ["./libs/ui/table/src/index.ts"],
       "@spartan-ng/helm/utils": ["./libs/ui/utils/src/index.ts"],
       "@spartan-ng/helm/pagination": ["./libs/ui/pagination/src/index.ts"],

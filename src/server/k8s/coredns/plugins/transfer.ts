@@ -1,5 +1,5 @@
-import { ITransfer, ITransferPlugin } from '../../../../shared/coredns/plugins/transfer';
-import { Plugin } from '../plugin';
+import { ITransfer, ITransferPlugin } from '@corectl/shared/coredns/plugins/transfer';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Transfer implements ITransfer {

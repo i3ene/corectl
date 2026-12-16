@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { CorefileService } from '../../../services/corefile.service';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 /** Shows whether changes made in Kubernetes arrive live. */
 @Component({

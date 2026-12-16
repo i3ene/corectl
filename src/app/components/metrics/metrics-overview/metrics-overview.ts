@@ -13,11 +13,11 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChartArea, lucideChevronRight } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
-import { CacheDonut } from '../cache-donut/cache-donut';
-import { MetricsService } from '../../../services/metrics.service';
-import { MetricsStatus } from '../metrics-status/metrics-status';
-import { TimeSeriesChart } from '../time-series-chart/time-series-chart';
-import { ContentSkeleton } from '../../common/content-skeleton/content-skeleton';
+import { CacheDonut } from '@corectl/app/components/metrics/cache-donut/cache-donut';
+import { MetricsService } from '@corectl/app/services/metrics.service';
+import { MetricsStatus } from '@corectl/app/components/metrics/metrics-status/metrics-status';
+import { TimeSeriesChart } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
+import { ContentSkeleton } from '@corectl/app/components/common/content-skeleton/content-skeleton';
 
 export const METRICS_EXPANDED_STORAGE_KEY = 'corectl-metrics-expanded';
 

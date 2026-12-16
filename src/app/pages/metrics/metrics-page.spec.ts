@@ -4,8 +4,8 @@ import { PLATFORM_ID } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CoreDnsMetricsResponse } from '../../../shared/metrics';
-import { CHART_TYPE_STORAGE_KEY } from '../../components/metrics/time-series-chart/time-series-chart';
+import type { CoreDnsMetricsResponse } from '@corectl/shared/metrics';
+import { CHART_TYPE_STORAGE_KEY } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
 import { MetricsPage } from './metrics-page';
 
 const history = [0, 10].map((seconds) => ({

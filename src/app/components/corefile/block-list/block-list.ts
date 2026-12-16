@@ -34,12 +34,12 @@ import {
   moveDirectiveTo,
   removeServerBlock,
   removeSnippet,
-} from '../../../../shared/coredns/document';
-import { CorefileService } from '../../../services/corefile.service';
-import { ViewModeService } from '../../../services/view-mode.service';
-import { corefileEntries, CorefileEntry } from '../../../utils/corefile-entries';
-import { focusMoved } from '../../../utils/reorder';
-import { ViewToggle } from '../../common/view-toggle/view-toggle';
+} from '@corectl/shared/coredns/document';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { ViewModeService } from '@corectl/app/services/view-mode.service';
+import { corefileEntries, CorefileEntry } from '@corectl/app/utils/corefile-entries';
+import { focusMoved } from '@corectl/app/utils/reorder';
+import { ViewToggle } from '@corectl/app/components/common/view-toggle/view-toggle';
 
 /** Server blocks and snippets as reorderable cards or table rows. */
 @Component({

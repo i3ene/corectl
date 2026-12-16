@@ -1,5 +1,5 @@
-import type { PluginEditorValue } from '../../plugins/plugin-definition';
-import { parseDirectives } from '../../shared/coredns/document';
+import type { PluginEditorValue } from '@corectl/plugins/plugin-definition';
+import { parseDirectives } from '@corectl/shared/coredns/document';
 
 /** Splits a declaration into its argument text and block body (`null` without a block). */
 export function splitDeclaration(declaration: string): PluginEditorValue {

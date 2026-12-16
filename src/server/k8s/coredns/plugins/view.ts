@@ -1,5 +1,5 @@
-import { IView, IViewPlugin } from '../../../../shared/coredns/plugins/view';
-import { Plugin } from '../plugin';
+import { IView, IViewPlugin } from '@corectl/shared/coredns/plugins/view';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseRawDeclaration } from './util';
 
 export class View implements IView {

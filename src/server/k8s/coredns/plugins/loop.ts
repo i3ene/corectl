@@ -1,5 +1,5 @@
-import { ILoop, ILoopPlugin } from '../../../../shared/coredns/plugins/loop';
-import { Plugin } from '../plugin';
+import { ILoop, ILoopPlugin } from '@corectl/shared/coredns/plugins/loop';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Loop implements ILoop {}
 

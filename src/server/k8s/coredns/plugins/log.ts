@@ -1,5 +1,5 @@
-import { ILog, ILogPlugin } from '../../../../shared/coredns/plugins/log';
-import { Plugin } from '../plugin';
+import { ILog, ILogPlugin } from '@corectl/shared/coredns/plugins/log';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Log implements ILog {
   public names: string[] = [];

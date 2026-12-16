@@ -1,5 +1,5 @@
-import { IServerBlock } from '../../../shared/coredns/server-block';
-import { directiveHeader, parseDirectives } from '../../../shared/coredns/document';
+import { IServerBlock } from '@corectl/shared/coredns/server-block';
+import { directiveHeader, parseDirectives } from '@corectl/shared/coredns/document';
 import { Config } from './config';
 import { Plugin } from './plugin';
 

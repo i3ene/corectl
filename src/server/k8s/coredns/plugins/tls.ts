@@ -1,5 +1,5 @@
-import { ITls, ITlsAcme, ITlsPlugin, TlsClientAuth } from '../../../../shared/coredns/plugins/tls';
-import { Plugin } from '../plugin';
+import { ITls, ITlsAcme, ITlsPlugin, TlsClientAuth } from '@corectl/shared/coredns/plugins/tls';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 const CLIENT_AUTH: string[] = [

@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { METRICS_EXPANDED_STORAGE_KEY, MetricsOverview } from './metrics-overview';
-import type { CoreDnsMetricsResponse } from '../../../../shared/metrics';
+import type { CoreDnsMetricsResponse } from '@corectl/shared/metrics';
 
 const history = [100, 120, 160].map((counter, index) => ({
   sampledAt: new Date(Date.UTC(2026, 11, 14, 12, 0, index * 10)).toISOString(),

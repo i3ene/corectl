@@ -1,4 +1,4 @@
-import type { CorefileDirective, CorefileDocument } from '../../shared/coredns/document';
+import type { CorefileDirective, CorefileDocument } from '@corectl/shared/coredns/document';
 
 /** A server block or snippet, addressed by its kind and index within that kind. */
 export interface CorefileEntry {

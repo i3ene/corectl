@@ -1,5 +1,5 @@
-import { ISecondary, ISecondaryPlugin } from '../../../../shared/coredns/plugins/secondary';
-import { Plugin } from '../plugin';
+import { ISecondary, ISecondaryPlugin } from '@corectl/shared/coredns/plugins/secondary';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Secondary implements ISecondary {

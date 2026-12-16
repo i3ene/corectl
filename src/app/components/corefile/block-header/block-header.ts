@@ -19,8 +19,8 @@ import {
   type CorefileDirective,
   directiveHeader,
   replaceBlockAddresses,
-} from '../../../../shared/coredns/document';
-import { CorefileService } from '../../../services/corefile.service';
+} from '@corectl/shared/coredns/document';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 /** Title of a server block or snippet; server block addresses can be edited in place. */
 @Component({

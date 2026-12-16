@@ -3,8 +3,8 @@ import {
   IErraticAmount,
   IErraticDelay,
   IErraticPlugin,
-} from '../../../../shared/coredns/plugins/erratic';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/erratic';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Erratic implements IErratic {

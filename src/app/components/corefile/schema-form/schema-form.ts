@@ -16,7 +16,7 @@ import {
   SelectField,
   TextField,
   VariantField,
-} from '../../../../shared/coredns/schema';
+} from '@corectl/shared/coredns/schema';
 
 export type FormValue = Record<string, unknown>;
 

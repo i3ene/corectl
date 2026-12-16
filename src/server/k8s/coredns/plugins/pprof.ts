@@ -1,5 +1,5 @@
-import { IPprof, IPprofBlock, IPprofPlugin } from '../../../../shared/coredns/plugins/pprof';
-import { Plugin } from '../plugin';
+import { IPprof, IPprofBlock, IPprofPlugin } from '@corectl/shared/coredns/plugins/pprof';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Pprof implements IPprof {

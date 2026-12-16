@@ -10,14 +10,14 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { notify as toast } from '../utils/notify';
+import { notify as toast } from '@corectl/app/utils/notify';
 import { firstValueFrom } from 'rxjs';
 import type {
   CoreDnsMetricsResponse,
   CoreDnsMetricsSnapshot,
   CoreDnsPodMetrics,
-} from '../../shared/metrics';
-import { responseSeries } from '../utils/metrics-series';
+} from '@corectl/shared/metrics';
+import { responseSeries } from '@corectl/app/utils/metrics-series';
 
 const POLL_INTERVAL_MS = 10_000;
 const METRICS_WARNING_TOAST = 'metrics-refresh-warning';

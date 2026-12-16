@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { toastState } from '@spartan-ng/brain/sonner';
 import { HlmToaster } from '@spartan-ng/helm/sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { notify } from '../../../utils/notify';
+import { notify } from '@corectl/app/utils/notify';
 
 describe('notification toasts', () => {
   beforeEach(() => {

@@ -1,15 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { directiveHeader } from '../../../shared/coredns/document';
-import { Breadcrumb, Crumb } from '../../components/common/breadcrumb/breadcrumb';
-import { AddPluginForm } from '../../components/corefile/add-plugin-form/add-plugin-form';
-import { BlockHeader } from '../../components/corefile/block-header/block-header';
-import { PluginList } from '../../components/corefile/plugin-list/plugin-list';
-import { CorefileService } from '../../services/corefile.service';
-import { blockBreadcrumbGroups } from '../../utils/breadcrumb-options';
-import { ViewModeService } from '../../services/view-mode.service';
-import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
+import { directiveHeader } from '@corectl/shared/coredns/document';
+import { Breadcrumb, Crumb } from '@corectl/app/components/common/breadcrumb/breadcrumb';
+import { AddPluginForm } from '@corectl/app/components/corefile/add-plugin-form/add-plugin-form';
+import { BlockHeader } from '@corectl/app/components/corefile/block-header/block-header';
+import { PluginList } from '@corectl/app/components/corefile/plugin-list/plugin-list';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { blockBreadcrumbGroups } from '@corectl/app/utils/breadcrumb-options';
+import { ViewModeService } from '@corectl/app/services/view-mode.service';
+import { ContentSkeleton } from '@corectl/app/components/common/content-skeleton/content-skeleton';
 
 /** One server block or snippet with its plugins. */
 @Component({

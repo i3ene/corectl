@@ -4,9 +4,9 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ViewModeService } from '../../services/view-mode.service';
+import { ViewModeService } from '@corectl/app/services/view-mode.service';
 import { DashboardPage } from './dashboard-page';
-import { CorefileService } from '../../services/corefile.service';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 const source =
   '. {\n  errors\n}\n\nimport extras/*\n\n(common) {\n  cache 30\n}\n\nexample.org {\n  import "common"\n}\n';

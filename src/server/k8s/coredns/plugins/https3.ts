@@ -1,5 +1,5 @@
-import { IHttps3, IHttps3Plugin } from '../../../../shared/coredns/plugins/https3';
-import { Plugin } from '../plugin';
+import { IHttps3, IHttps3Plugin } from '@corectl/shared/coredns/plugins/https3';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Https3 implements IHttps3 {

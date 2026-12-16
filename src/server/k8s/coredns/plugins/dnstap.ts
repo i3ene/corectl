@@ -1,5 +1,5 @@
-import { IDnstap, IDnstapPlugin, IDnstapTls } from '../../../../shared/coredns/plugins/dnstap';
-import { Plugin } from '../plugin';
+import { IDnstap, IDnstapPlugin, IDnstapTls } from '@corectl/shared/coredns/plugins/dnstap';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Dnstap implements IDnstap {

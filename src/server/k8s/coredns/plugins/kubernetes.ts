@@ -3,8 +3,8 @@ import {
   IKubernetesKubeconfig,
   IKubernetesPlugin,
   IKubernetesTLS,
-} from '../../../../shared/coredns/plugins/kubernetes';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/kubernetes';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Kubernetes implements IKubernetes {
   public zones: string[] = [];

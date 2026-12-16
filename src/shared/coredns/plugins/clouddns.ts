@@ -1,5 +1,5 @@
-import { IPlugin } from '../plugin';
-import { Schema } from '../schema';
+import { IPlugin } from '@corectl/shared/coredns/plugin';
+import { Schema } from '@corectl/shared/coredns/schema';
 
 export interface IClouddns {
   /** Entries in the form `ZONE:PROJECT_ID:HOSTED_ZONE_NAME`. */

@@ -15,8 +15,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import type { SeriesPoint } from '../../../utils/metrics-series';
-import { PageMotionService } from '../../../services/page-motion.service';
+import type { SeriesPoint } from '@corectl/app/utils/metrics-series';
+import { PageMotionService } from '@corectl/app/services/page-motion.service';
 
 export type ChartType = 'line' | 'bar';
 

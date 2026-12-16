@@ -1,5 +1,5 @@
-import { IBind, IBindPlugin } from '../../../../shared/coredns/plugins/bind';
-import { Plugin } from '../plugin';
+import { IBind, IBindPlugin } from '@corectl/shared/coredns/plugins/bind';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Bind implements IBind {

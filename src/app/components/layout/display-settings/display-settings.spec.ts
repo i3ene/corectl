@@ -1,9 +1,9 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { version } from '../../../../../package.json';
-import { PageMotionService } from '../../../services/page-motion.service';
-import { ThemeService } from '../../../services/theme.service';
+import { version } from '@corectl/package.json';
+import { PageMotionService } from '@corectl/app/services/page-motion.service';
+import { ThemeService } from '@corectl/app/services/theme.service';
 import { DisplaySettings } from './display-settings';
 
 describe('DisplaySettings', () => {

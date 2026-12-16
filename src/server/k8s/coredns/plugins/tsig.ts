@@ -1,5 +1,5 @@
-import { ITsig, ITsigPlugin, ITsigSecret } from '../../../../shared/coredns/plugins/tsig';
-import { Plugin } from '../plugin';
+import { ITsig, ITsigPlugin, ITsigSecret } from '@corectl/shared/coredns/plugins/tsig';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Tsig implements ITsig {

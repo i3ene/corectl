@@ -1,12 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { directiveHeader } from '../../../shared/coredns/document';
-import { Breadcrumb, Crumb } from '../../components/common/breadcrumb/breadcrumb';
-import { CorefileService } from '../../services/corefile.service';
-import { PluginEditor } from '../../components/corefile/plugin-editor/plugin-editor';
-import { blockBreadcrumbGroups, pluginBreadcrumbGroups } from '../../utils/breadcrumb-options';
-import { ContentSkeleton } from '../../components/common/content-skeleton/content-skeleton';
+import { directiveHeader } from '@corectl/shared/coredns/document';
+import { Breadcrumb, Crumb } from '@corectl/app/components/common/breadcrumb/breadcrumb';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { PluginEditor } from '@corectl/app/components/corefile/plugin-editor/plugin-editor';
+import {
+  blockBreadcrumbGroups,
+  pluginBreadcrumbGroups,
+} from '@corectl/app/utils/breadcrumb-options';
+import { ContentSkeleton } from '@corectl/app/components/common/content-skeleton/content-skeleton';
 
 function routeIndex(value: string | null): number | undefined {
   return value !== null && /^(0|[1-9]\d*)$/.test(value) ? Number(value) : undefined;

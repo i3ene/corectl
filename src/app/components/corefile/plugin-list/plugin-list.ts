@@ -30,19 +30,19 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { externalPlugins, pluginDefinition } from '../../../../plugins';
+import { externalPlugins, pluginDefinition } from '@corectl/plugins';
 import {
   type CorefileDirective,
   type CorefileDocument,
   moveDirectiveTo,
   removeDirective,
-} from '../../../../shared/coredns/document';
-import { CorefileService } from '../../../services/corefile.service';
-import { ViewModeService } from '../../../services/view-mode.service';
-import { splitDeclaration } from '../../../utils/plugin-declaration';
-import { focusMoved } from '../../../utils/reorder';
-import { ViewToggle } from '../../common/view-toggle/view-toggle';
-import { PluginEditor } from '../plugin-editor/plugin-editor';
+} from '@corectl/shared/coredns/document';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { ViewModeService } from '@corectl/app/services/view-mode.service';
+import { splitDeclaration } from '@corectl/app/utils/plugin-declaration';
+import { focusMoved } from '@corectl/app/utils/reorder';
+import { ViewToggle } from '@corectl/app/components/common/view-toggle/view-toggle';
+import { PluginEditor } from '@corectl/app/components/corefile/plugin-editor/plugin-editor';
 
 /** Plugins of one server block or snippet as reorderable editor cards or table rows. */
 @Component({

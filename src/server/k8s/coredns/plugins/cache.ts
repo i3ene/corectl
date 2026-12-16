@@ -5,8 +5,8 @@ import {
   ICachePolicy,
   ICachePrefetch,
   ICacheServeStale,
-} from '../../../../shared/coredns/plugins/cache';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/cache';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Cache implements ICache {
   public ttl?: string = undefined;

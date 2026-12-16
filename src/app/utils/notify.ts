@@ -2,7 +2,7 @@ import { toast } from '@spartan-ng/brain/sonner';
 import {
   NotificationToast,
   type Notification,
-} from '../components/common/notification-toast/notification-toast';
+} from '@corectl/app/components/common/notification-toast/notification-toast';
 
 type NotificationOptions = Partial<Omit<Notification, 'title' | 'severity'>>;
 let nextId = 0;

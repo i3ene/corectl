@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CorefileService } from '../../../services/corefile.service';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 import { PluginEditor } from './plugin-editor';
 
 function button(element: HTMLElement, text: string): HTMLButtonElement {

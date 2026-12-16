@@ -2,8 +2,8 @@ import {
   directiveHeader,
   type CorefileDocument,
   type CorefileDirective,
-} from '../../shared/coredns/document';
-import type { CrumbGroup } from '../components/common/breadcrumb/breadcrumb';
+} from '@corectl/shared/coredns/document';
+import type { CrumbGroup } from '@corectl/app/components/common/breadcrumb/breadcrumb';
 
 export function blockBreadcrumbGroups(
   source: string,

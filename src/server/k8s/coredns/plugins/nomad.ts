@@ -1,5 +1,5 @@
-import { INomad, INomadPlugin } from '../../../../shared/coredns/plugins/nomad';
-import { Plugin } from '../plugin';
+import { INomad, INomadPlugin } from '@corectl/shared/coredns/plugins/nomad';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration, quote } from './util';
 
 export class Nomad implements INomad {

@@ -1,5 +1,5 @@
-import { IAny, IAnyPlugin } from '../../../../shared/coredns/plugins/any';
-import { Plugin } from '../plugin';
+import { IAny, IAnyPlugin } from '@corectl/shared/coredns/plugins/any';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Any implements IAny {}
 

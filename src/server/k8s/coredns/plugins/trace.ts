@@ -1,5 +1,5 @@
-import { ITrace, ITracePlugin, TraceEndpointType } from '../../../../shared/coredns/plugins/trace';
-import { Plugin } from '../plugin';
+import { ITrace, ITracePlugin, TraceEndpointType } from '@corectl/shared/coredns/plugins/trace';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Trace implements ITrace {

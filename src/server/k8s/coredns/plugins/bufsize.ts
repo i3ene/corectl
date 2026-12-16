@@ -1,5 +1,5 @@
-import { IBufsize, IBufsizePlugin } from '../../../../shared/coredns/plugins/bufsize';
-import { Plugin } from '../plugin';
+import { IBufsize, IBufsizePlugin } from '@corectl/shared/coredns/plugins/bufsize';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Bufsize implements IBufsize {

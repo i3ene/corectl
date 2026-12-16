@@ -1,5 +1,5 @@
-import { IDnssec, IDnssecKey, IDnssecPlugin } from '../../../../shared/coredns/plugins/dnssec';
-import { Plugin } from '../plugin';
+import { IDnssec, IDnssecKey, IDnssecPlugin } from '@corectl/shared/coredns/plugins/dnssec';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, line, parseDeclaration } from './util';
 
 export class Dnssec implements IDnssec {

@@ -1,9 +1,5 @@
-import {
-  IErrors,
-  IErrorsConsolidate,
-  IErrorsPlugin,
-} from '../../../../shared/coredns/plugins/errors';
-import { Plugin } from '../plugin';
+import { IErrors, IErrorsConsolidate, IErrorsPlugin } from '@corectl/shared/coredns/plugins/errors';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Errors implements IErrors {
   public stacktrace = false;

@@ -1,5 +1,5 @@
-import { IReady, IReadyPlugin, ReadyMonitor } from '../../../../shared/coredns/plugins/ready';
-import { Plugin } from '../plugin';
+import { IReady, IReadyPlugin, ReadyMonitor } from '@corectl/shared/coredns/plugins/ready';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Ready implements IReady {
   public address?: string | undefined = undefined;

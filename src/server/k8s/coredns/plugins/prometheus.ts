@@ -1,5 +1,5 @@
-import { IPrometheus, IPrometheusPlugin } from '../../../../shared/coredns/plugins/prometheus';
-import { Plugin } from '../plugin';
+import { IPrometheus, IPrometheusPlugin } from '@corectl/shared/coredns/plugins/prometheus';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Prometheus implements IPrometheus {
   public address?: string = undefined;

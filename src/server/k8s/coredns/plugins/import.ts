@@ -1,5 +1,5 @@
-import { IImport, IImportPlugin } from '../../../../shared/coredns/plugins/import';
-import { Plugin } from '../plugin';
+import { IImport, IImportPlugin } from '@corectl/shared/coredns/plugins/import';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, parseDeclaration } from './util';
 
 export class Import implements IImport {

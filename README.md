@@ -100,6 +100,11 @@ The Angular client in `src/app` is organized as follows; every component has sep
   `directives/`: shared attribute directives (e.g. `StaggerEnter` for entrance animations).
 - `utils/`: pure helper functions such as metrics series and Corefile entry mapping.
 
+Use `@corectl/<path from src>` for TypeScript imports across Corectl directories,
+for example `@corectl/app/services/corefile.service` or `@corectl/shared/coredns/document`.
+Keep same-directory imports relative (`./...`) and use `@spartan-ng/helm/...` for Spartan UI.
+The root manifest is available as `@corectl/package.json`.
+
 ## Editing
 
 - The header stays at the top while scrolling, with a translucent blurred background
@@ -258,14 +263,14 @@ required text fields are marked `required` and optional lists, groups, and
 variants are marked `optional`:
 
 ```typescript
-import { Schema } from '../../shared/coredns/schema';
+import { Schema } from '@corectl/shared/coredns/schema';
 import {
   formatDeclaration,
   line,
   parseRawDeclaration,
   splitArgs,
-} from '../../server/k8s/coredns/plugins/util';
-import { definePlugin } from '../plugin-definition';
+} from '@corectl/server/k8s/coredns/plugins/util';
+import { definePlugin } from '@corectl/plugins/plugin-definition';
 
 export interface ICustom {
   zone?: string;

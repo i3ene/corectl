@@ -6,9 +6,9 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import { pluginDefinitions } from '../../../../plugins';
-import { appendDirective, type CorefileDirective } from '../../../../shared/coredns/document';
-import { CorefileService } from '../../../services/corefile.service';
+import { pluginDefinitions } from '@corectl/plugins';
+import { appendDirective, type CorefileDirective } from '@corectl/shared/coredns/document';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 /** Appends a plugin to the end of a server block or snippet. */
 @Component({

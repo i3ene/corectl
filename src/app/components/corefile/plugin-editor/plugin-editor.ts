@@ -35,18 +35,18 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
-import { externalPlugins, pluginDefinition } from '../../../../plugins';
-import { PluginEditorValue } from '../../../../plugins/plugin-definition';
-import { parseTyped, serializeTyped, TypedState } from '../../../../plugins/typed';
+import { externalPlugins, pluginDefinition } from '@corectl/plugins';
+import { PluginEditorValue } from '@corectl/plugins/plugin-definition';
+import { parseTyped, serializeTyped, TypedState } from '@corectl/plugins/typed';
 import {
   CorefileDirective,
   parseDirectives,
   removeDirective,
   replaceDirective,
-} from '../../../../shared/coredns/document';
-import { CorefileService } from '../../../services/corefile.service';
-import { splitDeclaration } from '../../../utils/plugin-declaration';
-import { FormValue, SchemaForm } from '../schema-form/schema-form';
+} from '@corectl/shared/coredns/document';
+import { CorefileService } from '@corectl/app/services/corefile.service';
+import { splitDeclaration } from '@corectl/app/utils/plugin-declaration';
+import { FormValue, SchemaForm } from '@corectl/app/components/corefile/schema-form/schema-form';
 
 type Mode = 'form' | 'raw';
 

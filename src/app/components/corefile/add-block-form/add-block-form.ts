@@ -5,8 +5,8 @@ import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import { insertServerBlock, insertSnippet } from '../../../../shared/coredns/document';
-import { CorefileService } from '../../../services/corefile.service';
+import { insertServerBlock, insertSnippet } from '@corectl/shared/coredns/document';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 /** Adds a server block or a snippet and opens it. */
 @Component({

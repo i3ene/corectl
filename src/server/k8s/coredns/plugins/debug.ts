@@ -1,5 +1,5 @@
-import { IDebug, IDebugPlugin } from '../../../../shared/coredns/plugins/debug';
-import { Plugin } from '../plugin';
+import { IDebug, IDebugPlugin } from '@corectl/shared/coredns/plugins/debug';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Debug implements IDebug {}
 

@@ -1,5 +1,5 @@
-import { IPlugin } from '../plugin';
-import { Schema } from '../schema';
+import { IPlugin } from '@corectl/shared/coredns/plugin';
+import { Schema } from '@corectl/shared/coredns/schema';
 
 export type TlsClientAuth =
   'nocert' | 'request' | 'require' | 'verify_if_given' | 'require_and_verify';

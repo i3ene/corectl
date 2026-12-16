@@ -3,7 +3,7 @@ import { Watch } from '@kubernetes/client-node';
 import { createCorefileHandlers } from './controller';
 import { k8sApi, kubeConfig } from './connection';
 import { CorefileSnapshot, CorefileWatcher, WATCH_TIMEOUT_SECONDS } from './corefile-watcher';
-import { CorefileSyntaxError } from '../../shared/coredns/document';
+import { CorefileSyntaxError } from '@corectl/shared/coredns/document';
 import { createMetricsHandler, MetricsCollector } from './metrics';
 
 export const router = Router();

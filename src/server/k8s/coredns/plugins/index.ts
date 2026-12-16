@@ -1,4 +1,4 @@
-import { ParsablePlugin } from '../plugin';
+import { ParsablePlugin } from '@corectl/server/k8s/coredns/plugin';
 import { ACLPlugin } from './acl';
 import { CachePlugin } from './cache';
 import { ErrorsPlugin } from './errors';

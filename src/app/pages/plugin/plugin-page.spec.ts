@@ -4,8 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { routes } from '../../app.routes';
-import { CorefileService } from '../../services/corefile.service';
+import { routes } from '@corectl/app/app.routes';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 
 const source = '.:53 {\n errors\n log\n log example.org\n}\n(common) {\n cache 30\n}\n';
 

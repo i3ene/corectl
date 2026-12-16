@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCorefile } from '../../shared/coredns/document';
+import { parseCorefile } from '@corectl/shared/coredns/document';
 import { blockBreadcrumbGroups, pluginBreadcrumbGroups } from './breadcrumb-options';
 
 const source =

@@ -1,5 +1,5 @@
-import { IHealth, IHealthPlugin } from '../../../../shared/coredns/plugins/health';
-import { Plugin } from '../plugin';
+import { IHealth, IHealthPlugin } from '@corectl/shared/coredns/plugins/health';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Health implements IHealth {
   public address?: string = undefined;

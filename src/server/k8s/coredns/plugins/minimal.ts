@@ -1,5 +1,5 @@
-import { IMinimal, IMinimalPlugin } from '../../../../shared/coredns/plugins/minimal';
-import { Plugin } from '../plugin';
+import { IMinimal, IMinimalPlugin } from '@corectl/shared/coredns/plugins/minimal';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Minimal implements IMinimal {
   [key: string]: never;

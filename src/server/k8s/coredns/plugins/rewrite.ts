@@ -1,5 +1,5 @@
-import { IRewrite, IRewritePlugin, RewriteMode } from '../../../../shared/coredns/plugins/rewrite';
-import { Plugin } from '../plugin';
+import { IRewrite, IRewritePlugin, RewriteMode } from '@corectl/shared/coredns/plugins/rewrite';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 import { formatDeclaration, splitArgs } from './util';
 
 const MATCH_TYPES = ['exact', 'prefix', 'suffix', 'substring', 'regex'];

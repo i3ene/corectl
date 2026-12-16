@@ -3,8 +3,8 @@ import {
   ILoadbalancePlugin,
   LoadbalanceStrategy,
   LoadbalanceType,
-} from '../../../../shared/coredns/plugins/loadbalance';
-import { Plugin } from '../plugin';
+} from '@corectl/shared/coredns/plugins/loadbalance';
+import { Plugin } from '@corectl/server/k8s/coredns/plugin';
 
 export class Loadbalance implements ILoadbalance {
   public strategy?: LoadbalanceStrategy = undefined;

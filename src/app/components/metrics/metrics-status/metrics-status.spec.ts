@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { notify as toast } from '../../../utils/notify';
+import { notify as toast } from '@corectl/app/utils/notify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MetricsService } from '../../../services/metrics.service';
+import { MetricsService } from '@corectl/app/services/metrics.service';
 import { MetricsStatus } from './metrics-status';
 
 const sample = { sampledAt: '2026-12-14T12:00:00Z', pods: [], failedPods: 0 };
