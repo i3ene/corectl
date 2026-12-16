@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  :host-context(.page-motion-enabled) .cache-arc {
+    animation: corectl-cache-arc-fill 560ms ease-out;
+    transition: stroke-dashoffset 280ms ease-out;
+  }
+
+  @keyframes corectl-cache-arc-fill {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+}

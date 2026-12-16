@@ -112,7 +112,8 @@ The Angular client in `src/app` is organized as follows; every component has sep
   metrics** (or **Metrics** in the header navigation) opens a dedicated page with queries by record type, average
   response time, cache hit ratio over time, cached records, and per-pod figures. Charts whose
   series add up can be switched between a line chart and a stacked bar chart; the choice is
-  remembered per chart. Hover a point in time, or focus a chart and use the arrow keys, to see its
+  remembered per chart. The queries-by-record-type chart defaults to stacked bars until you
+  choose a view. Hover a point in time, or focus a chart and use the arrow keys, to see its
   timestamp and values. The backend samples every 10 seconds, even with no clients connected, and
   retains a shared 15-minute history in memory. New clients and page refreshes immediately
   receive the available history; restarting the backend clears it. Cache counters on the donut
@@ -200,13 +201,19 @@ The Angular client in `src/app` is organized as follows; every component has sep
   (`localStorage`).
   Copy your changes before reloading after a conflict.
 - The same menu's **Page animations** option shows a zap icon when on and a
-  crossed-out zap when off. It turns page transitions and
-  staggered Metrics chart entrances on or off. The choice is saved in the
-  browser. Both effects are skipped when the operating system requests reduced
+  crossed-out zap when off. It controls page transitions, staggered Metrics
+  card entrances and chart motion. The choice is saved in the
+  browser. These effects are skipped when the operating system requests reduced
   motion; page transitions also require browser support for View Transitions.
   On the Metrics page, each chart and the Pods table replace their skeleton
   when scrolled into view. Their entrance animations start at that point;
   cards appearing together are staggered top to bottom.
+  When chart data first appears or you switch chart types, lines draw from left
+  to right and stacked bars grow from the baseline, staggered from left to right.
+  On live refreshes, existing points and bars slide into their new positions,
+  then newly appended line segments and bars appear.
+  The cache donut sweeps to its current ratio and animates ratio changes between
+  samples.
   Opening another page scrolls to the top, and browser Back and Forward
   restore the previous scroll position.
 

@@ -3,8 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CoreDnsMetricsResponse } from '../../../shared/metrics';
+import { CHART_TYPE_STORAGE_KEY } from '../../components/metrics/time-series-chart/time-series-chart';
 import { MetricsPage } from './metrics-page';
 
 const history = [0, 10].map((seconds) => ({
@@ -27,6 +28,8 @@ const history = [0, 10].map((seconds) => ({
 const response: CoreDnsMetricsResponse = { ...history[1], history, error: '' };
 
 describe('metrics page', () => {
+  afterEach(() => localStorage.removeItem(CHART_TYPE_STORAGE_KEY));
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       deferBlockBehavior: DeferBlockBehavior.Manual,
@@ -38,6 +41,34 @@ describe('metrics page', () => {
         { provide: PLATFORM_ID, useValue: 'browser' },
       ],
     });
+  });
+
+  it.each([
+    ['no saved preference', null, 'bar'],
+    ['a saved line preference', 'line', 'line'],
+  ])('selects the expected record-type view with %s', async (_label, saved, selected) => {
+    if (saved) {
+      localStorage.setItem(CHART_TYPE_STORAGE_KEY, JSON.stringify({ 'request-type-chart': saved }));
+    } else {
+      localStorage.removeItem(CHART_TYPE_STORAGE_KEY);
+    }
+
+    const fixture = TestBed.createComponent(MetricsPage);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/metrics').flush(response);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const [responses, requests] = await fixture.getDeferBlocks();
+    await responses.render(DeferBlockState.Complete);
+    await requests.render(DeferBlockState.Complete);
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('#page-response-chart-line')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(
+      element.querySelector(`#request-type-chart-${selected}`)?.getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('keeps offscreen metrics as placeholders and renders each card independently', async () => {

@@ -30,7 +30,8 @@
     </hlm-toggle-group>
   }
 </div>
-@if (points().length >= 2) {
+@let state = plotState();
+@if (state.ready) {
   <div class="relative mt-3" (pointerleave)="activePoint.set(null)">
     <svg
       viewBox="0 0 800 260"
@@ -72,28 +73,46 @@
         />
       }
       @if (chartType() === 'bar') {
-        @for (bar of bars(); track bar.key) {
-          <rect
-            [attr.opacity]="activePoint() === null || activePoint() === bar.sample ? 1 : 0.45"
-            [attr.x]="bar.x"
-            [attr.y]="bar.y"
-            [attr.width]="bar.width"
-            [attr.height]="bar.height"
-            [style.fill]="bar.color"
-          />
-        }
+        <g class="chart-bars" [class.chart-bars-live]="state.newAfter !== null">
+          @for (stack of barStacks(); track stack.timestamp) {
+            <g
+              [class.chart-bar-enter]="stack.delay !== null"
+              [style.--chart-bar-delay.ms]="stack.delay"
+              [attr.opacity]="activePoint() === null || activePoint() === stack.sample ? 1 : 0.45"
+            >
+              @for (segment of stack.segments; track segment.name) {
+                <rect
+                  [attr.x]="stack.x"
+                  [attr.y]="segment.y"
+                  [attr.width]="stack.width"
+                  [attr.height]="segment.height"
+                  [style.fill]="segment.color"
+                />
+              }
+            </g>
+          }
+        </g>
       } @else {
-        @for (line of series(); track line.name) {
-          <path
-            [attr.d]="line.path"
-            fill="none"
-            [style.stroke]="line.color"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            vector-effect="non-scaling-stroke"
-          />
-        }
+        <g class="chart-lines">
+          @for (plot of linePlots(); track plot.key) {
+            <g
+              [class.chart-line-tail]="plot.start !== null"
+              [style.--chart-reveal-start]="plot.start"
+            >
+              @for (line of plot.lines; track line.name) {
+                <path
+                  [attr.d]="line.path"
+                  fill="none"
+                  [style.stroke]="line.color"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  vector-effect="non-scaling-stroke"
+                />
+              }
+            </g>
+          }
+        </g>
         @if (active(); as point) {
           @for (value of point.values; track value.name) {
             <circle

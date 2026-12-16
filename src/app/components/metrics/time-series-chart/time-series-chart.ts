@@ -1,10 +1,22 @@
 import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
-import { Component, computed, DOCUMENT, inject, input, PLATFORM_ID, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  PLATFORM_ID,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { SeriesPoint } from '../../../utils/metrics-series';
+import { PageMotionService } from '../../../services/page-motion.service';
 
 export type ChartType = 'line' | 'bar';
 
@@ -21,22 +33,54 @@ const PALETTE = Array.from({ length: 7 }, (_, index) => `var(--chart-series-${in
 const WIDTH = 800;
 const HEIGHT = 220;
 const TOP = 20;
-
-interface ChartBar {
-  key: string;
-  sample: number;
-  color: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+const REFLOW_MS = 240;
 
 interface ChartPoint {
   x: number;
   timestamp: number;
   total: number;
   values: { name: string; color: string; value: number; y: number }[];
+}
+
+interface ChartLayout {
+  type: ChartType;
+  points: ChartPoint[];
+  slot: number;
+  hitWidth: number;
+}
+
+function interpolateLayout(from: ChartLayout, to: ChartLayout) {
+  const previous = new Map(from.points.map((point) => [point.timestamp, point]));
+  const latest = from.points.at(-1);
+  const origins = to.points.map(({ timestamp, x, values }) => {
+    const old = previous.get(timestamp);
+    const oldValues = new Map(old?.values.map(({ name, y }) => [name, y]));
+    // Keep an appended line from folding back across its moving anchor.
+    const newLineX =
+      to.type === 'line' && latest && timestamp > latest.timestamp ? Math.max(latest.x, x) : x;
+    return {
+      x: old?.x ?? newLineX,
+      y: values.map(({ name, y }) => oldValues.get(name) ?? y),
+    };
+  });
+  const mix = (start: number, end: number, fraction: number) => start + (end - start) * fraction;
+
+  return (fraction: number): ChartLayout => ({
+    type: to.type,
+    slot: mix(from.slot, to.slot, fraction),
+    hitWidth: mix(from.hitWidth, to.hitWidth, fraction),
+    points: to.points.map((point, index) => {
+      const origin = origins[index];
+      return {
+        ...point,
+        x: mix(origin.x, point.x, fraction),
+        values: point.values.map((value, series) => ({
+          ...value,
+          y: mix(origin.y[series], value.y, fraction),
+        })),
+      };
+    }),
+  });
 }
 
 /** Rounds up to 1, 2 or 5 times a power of ten so axis labels stay readable. */
@@ -52,13 +96,18 @@ function niceMax(value: number): number {
   selector: 'app-time-series-chart',
   imports: [DatePipe, DecimalPipe, NgIcon, HlmToggleGroupImports, HlmTooltipImports],
   providers: [provideIcons({ lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle })],
-  host: { class: 'block rounded-xl border bg-card p-4' },
+  host: {
+    class: 'block rounded-xl border bg-card p-4',
+    '[style.--chart-reflow-duration.ms]': 'reflowDuration',
+  },
   templateUrl: './time-series-chart.html',
   styleUrl: './time-series-chart.css',
 })
 export class TimeSeriesChart {
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly motion = inject(PageMotionService);
+  protected readonly reflowDuration = REFLOW_MS;
   /** Prefix for element ids and the key of the remembered chart type. */
   readonly chartId = input.required<string>();
   readonly title = input.required<string>();
@@ -70,6 +119,7 @@ export class TimeSeriesChart {
   readonly digits = input('1.0-1');
   /** Offers a switch to a stacked bar chart; only sensible when series add up. */
   readonly stackable = input(false);
+  readonly defaultChartType = input<ChartType>('line');
   /** Fixed top of the y axis, e.g. 100 for percentages. */
   readonly fixedMax = input<number>();
   readonly colors = input<Readonly<Record<string, string>>>({});
@@ -77,7 +127,7 @@ export class TimeSeriesChart {
 
   private readonly storedTypes = signal<Record<string, ChartType>>(this.readStoredTypes());
   protected readonly chartType = computed<ChartType>(() =>
-    this.stackable() ? (this.storedTypes()[this.chartId()] ?? 'line') : 'line',
+    this.stackable() ? (this.storedTypes()[this.chartId()] ?? this.defaultChartType()) : 'line',
   );
   protected readonly activePoint = signal<number | null>(null);
 
@@ -87,6 +137,27 @@ export class TimeSeriesChart {
         point.values !== null,
     ),
   );
+  protected readonly plotState = linkedSignal({
+    source: () => ({ type: this.chartType(), samples: this.samples() }),
+    computation: ({ type, samples }, previous): { ready: boolean; newAfter: number | null } => {
+      const ready = samples.length >= 2;
+      if (!ready || !previous?.value.ready || previous.source.type !== type) {
+        return { ready, newAfter: null };
+      }
+
+      const latest = samples[samples.length - 1].timestamp;
+      const priorSamples = previous.source.samples;
+      const priorLatest = priorSamples[priorSamples.length - 1].timestamp;
+      const cutoff =
+        latest > priorLatest
+          ? priorLatest
+          : latest === priorLatest
+            ? previous.value.newAfter
+            : null;
+
+      return { ready, newAfter: cutoff !== null && samples[0].timestamp <= cutoff ? cutoff : null };
+    },
+  });
   private readonly names = computed(() =>
     [...new Set(this.samples().flatMap((point) => Object.keys(point.values)))].sort(),
   );
@@ -105,12 +176,15 @@ export class TimeSeriesChart {
     );
   });
 
-  protected readonly points = computed<ChartPoint[]>(() => {
+  private readonly targetLayout = computed<ChartLayout>(() => {
     const samples = this.samples();
     const names = this.names();
     const max = this.max();
-    const bar = this.chartType() === 'bar';
-    return samples.map((sample, index) => {
+    const type = this.chartType();
+    const bar = type === 'bar';
+    const slot = WIDTH / Math.max(samples.length, 1);
+    const hitWidth = WIDTH / Math.max(samples.length - (bar ? 0 : 1), 1);
+    const points = samples.map((sample, index) => {
       const values = names.map((name, nameIndex) => {
         const value = sample.values[name] ?? 0;
         return {
@@ -121,22 +195,22 @@ export class TimeSeriesChart {
         };
       });
       return {
-        x: bar
-          ? (index + 0.5) * (WIDTH / samples.length)
-          : (index / Math.max(samples.length - 1, 1)) * WIDTH,
+        x: bar ? (index + 0.5) * slot : index * hitWidth,
         timestamp: sample.timestamp,
         total: values.reduce((total, value) => total + value.value, 0),
         values,
       };
     });
+    return { type, points, slot, hitWidth };
   });
+  private readonly frame = signal<ChartLayout | null>(null);
+  private readonly layout = computed(() => this.frame() ?? this.targetLayout());
+  protected readonly points = computed(() => this.layout().points);
   protected readonly active = computed(() => {
     const index = this.activePoint();
     return index === null ? null : (this.points()[index] ?? null);
   });
-  protected readonly hitWidth = computed(
-    () => WIDTH / Math.max(this.points().length - (this.chartType() === 'bar' ? 0 : 1), 1),
-  );
+  protected readonly hitWidth = computed(() => this.layout().hitWidth);
   protected readonly yTicks = computed(() =>
     [0, 0.5, 1].map((fraction) => ({
       y: HEIGHT - fraction * (HEIGHT - TOP),
@@ -164,43 +238,109 @@ export class TimeSeriesChart {
     }).flat();
   });
   protected readonly series = computed(() => {
-    const points = this.points();
+    const latest = this.points().at(-1);
     return this.names().map((name, index) => ({
       name,
       color: this.color(name, index),
-      path: points
-        .map((point, pointIndex) => {
-          const y = point.values[index].y;
-          return `${pointIndex ? 'L' : 'M'}${point.x.toFixed(1)} ${y.toFixed(1)}`;
-        })
-        .join(' '),
-      current: points.at(-1)?.values[index].value ?? 0,
+      current: latest?.values[index].value ?? 0,
     }));
   });
-  protected readonly bars = computed<ChartBar[]>(() => {
+  protected readonly linePlots = computed(() => {
     const points = this.points();
-    const slot = WIDTH / Math.max(points.length, 1);
-    const width = Math.max(slot * 0.7, 1);
-    return points.flatMap((point, sample) => {
+    const { newAfter } = this.plotState();
+    const split =
+      newAfter === null ? -1 : points.findIndex(({ timestamp }) => timestamp > newAfter) - 1;
+    const plot = (key: string | number, samples: ChartPoint[], start: string | null) => ({
+      key,
+      start,
+      lines: this.series().map(({ name, color }, index) => ({
+        name,
+        color,
+        path: samples
+          .map(
+            ({ x, values }, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${values[index].y.toFixed(1)}`,
+          )
+          .join(' '),
+      })),
+    });
+
+    if (split < 0) return [plot('history', points, null)];
+    return [
+      plot('history', points.slice(0, split + 1), null),
+      plot(
+        points[points.length - 1].timestamp,
+        points.slice(split),
+        `${(points[split].x / WIDTH) * 100}%`,
+      ),
+    ];
+  });
+  protected readonly barStacks = computed(() => {
+    const points = this.points();
+    const { newAfter } = this.plotState();
+    const width = Math.max(this.layout().slot * 0.7, 1);
+    const stacks = points.flatMap((point, sample) => {
       let base = HEIGHT;
-      return point.values.flatMap((value) => {
+      const segments = point.values.flatMap((value) => {
         const height = HEIGHT - value.y;
         if (height <= 0) return [];
         base -= height;
-        return [
-          {
-            key: `${point.timestamp}-${value.name}`,
-            sample,
-            color: value.color,
-            x: point.x - width / 2,
-            y: base,
-            width,
-            height,
-          },
-        ];
+        return [{ name: value.name, color: value.color, y: base, height }];
       });
+      return segments.length
+        ? [{ sample, timestamp: point.timestamp, x: point.x - width / 2, width, segments }]
+        : [];
     });
+
+    const first = newAfter === null ? 0 : stacks.findIndex(({ timestamp }) => timestamp > newAfter);
+    const step = Math.min(55, 280 / Math.max(stacks.length - first - 1, 1));
+    return stacks.map((stack, index) => ({
+      ...stack,
+      delay: first >= 0 && index >= first ? (index - first) * step : null,
+    }));
   });
+
+  constructor() {
+    const window = this.browser ? this.document.defaultView : null;
+    if (!window) return;
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let previous: ChartLayout | undefined;
+    effect((onCleanup) => {
+      const target = this.targetLayout();
+      const last = previous;
+      previous = target;
+      const enabled = this.motion.enabled();
+      const shown = untracked(this.frame) ?? last;
+      const cutoff = this.plotState().newAfter;
+      if (
+        !enabled ||
+        reducedMotion?.matches ||
+        !shown ||
+        last === target ||
+        shown.type !== target.type ||
+        cutoff === null ||
+        target.points.at(-1)?.timestamp === last?.points.at(-1)?.timestamp
+      ) {
+        this.frame.set(null);
+        return;
+      }
+
+      const render = interpolateLayout(shown, target);
+      this.frame.set(render(0));
+      const start = window.performance.now();
+      const update = (now: number) => {
+        const progress = Math.max(0, Math.min((now - start) / REFLOW_MS, 1));
+        if (progress === 1 || reducedMotion?.matches) {
+          this.frame.set(null);
+        } else {
+          this.frame.set(render(1 - (1 - progress) ** 3));
+          request = window.requestAnimationFrame(update);
+        }
+      };
+      let request = window.requestAnimationFrame(update);
+      onCleanup(() => window.cancelAnimationFrame(request));
+    });
+  }
 
   protected moveActivePoint(event: KeyboardEvent): void {
     const last = this.points().length - 1;

@@ -15,7 +15,6 @@ export class CacheDonut {
   readonly available = input.required<boolean>();
   /** Current number of cached records, when known. */
   readonly entries = input<number | null>(null);
-  protected readonly CIRCUMFERENCE = 2 * Math.PI * 44;
   protected readonly percent = computed(() => {
     const total = this.hits() + this.misses();
     return total ? Math.round((this.hits() / total) * 100) : 0;

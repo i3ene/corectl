@@ -27,7 +27,7 @@ import { DisplaySettings } from '../display-settings/display-settings';
   styleUrl: './app-header.css',
   host: {
     class:
-      'sticky top-0 z-40 block bg-background supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur-md',
+      'sticky top-0 z-40 block bg-background supports-[backdrop-filter]:bg-background/50 supports-[backdrop-filter]:backdrop-blur-md',
   },
 })
 export class AppHeader {

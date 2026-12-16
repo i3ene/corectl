@@ -27,3 +27,40 @@
     color: inherit;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  :host-context(.page-motion-enabled) .chart-lines {
+    animation: corectl-chart-line-reveal 500ms ease-out;
+  }
+
+  :host-context(.page-motion-enabled) .chart-line-tail {
+    animation: corectl-chart-line-reveal 320ms ease-out var(--chart-reflow-duration) backwards;
+  }
+
+  :host-context(.page-motion-enabled) .chart-bar-enter {
+    transform-box: view-box;
+    transform-origin: 0 220px;
+    transition: transform var(--chart-bar-duration, 440ms) ease-out
+      calc(var(--chart-bar-delay) + var(--chart-bar-reflow-delay, 0ms));
+  }
+
+  .chart-bars-live {
+    --chart-bar-duration: 320ms;
+    --chart-bar-reflow-delay: var(--chart-reflow-duration);
+  }
+
+  @starting-style {
+    :host-context(.page-motion-enabled) .chart-bar-enter {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes corectl-chart-line-reveal {
+    from {
+      clip-path: inset(-8px calc(100% - var(--chart-reveal-start, 0%)) -8px -8px) view-box;
+    }
+    to {
+      clip-path: inset(-8px -8px -8px -8px) view-box;
+    }
+  }
+}
