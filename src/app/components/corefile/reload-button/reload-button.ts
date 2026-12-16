@@ -1,7 +1,8 @@
-import { Component, computed, effect, inject, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideDownload,
+  lucideCheck,
   lucidePencil,
   lucideRefreshCw,
   lucideRotateCcw,
@@ -12,6 +13,7 @@ import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-di
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { CorefileService } from '@corectl/app/services/corefile.service';
+import { mergeCorefileChanges } from '@corectl/shared/coredns/merge';
 
 const REMOTE_CHANGE_TOAST = 'remote-change';
 
@@ -20,7 +22,14 @@ const REMOTE_CHANGE_TOAST = 'remote-change';
   selector: 'app-reload-button',
   imports: [NgIcon, HlmAlertDialogImports, HlmButtonImports, HlmTooltipImports],
   providers: [
-    provideIcons({ lucideDownload, lucidePencil, lucideRefreshCw, lucideRotateCcw, lucideX }),
+    provideIcons({
+      lucideCheck,
+      lucideDownload,
+      lucidePencil,
+      lucideRefreshCw,
+      lucideRotateCcw,
+      lucideX,
+    }),
   ],
   templateUrl: './reload-button.html',
   styleUrl: './reload-button.css',
@@ -29,8 +38,27 @@ const REMOTE_CHANGE_TOAST = 'remote-change';
 export class ReloadButton {
   protected readonly corefile = inject(CorefileService);
   private readonly reloadDialog = viewChild.required('reloadDialog', { read: HlmAlertDialog });
+  protected readonly mergeChoices = signal<('local' | 'remote' | null)[]>([]);
+  protected readonly mergeReview = computed(() => {
+    const remote = this.corefile.remoteChange();
+    return remote
+      ? mergeCorefileChanges(this.corefile.saved(), this.corefile.source(), remote.source)
+      : null;
+  });
+  protected readonly mergeDisabled = computed(
+    () =>
+      this.corefile.pending() ||
+      this.corefile.loading() ||
+      this.corefile.saving() ||
+      this.mergeReview()?.conflicts.some((_, index) => !this.mergeChoices()[index]) === true,
+  );
 
   constructor() {
+    effect(() => {
+      this.corefile.remoteChange();
+      this.corefile.source();
+      this.mergeChoices.set([]);
+    });
     // Announce changes saved elsewhere; the action opens the same confirmation as Reload.
     effect(() => {
       const remote = this.corefile.remoteChange();
@@ -83,5 +111,21 @@ export class ReloadButton {
     // Unmount editors so unapplied local drafts are discarded only after confirmation.
     this.corefile.loaded.set(false);
     void this.corefile.load(true);
+  }
+
+  protected chooseMerge(index: number, version: 'local' | 'remote'): void {
+    this.mergeChoices.update((choices) => {
+      const next = [...choices];
+      next[index] = version;
+      return next;
+    });
+  }
+
+  protected mergeAndClose(close: () => void): void {
+    const choices = this.mergeChoices();
+    if (this.mergeDisabled()) return;
+    const selected = choices.filter((choice): choice is 'local' | 'remote' => choice !== null);
+    if (selected.length !== (this.mergeReview()?.conflicts.length ?? 0)) return;
+    if (this.corefile.mergeRemoteChanges(selected)) close();
   }
 }

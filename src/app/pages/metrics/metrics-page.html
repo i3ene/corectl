@@ -1,5 +1,5 @@
 <div class="space-y-8">
-  <div class="flex flex-wrap items-end justify-between gap-2">
+  <div class="space-y-2">
     <div>
       <h1 class="text-3xl font-semibold tracking-tight">DNS metrics</h1>
       <p class="mt-2 text-muted-foreground">
@@ -7,16 +7,37 @@
         rolling 15-minute history shared across clients.
       </p>
     </div>
-    @if (metrics.latest(); as latest) {
-      <p class="text-xs text-muted-foreground">
-        {{ latest.pods.length }} {{ latest.pods.length === 1 ? 'pod' : 'pods' }} · Updated
-        {{ latest.sampledAt | date: 'shortTime' }}
-      </p>
+    @if (visibleLatest(); as latest) {
+      <div class="flex items-center gap-4 lg:justify-end">
+        <button
+          hlmBtn
+          variant="outline"
+          size="lg"
+          type="button"
+          class="shrink-0"
+          [attr.aria-pressed]="paused()"
+          (click)="togglePaused()"
+        >
+          <ng-icon [name]="paused() ? 'lucidePlay' : 'lucidePause'" aria-hidden="true" />
+          {{ paused() ? 'Resume live updates' : 'Pause live updates' }}
+        </button>
+        <p class="text-xs text-muted-foreground">
+          {{ latest.pods.length }} {{ latest.pods.length === 1 ? 'pod' : 'pods' }} · Updated
+          {{ latest.sampledAt | date: 'shortTime' }}
+        </p>
+        @if (paused()) {
+          <p class="sr-only" role="status">
+            Live collection continues; displayed metrics are paused.
+          </p>
+        }
+      </div>
+    } @else if (!metrics.error()) {
+      <div class="h-9" aria-hidden="true"></div>
     }
   </div>
-  <app-metrics-status />
+  <app-metrics-status [failedPods]="paused() ? visibleLatest()?.failedPods : undefined" />
   @if (!metrics.latest() && !metrics.error()) {
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <app-content-skeleton class="lg:col-span-2" layout="chart" label="Loading DNS responses" />
       <app-content-skeleton layout="chart" label="Loading DNS queries" />
       <app-content-skeleton layout="chart" label="Loading response times" />
@@ -30,7 +51,7 @@
     </div>
   }
   @if (metrics.latest()) {
-    <div class="metrics-chart-grid grid gap-4 lg:grid-cols-2">
+    <div class="metrics-chart-grid grid grid-cols-1 gap-4 lg:grid-cols-2">
       @defer (on viewport) {
         <app-time-series-chart
           appStaggerEnter
@@ -39,8 +60,11 @@
           title="Responses per second by response code"
           description="CoreDNS responses per second, grouped by response code"
           unit="/s"
-          [data]="metrics.responses()"
+          [data]="responses()"
+          [annotations]="annotations()"
           [stackable]="true"
+          [cursorTimestamp]="cursorTimestamp()"
+          (cursorTimestampChange)="cursorTimestamp.set($event)"
         />
       } @placeholder {
         <app-content-skeleton class="lg:col-span-2" layout="chart" label="Loading DNS responses" />
@@ -54,7 +78,10 @@
           description="CoreDNS queries per second, grouped by DNS record type"
           unit="/s"
           [data]="requestTypes()"
+          [annotations]="annotations()"
           [stackable]="true"
+          [cursorTimestamp]="cursorTimestamp()"
+          (cursorTimestampChange)="cursorTimestamp.set($event)"
         />
       } @placeholder {
         <app-content-skeleton layout="chart" label="Loading DNS queries" />
@@ -68,7 +95,10 @@
           unit=" ms"
           digits="1.0-2"
           [data]="latency()"
+          [annotations]="annotations()"
           [colors]="{ Average: 'var(--chart-latency)' }"
+          [cursorTimestamp]="cursorTimestamp()"
+          (cursorTimestampChange)="cursorTimestamp.set($event)"
         />
       } @placeholder {
         <app-content-skeleton layout="chart" label="Loading response times" />
@@ -83,8 +113,11 @@
           digits="1.0-0"
           [fixedMax]="100"
           [data]="cacheHits()"
+          [annotations]="annotations()"
           [colors]="{ 'Hit ratio': 'var(--chart-cache)' }"
           emptyText="No cache lookups in the collected samples."
+          [cursorTimestamp]="cursorTimestamp()"
+          (cursorTimestampChange)="cursorTimestamp.set($event)"
         />
       } @placeholder {
         <app-content-skeleton layout="chart" label="Loading cache hit ratio" />
@@ -97,20 +130,23 @@
           description="Number of records in the CoreDNS cache"
           digits="1.0-0"
           [data]="cacheEntries()"
+          [annotations]="annotations()"
           [colors]="{ Entries: 'var(--chart-entries)' }"
           emptyText="The CoreDNS pods expose no cache size."
+          [cursorTimestamp]="cursorTimestamp()"
+          (cursorTimestampChange)="cursorTimestamp.set($event)"
         />
       } @placeholder {
         <app-content-skeleton layout="chart" label="Loading cached records" />
       }
       @defer (on viewport) {
-        @let cache = metrics.cache();
+        @let cacheMetrics = cache();
         <app-cache-donut
           appStaggerEnter
-          [hits]="cache.hits"
-          [misses]="cache.misses"
-          [available]="cache.available"
-          [entries]="cache.entries"
+          [hits]="cacheMetrics.hits"
+          [misses]="cacheMetrics.misses"
+          [available]="cacheMetrics.available"
+          [entries]="cacheMetrics.entries"
         />
       } @placeholder {
         <app-content-skeleton layout="chart" label="Loading cache metrics" />

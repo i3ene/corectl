@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { CoreV1Api, V1Pod } from '@kubernetes/client-node';
 import type { Request, Response } from 'express';
 import type {
@@ -13,7 +14,10 @@ const SAMPLE_INTERVAL_MS = 10_000;
 const HISTORY_WINDOW_MS = 15 * 60_000;
 const METRICS_ERROR =
   'Unable to read CoreDNS metrics. Check the pod metrics endpoint on port 9153 and Kubernetes permissions for listing pods and accessing pods/proxy in kube-system.';
-type MetricsApi = Pick<CoreV1Api, 'listNamespacedPod' | 'connectGetNamespacedPodProxyWithPath'>;
+type MetricsApi = Pick<
+  CoreV1Api,
+  'listNamespacedPod' | 'connectGetNamespacedPodProxyWithPath' | 'readNamespacedConfigMap'
+>;
 
 interface MetricSample {
   name: string;
@@ -63,7 +67,11 @@ function sumMetric(samples: MetricSample[], name: string): number {
   return samples.reduce((total, sample) => total + (sample.name === name ? sample.value : 0), 0);
 }
 
-function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
+function parsePodMetrics(
+  name: string,
+  text: string,
+  savedCorefileHash?: string,
+): CoreDnsPodMetrics {
   const samples = parseSamples(text);
   const responseMetric = 'coredns_dns_responses_total';
   if (!hasMetric(text, responseMetric, samples)) {
@@ -85,6 +93,27 @@ function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
   }
   const hitsMetric = 'coredns_cache_hits_total';
   const missesMetric = 'coredns_cache_misses_total';
+  const reloadVersionMetric = 'coredns_reload_version_info';
+  const reloadFailedMetric = 'coredns_reload_failed_total';
+  const reloadVersions = samples.filter((sample) => sample.name === reloadVersionMetric);
+  const reloadFailures = samples.filter((sample) => sample.name === reloadFailedMetric);
+  const reloadVersionAvailable = hasMetric(text, reloadVersionMetric, samples);
+  const reloadFailedAvailable = hasMetric(text, reloadFailedMetric, samples);
+  const reloadFailedCount =
+    reloadFailures.length === 1 &&
+    Object.keys(reloadFailures[0].labels).length === 0 &&
+    reloadFailures[0].value >= 0
+      ? reloadFailures[0].value
+      : undefined;
+  const version = reloadVersions[0];
+  const versionHash =
+    reloadVersions.length === 1 &&
+    version.value === 1 &&
+    version.labels['hash'] === 'sha512' &&
+    /^[a-fA-F0-9]{128}$/.test(version.labels['value'])
+      ? version.labels['value'].toLowerCase()
+      : undefined;
+  const reloadStatus: NonNullable<CoreDnsPodMetrics['reloadStatus']> = 'unavailable';
   return {
     name,
     responses,
@@ -97,6 +126,12 @@ function parsePodMetrics(name: string, text: string): CoreDnsPodMetrics {
     cacheAvailable: samples.some(
       (sample) => sample.name === hitsMetric || sample.name === missesMetric,
     ),
+    reloadStatus,
+    reloadVersionAvailable,
+    reloadFailedAvailable,
+    ...(versionHash ? { reloadVersionHash: versionHash } : {}),
+    ...(savedCorefileHash ? { savedCorefileHash } : {}),
+    ...(reloadFailedCount === undefined ? {} : { reloadFailedCount }),
   };
 }
 
@@ -159,7 +194,7 @@ export class MetricsCollector {
         return;
       }
 
-      const results = await Promise.allSettled(
+      const scrapeResults = await Promise.allSettled(
         runningPods.map(async (pod) => {
           const name = pod.metadata!.name!;
           const text = await this.k8sApi.connectGetNamespacedPodProxyWithPath({
@@ -167,13 +202,49 @@ export class MetricsCollector {
             name: `${name}:${METRICS_PORT}`,
             path: 'metrics',
           });
-          return parsePodMetrics(name, text);
+          return { name, text };
         }),
       );
+      const scraped = scrapeResults.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value] : [],
+      );
+      for (const result of scrapeResults) {
+        if (result.status === 'rejected')
+          console.error('CoreDNS pod metrics request failed', result.reason);
+      }
+      const hasReloadVersionMetric = scraped.some(({ text }) => {
+        const samples = parseSamples(text);
+        return hasMetric(text, 'coredns_reload_version_info', samples);
+      });
+      let savedCorefileHash: string | undefined;
+      if (hasReloadVersionMetric) {
+        try {
+          const configMap = await this.k8sApi.readNamespacedConfigMap({
+            namespace: NAMESPACE,
+            name: 'coredns',
+          });
+          const corefile = configMap.data?.['Corefile'];
+          if (corefile !== undefined) {
+            savedCorefileHash = createHash('sha512').update(corefile).digest('hex');
+          }
+        } catch (error: unknown) {
+          console.error('CoreDNS Corefile ConfigMap request failed', error);
+        }
+      }
+      const results = scraped.map(({ name, text }) => {
+        try {
+          return {
+            status: 'fulfilled' as const,
+            value: parsePodMetrics(name, text, savedCorefileHash),
+          };
+        } catch (reason: unknown) {
+          return { status: 'rejected' as const, reason };
+        }
+      });
       const pods = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : [],
       );
-      const failedPods = results.length - pods.length;
+      const failedPods = scrapeResults.length - pods.length;
       for (const result of results) {
         if (result.status === 'rejected')
           console.error('CoreDNS pod metrics request failed', result.reason);

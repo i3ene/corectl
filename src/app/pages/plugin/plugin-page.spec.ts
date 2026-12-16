@@ -93,4 +93,29 @@ describe('plugin breadcrumb navigation', () => {
     expect(TestBed.inject(Router).url).toBe('/corefile/blocks/0/plugins/1');
     corefile.markPending(editor, false);
   });
+
+  it('shows unapplied-edit guidance after the fields on the standalone editor', async () => {
+    const corefile = TestBed.inject(CorefileService);
+    corefile.update('. {\n custom_plugin original\n}\n');
+    const harness = await RouterTestingHarness.create('/corefile/blocks/0/plugins/0');
+    const editor = harness.routeNativeElement!.querySelector('app-plugin-editor')!;
+    const field = editor.querySelector('input')!;
+    const notice = editor.querySelector('[role="status"]')!;
+    expect(notice.textContent?.trim()).toBe('');
+
+    field.value = 'edited';
+    field.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+
+    expect(corefile.pending()).toBe(true);
+    expect(notice.textContent).toContain('Apply or reset plugin edits');
+    expect(field.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    [...editor.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Reset edits'))!
+      .click();
+    harness.detectChanges();
+    expect(notice.textContent?.trim()).toBe('');
+    expect(corefile.pending()).toBe(false);
+  });
 });

@@ -214,4 +214,36 @@ describe('time series chart', () => {
     fixture.detectChanges();
     expect(element.querySelector('[role="tooltip"]')).toBeNull();
   });
+
+  it('synchronizes the selected timestamp across charts', () => {
+    const source = render();
+    const target = render(false);
+    source.componentInstance.cursorTimestampChange.subscribe((timestamp) =>
+      target.componentRef.setInput('cursorTimestamp', timestamp),
+    );
+
+    const sourceElement: HTMLElement = source.nativeElement;
+    sourceElement
+      .querySelectorAll<SVGRectElement>('rect[fill="transparent"]')[0]
+      .dispatchEvent(new Event('pointerenter'));
+    source.detectChanges();
+    target.detectChanges();
+
+    expect(source.nativeElement.querySelector('[role="tooltip"]')?.textContent).toContain('2/s');
+    expect(target.nativeElement.querySelector('[role="tooltip"]')?.textContent).toContain('2/s');
+  });
+
+  it('renders timeline annotations with an accessible text label', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('annotations', [
+      { timestamp: data[1].timestamp, label: 'CoreDNS reload observed' },
+    ]);
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('svg g[aria-hidden="true"] line')).not.toBeNull();
+    expect(
+      element.querySelector('[aria-label="Responses timeline annotations"]')?.textContent,
+    ).toContain('CoreDNS reload observed');
+  });
 });

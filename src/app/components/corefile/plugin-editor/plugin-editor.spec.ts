@@ -100,4 +100,43 @@ describe('plugin editor', () => {
     fixture.destroy();
     expect(service.pending()).toBe(false);
   });
+
+  it('suggests local snippets for imports without restricting arbitrary paths', async () => {
+    const { service, fixture, element } = await render(
+      '(common) {\n cache 30\n}\n(other) {\n errors\n}\n. {\n import /etc/coredns/*.override\n}\n',
+    );
+    const pattern = element.querySelector<HTMLInputElement>('#plugin-0-pattern')!;
+    expect(pattern.value).toBe('/etc/coredns/*.override');
+    pattern.value = 'com';
+    pattern.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((option) => option.textContent?.trim())).toEqual(['common']);
+    options[0].scrollIntoView = () => {};
+    for (const [key, keyCode] of [
+      ['ArrowDown', 40],
+      ['Enter', 13],
+    ] as const) {
+      pattern.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true }));
+    }
+    await fixture.whenStable();
+    expect(pattern.value).toBe('common');
+
+    button(element, 'Raw').click();
+    await fixture.whenStable();
+    const rawPattern = element.querySelector<HTMLInputElement>('#plugin-args-0')!;
+    expect(rawPattern.value).toBe('common');
+    rawPattern.click();
+    await fixture.whenStable();
+    expect(
+      [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent?.trim()),
+    ).toEqual(['common', 'other']);
+    rawPattern.value = '/etc/coredns/custom.conf';
+    rawPattern.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button(element, 'Apply to draft').click();
+    await fixture.whenStable();
+    expect(service.source()).toContain('import /etc/coredns/custom.conf');
+    fixture.destroy();
+  });
 });

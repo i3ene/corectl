@@ -9,6 +9,8 @@
           <th hlmTableHead class="text-right">Avg. response time</th>
           <th hlmTableHead class="text-right">Cache hit ratio</th>
           <th hlmTableHead class="text-right">Cached records</th>
+          <th hlmTableHead>CoreDNS reload</th>
+          <th hlmTableHead class="text-right">Failed reloads</th>
         </tr>
       </thead>
       <tbody hlmTableBody>
@@ -29,12 +31,32 @@
             <td hlmTableCell class="text-right tabular-nums">
               {{ pod.cacheEntries === null ? '–' : (pod.cacheEntries | number) }}
             </td>
+            <td hlmTableCell>
+              <span hlmBadge variant="outline">{{ pod.reloadStatus }}</span>
+              @if (pod.reloadVersionHash; as hash) {
+                <code
+                  class="mt-1 block max-w-48 truncate text-xs text-muted-foreground"
+                  [hlmTooltip]="'sha512 ' + hash"
+                  >sha512 {{ hash }}</code
+                >
+              }
+            </td>
+            <td hlmTableCell class="text-right tabular-nums">
+              {{
+                pod.reloadFailedCount === null
+                  ? pod.reloadFailedAvailable
+                    ? '–'
+                    : 'Not exposed'
+                  : (pod.reloadFailedCount | number)
+              }}
+            </td>
           </tr>
         }
       </tbody>
     </table>
   </div>
   <p class="mt-3 text-xs text-muted-foreground">
-    Rates and ratios cover the last sampling interval.
+    Rates and ratios cover the last sampling interval. CoreDNS reload versions are not considered
+    verified unless Corectl can match the pod's parsed configuration hash.
   </p>
 </section>

@@ -8,6 +8,7 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
+import { ImportSuggestions } from '@corectl/app/components/corefile/import-suggestions/import-suggestions';
 import {
   Field,
   GroupListField,
@@ -38,6 +39,7 @@ interface Variant {
     HlmSelectImports,
     HlmSwitchImports,
     HlmTextareaImports,
+    ImportSuggestions,
   ],
   providers: [provideIcons({ lucidePlus, lucideTrash2, lucideX })],
   templateUrl: './schema-form.html',
@@ -48,6 +50,7 @@ export class SchemaForm {
   readonly schema = input.required<unknown>();
   readonly value = input.required<FormValue>();
   readonly id = input.required<string>();
+  readonly suggestions = input<Record<string, string[]>>({});
   readonly disabled = input(false);
   readonly nested = input(false, { transform: booleanAttribute });
   readonly valueChange = output<FormValue>();

@@ -51,6 +51,39 @@
         aria-label="Changes to save"
       ><code>@for (line of saveDiff().hunks; track $index) {@if (line) {<span class="block whitespace-pre px-3" [class]="line.type === 'add' ? 'bg-diff-added/15 text-diff-added-foreground' : line.type === 'remove' ? 'bg-destructive/10 text-destructive' : 'text-muted-foreground'">{{ line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ' }} {{ line.text }}</span>} @else {<span class="block px-3 text-muted-foreground/60">&hellip;</span>}}</code></pre>
     </div>
+    @if (preflightIssues().length) {
+      <section
+        role="region"
+        aria-label="Preflight warnings"
+        class="space-y-2 rounded-lg border border-warning-border bg-warning/10 p-3"
+      >
+        <p class="flex items-center gap-2 text-sm font-medium text-warning-foreground">
+          <ng-icon name="lucideTriangleAlert" aria-hidden="true" />
+          Review {{ preflightIssues().length }} preflight
+          {{ preflightIssues().length === 1 ? 'warning' : 'warnings' }}
+        </p>
+        <p class="text-xs text-muted-foreground">
+          These checks are advisory. CoreDNS validates plugin configuration when it loads the
+          Corefile.
+        </p>
+        <ul class="max-h-36 space-y-1 overflow-auto text-sm">
+          @for (issue of preflightIssues(); track $index) {
+            <li class="flex items-start gap-2">
+              <span class="shrink-0 font-mono text-xs text-muted-foreground"
+                >L{{ issue.line }}</span
+              >
+              <a
+                class="underline decoration-muted-foreground/50 underline-offset-2 hover:text-primary"
+                [routerLink]="issue.route"
+                (click)="ctx.close()"
+              >
+                {{ issue.message }}
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
     <hlm-alert-dialog-footer>
       <button hlmAlertDialogCancel>
         <ng-icon name="lucideX" />

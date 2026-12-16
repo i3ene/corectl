@@ -11,18 +11,19 @@ import { ReloadButton } from './reload-button';
 const source = '. {\n  errors\n}\n';
 const localSource = '. {\n  log\n}\n';
 
-async function render() {
+async function render(initialSource = source) {
   const corefile = TestBed.inject(CorefileService);
   const load = corefile.load();
   TestBed.inject(HttpTestingController)
     .expectOne('/api/corefile')
-    .flush({ source, resourceVersion: '1' });
+    .flush({ source: initialSource, resourceVersion: '1' });
   await load;
   corefile.syncConnected.set(true);
 
   const fixture = TestBed.createComponent(ReloadButton);
   return {
     corefile,
+    fixture,
     action: () => {
       fixture.detectChanges();
       const element: HTMLElement = fixture.nativeElement;
@@ -92,5 +93,57 @@ describe('ReloadButton', () => {
 
     corefile.keepLocalChanges();
     expect(action().icon).toBe('lucideRotateCcw');
+  });
+
+  it('merges separate remote edits into the draft from the reload dialog', async () => {
+    const base = '. {\n  errors\n  cache 30\n}\n';
+    const { corefile, fixture } = await render(base);
+    const local = '. {\n  log\n  cache 30\n}\n';
+    const remote = '. {\n  errors\n  cache 60\n}\n';
+    corefile.update(local);
+    corefile.receiveRemote({ source: remote, resourceVersion: '2' });
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    element.querySelector<HTMLButtonElement>('#reload')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const merge = document.querySelector<HTMLButtonElement>('#merge-remote')!;
+    expect(merge.disabled).toBe(false);
+    merge.click();
+    await fixture.whenStable();
+
+    expect(corefile.remoteChange()).toBeNull();
+    expect(corefile.source()).toBe('. {\n  log\n  cache 60\n}\n');
+    expect(corefile.saved()).toBe(remote);
+    expect(corefile.dirty()).toBe(true);
+    fixture.destroy();
+  });
+
+  it('requires per-conflict choices before merging and keeps the selected local lines', async () => {
+    const { corefile, fixture } = await render();
+    corefile.update('. {\n  cache 60\n}\n');
+    corefile.receiveRemote({ source: '. {\n  cache 120\n}\n', resourceVersion: '2' });
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    element.querySelector<HTMLButtonElement>('#reload')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const merge = document.querySelector<HTMLButtonElement>('#merge-remote')!;
+    expect(merge.disabled).toBe(true);
+    document.querySelector<HTMLButtonElement>('button[aria-pressed="false"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(merge.disabled).toBe(false);
+    merge.click();
+    await fixture.whenStable();
+
+    expect(corefile.remoteChange()).toBeNull();
+    expect(corefile.source()).toBe('. {\n  cache 60\n}\n');
+    expect(corefile.saved()).toBe('. {\n  cache 120\n}\n');
+    fixture.destroy();
   });
 });

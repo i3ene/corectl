@@ -32,14 +32,14 @@
 </div>
 @let state = plotState();
 @if (state.ready) {
-  <div class="relative mt-3" (pointerleave)="activePoint.set(null)">
+  <div class="relative mt-3" (pointerleave)="clearPoint()">
     <svg
       viewBox="0 0 800 260"
       role="img"
       tabindex="0"
       (keydown)="moveActivePoint($event)"
-      (focus)="activePoint.set(points().length - 1)"
-      (blur)="activePoint.set(null)"
+      (focus)="selectPoint(points().length - 1)"
+      (blur)="clearPoint()"
       [attr.aria-describedby]="active() ? chartId() + '-tooltip' : null"
       [attr.aria-label]="
         description() +
@@ -60,6 +60,27 @@
           vector-effect="non-scaling-stroke"
         />
       }
+      @for (annotation of annotationPoints(); track annotation.timestamp) {
+        <g aria-hidden="true">
+          <line
+            [attr.x1]="annotation.x"
+            [attr.x2]="annotation.x"
+            y1="10"
+            y2="220"
+            stroke="currentColor"
+            class="text-muted-foreground"
+            stroke-dasharray="2 4"
+            vector-effect="non-scaling-stroke"
+          />
+          <circle
+            [attr.cx]="annotation.x"
+            cy="12"
+            r="3"
+            fill="currentColor"
+            class="text-muted-foreground"
+          />
+        </g>
+      }
       @if (active(); as point) {
         <line
           [attr.x1]="point.x"
@@ -78,7 +99,7 @@
             <g
               [class.chart-bar-enter]="stack.delay !== null"
               [style.--chart-bar-delay.ms]="stack.delay"
-              [attr.opacity]="activePoint() === null || activePoint() === stack.sample ? 1 : 0.45"
+              [attr.opacity]="activeIndex() === null || activeIndex() === stack.sample ? 1 : 0.45"
             >
               @for (segment of stack.segments; track segment.name) {
                 <rect
@@ -134,7 +155,7 @@
           [attr.width]="hitWidth()"
           height="260"
           fill="transparent"
-          (pointerenter)="activePoint.set(index)"
+          (pointerenter)="selectPoint(index)"
         />
       }
     </svg>
@@ -166,6 +187,16 @@
         </span>
       }
     </div>
+    @if (annotationPoints().length) {
+      <ul
+        class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+        [attr.aria-label]="title() + ' timeline annotations'"
+      >
+        @for (annotation of annotations(); track annotation.timestamp) {
+          <li>{{ annotation.label }} · {{ annotation.timestamp | date: 'mediumTime' }}</li>
+        }
+      </ul>
+    }
     @if (active(); as point) {
       <div
         [id]="chartId() + '-tooltip'"

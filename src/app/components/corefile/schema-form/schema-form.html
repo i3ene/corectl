@@ -35,6 +35,16 @@
               [disabled]="disabled()"
               (input)="setText(key, field, control.value)"
             ></textarea>
+          } @else if (suggestions()[key]?.length) {
+            <app-import-suggestions
+              [inputId]="fieldId"
+              [value]="text(key)"
+              [suggestions]="suggestions()[key]"
+              [placeholder]="field.placeholder ?? ''"
+              [required]="!!field.required"
+              [disabled]="disabled()"
+              (valueChange)="setText(key, field, $event)"
+            />
           } @else {
             <input
               hlmInput

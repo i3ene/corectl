@@ -115,7 +115,10 @@ The root manifest is available as `@corectl/package.json`.
   rates by response code and a cache-hit ratio, read directly from each CoreDNS pod's metrics endpoint (no
   external Prometheus server). Whether it is collapsed is remembered in the browser. **All
   metrics** (or **Metrics** in the header navigation) opens a dedicated page with queries by record type, average
-  response time, cache hit ratio over time, cached records, and per-pod figures. Charts whose
+  response time, cache hit ratio over time, cached records, and per-pod figures,
+  including exposed CoreDNS reload versions and failure counts. Reload state is
+  marked **Not verified** unless Corectl can safely match the pod's parsed
+  configuration. Charts whose
   series add up can be switched between a line chart and a stacked bar chart; the choice is
   remembered per chart. The queries-by-record-type chart defaults to stacked bars until you
   choose a view. Hover a point in time, or focus a chart and use the arrow keys, to see its
@@ -124,6 +127,9 @@ The root manifest is available as `@corectl/package.json`.
   receive the available history; restarting the backend clears it. Cache counters on the donut
   are cumulative since each pod started. CoreDNS must already expose metrics on port `9153`
   (typically through its built-in `prometheus` plugin).
+  Successful Corefile saves and observed reload attempts or failure-counter
+  increases are marked on chart timelines. A changed reload hash indicates an
+  attempt, not a confirmed successful reload.
   If a refresh fails, an amber warning and a toast explain that cached charts may be out
   of date; polling retries automatically without repeating the toast for the same error.
 - Notifications match the metrics warning banner's theme-aware colors, border and typography,
@@ -135,6 +141,9 @@ The root manifest is available as `@corectl/package.json`.
   New notifications should use `notify` from `src/app/utils/notify.ts` to share this behavior.
 - Open a server block or snippet to see a separate card for every plugin
   occurrence, including repeated and unregistered external plugins.
+  Snippet pages also list the server blocks and snippets that directly import them.
+  In the Form and Raw import editors, choose a local snippet from the autocomplete
+  or type a file path or glob directly.
 - Initial loads show spartan skeletons matching the selected card/table layout, plugin
   settings or metrics charts. Placeholders disappear on success or failure; background
   refreshes keep existing content visible. Skeleton animations respect reduced motion.
@@ -183,6 +192,9 @@ The root manifest is available as `@corectl/package.json`.
   first opens a confirmation dialog with a line diff of the changes since the
   last load or save. A successful save shows a confirmation toast; no reload
   is needed because the API returns the saved Corefile.
+  Before saving, Corectl warns about unresolved local snippet imports, snippet
+  order or cycles, and empty required typed fields. These checks are advisory;
+  CoreDNS remains responsible for validating plugin semantics.
   Unapplied card edits block saving and navigation; applied drafts survive
   navigation within the app.
 - The header's **Reload / Revert** button is disabled when the editor is in
@@ -192,7 +204,8 @@ The root manifest is available as `@corectl/package.json`.
   or unapplied edits and no known newer revision, it shows a revert icon.
   Both actions ask for confirmation before reloading or discarding edits.
   A ConfigMap `resourceVersion` protects against concurrent writers; conflicts
-  keep the local draft intact.
+  keep the local draft intact. Non-overlapping edits can be merged, while
+  overlapping edits require an explicit choice for each conflict.
 - Live sync: the server watches the ConfigMap and pushes every change to all
   open clients via Server-Sent Events (`GET /api/corefile/events`). Clients
   without local changes reload automatically. Clients with saved-draft or

@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { computed, DestroyRef, inject, PLATFORM_ID, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CorefileResponse, parseCorefile } from '@corectl/shared/coredns/document';
+import { mergeCorefileChanges } from '@corectl/shared/coredns/merge';
 
 /** A Corefile revision pushed by the server when the ConfigMap changes in Kubernetes. */
 export interface CorefileSnapshot {
@@ -31,6 +32,8 @@ export class CorefileService {
   readonly remoteChange = signal<CorefileSnapshot | null>(null);
   /** Whether the live update stream from the server is connected. */
   readonly syncConnected = signal(false);
+  /** Successful Corefile saves in this client session, for metrics timeline annotations. */
+  readonly saveEvents = signal<number[]>([]);
   private deferredRemote: CorefileSnapshot | null = null;
 
   constructor() {
@@ -103,9 +106,14 @@ export class CorefileService {
       this.resourceVersion = response.resourceVersion;
       this.savedSource.set(source);
       this.remoteChange.set(null);
+      this.saveEvents.update((events) => [...events, Date.now()]);
       return true;
     } catch (error: unknown) {
-      this.error.set(this.errorMessage(error, 'Unable to save the Corefile.'));
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        await this.loadRemoteAfterConflict(error);
+      } else {
+        this.error.set(this.errorMessage(error, 'Unable to save the Corefile.'));
+      }
       return false;
     } finally {
       this.saving.set(false);
@@ -151,6 +159,48 @@ export class CorefileService {
     this.savedSource.set(remote.source);
     this.remoteChange.set(null);
     this.error.set('');
+  }
+
+  /** Rebases both drafts on the remote revision, resolving only overlapping edits by choice. */
+  mergeRemoteChanges(choices: readonly ('local' | 'remote')[] = []): boolean {
+    const remote = this.remoteChange();
+    if (!remote || this.pending() || this.saving() || this.loading()) return false;
+    const merge = mergeCorefileChanges(this.savedSource(), this.source(), remote.source, choices);
+    if (merge.merged === undefined) return false;
+    try {
+      parseCorefile(merge.merged);
+    } catch (error: unknown) {
+      this.error.set(
+        `The selected changes do not form a valid Corefile: ${this.errorMessage(error, 'Invalid syntax.')}`,
+      );
+      return false;
+    }
+
+    this.resourceVersion = remote.resourceVersion;
+    this.savedSource.set(remote.source);
+    this.source.set(merge.merged);
+    this.remoteChange.set(null);
+    this.error.set('');
+    this.message.set(
+      'Non-conflicting remote changes were merged into your draft. Review and save.',
+    );
+    return true;
+  }
+
+  private async loadRemoteAfterConflict(error: HttpErrorResponse): Promise<void> {
+    try {
+      const remote = await firstValueFrom(this.http.get<CorefileResponse>('/api/corefile'));
+      if (!remote.resourceVersion) throw new Error('The API did not return a resourceVersion.');
+      parseCorefile(remote.source);
+      this.remoteChange.set({ source: remote.source, resourceVersion: remote.resourceVersion });
+      this.error.set(
+        'The Corefile changed in Kubernetes. Review the remote changes before saving.',
+      );
+    } catch (refreshError: unknown) {
+      this.error.set(
+        `${this.errorMessage(error, 'Unable to save the Corefile.')} The newer Corefile could not be loaded: ${this.errorMessage(refreshError, 'Unable to reload it.')}`,
+      );
+    }
   }
 
   private accept(response: CorefileResponse): void {

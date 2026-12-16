@@ -18,6 +18,28 @@
         [blockIndex]="blockIndex()!"
         [snippet]="isSnippet"
       />
+      @if (isSnippet) {
+        <section class="space-y-2" aria-labelledby="snippet-used-by">
+          <h2 id="snippet-used-by" class="text-lg font-semibold">Used by</h2>
+          @if (usedBy().length) {
+            <ul class="space-y-1">
+              @for (usage of usedBy(); track usage.link) {
+                <li>
+                  <a
+                    class="font-mono text-sm underline-offset-4 hover:underline"
+                    [routerLink]="usage.link"
+                    >{{ usage.label }}</a
+                  >
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm text-muted-foreground">
+              No server blocks or snippets currently import this snippet.
+            </p>
+          }
+        </section>
+      }
       <app-add-plugin-form [block]="selected" (added)="pluginList.expand($event)" />
     } @else {
       <h1 class="text-2xl font-semibold">Block not found</h1>

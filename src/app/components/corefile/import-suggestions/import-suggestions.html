@@ -1,0 +1,35 @@
+<hlm-autocomplete
+  #autocomplete
+  [value]="value()"
+  [search]="value()"
+  [disabled]="disabled()"
+  (searchChange)="type($event)"
+  (valueChange)="select($event)"
+  (closed)="query.set('')"
+>
+  <div brnAutocompleteAnchor hlmInputGroup (click)="editor.focus(); open()">
+    <input
+      #editor
+      brnAutocompleteInput
+      hlmInputGroupInput
+      class="font-mono"
+      [id]="inputId()"
+      [placeholder]="placeholder()"
+      [required]="required()"
+      [attr.aria-describedby]="describedBy()"
+    />
+    <hlm-input-group-addon align="inline-end">
+      <ng-icon name="lucideChevronDown" aria-hidden="true" />
+    </hlm-input-group-addon>
+  </div>
+  <hlm-autocomplete-content *hlmAutocompletePortal>
+    <hlm-autocomplete-empty
+      >No matching snippets. You can enter a file path or glob.</hlm-autocomplete-empty
+    >
+    <div hlmAutocompleteList>
+      @for (name of options(); track name) {
+        <hlm-autocomplete-item [value]="name" class="font-mono">{{ name }}</hlm-autocomplete-item>
+      }
+    </div>
+  </hlm-autocomplete-content>
+</hlm-autocomplete>

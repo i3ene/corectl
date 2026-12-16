@@ -3,9 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { NgIcon } from '@ng-icons/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CoreDnsMetricsResponse } from '@corectl/shared/metrics';
 import { CHART_TYPE_STORAGE_KEY } from '@corectl/app/components/metrics/time-series-chart/time-series-chart';
+import { MetricsService } from '@corectl/app/services/metrics.service';
 import { MetricsPage } from './metrics-page';
 
 const history = [0, 10].map((seconds) => ({
@@ -22,6 +25,7 @@ const history = [0, 10].map((seconds) => ({
       cacheMisses: seconds,
       cacheEntries: 42,
       cacheAvailable: true,
+      reloadStatus: 'loaded' as const,
     },
   ],
 }));
@@ -74,15 +78,20 @@ describe('metrics page', () => {
   it('keeps offscreen metrics as placeholders and renders each card independently', async () => {
     const fixture = TestBed.createComponent(MetricsPage);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('app-content-skeleton').length).toBe(7);
-    expect(fixture.nativeElement.querySelector('app-pod-table')).toBeNull();
+    const element: HTMLElement = fixture.nativeElement;
+    const header = element.querySelector('h1')!.parentElement!.parentElement!;
+    const skeletons = element.querySelectorAll('app-content-skeleton');
+    expect(skeletons).toHaveLength(7);
+    expect(skeletons[0].parentElement?.parentElement).toBe(header.parentElement);
+    expect(element.querySelector('app-pod-table')).toBeNull();
     TestBed.inject(HttpTestingController).expectOne('/api/metrics').flush(response);
     await fixture.whenStable();
     fixture.detectChanges();
-    const element: HTMLElement = fixture.nativeElement;
     const grid = element.querySelector('.metrics-chart-grid')!;
     const cards = await fixture.getDeferBlocks();
 
+    expect(grid.parentElement).toBe(header.parentElement);
+    expect(element.querySelector('app-metrics-status')?.parentElement).toBe(header.parentElement);
     expect(grid.querySelectorAll('app-content-skeleton')).toHaveLength(7);
     expect(grid.querySelector('app-time-series-chart, app-cache-donut, app-pod-table')).toBeNull();
 
@@ -124,7 +133,7 @@ describe('metrics page', () => {
     const row = [...element.querySelectorAll('tbody tr td')].map((cell) =>
       cell.textContent!.trim(),
     );
-    expect(row).toEqual(['coredns-abc', '3', '0.33 ms', '67%', '42']);
+    expect(row).toEqual(['coredns-abc', '3', '0.33 ms', '67%', '42', 'Loaded', 'Not exposed']);
     expect(element.querySelector('app-breadcrumb')).toBeNull();
   });
 
@@ -139,5 +148,85 @@ describe('metrics page', () => {
     expect(fixture.nativeElement.querySelector('app-content-skeleton')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('DNS metrics are unavailable');
     TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('freezes displayed history and latest metrics while live collection continues', async () => {
+    const fixture = TestBed.createComponent(MetricsPage);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/metrics').flush(response);
+    const initialLatest = {
+      ...history[1],
+      sampledAt: new Date(Date.UTC(2026, 11, 14, 12, 0, 20)).toISOString(),
+    };
+    const metrics = TestBed.inject(MetricsService);
+    metrics.history.set([...history, initialLatest]);
+    metrics.latest.set(initialLatest);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    for (const card of await fixture.getDeferBlocks()) {
+      await card.render(DeferBlockState.Complete);
+    }
+
+    const element: HTMLElement = fixture.nativeElement;
+    const control = fixture.debugElement.query(By.css('button[aria-pressed]'));
+    const button: HTMLButtonElement = control.nativeElement;
+    const icon = () => control.query(By.directive(NgIcon)).injector.get(NgIcon).name();
+    const responsePath = () =>
+      element
+        .querySelector('#page-response-chart-title')
+        ?.closest('app-time-series-chart')
+        ?.querySelector('svg[role="img"] path')
+        ?.getAttribute('d');
+    const initialPath = responsePath();
+    expect(element.querySelector('app-cache-donut svg')?.getAttribute('aria-label')).toBe(
+      'Cache hit ratio: 67 percent',
+    );
+    expect(element.querySelector('tbody tr td:nth-child(5)')?.textContent?.trim()).toBe('42');
+    expect(icon()).toBe('lucidePause');
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.textContent).toContain('Resume live updates');
+    expect(icon()).toBe('lucidePlay');
+
+    const next = {
+      ...initialLatest,
+      sampledAt: new Date(Date.UTC(2026, 11, 14, 12, 0, 30)).toISOString(),
+      failedPods: 1,
+      pods: initialLatest.pods.map((pod) => ({
+        ...pod,
+        responses: { NOERROR: 100 },
+        requestTypes: { A: 100 },
+        cacheHits: 1000,
+        cacheMisses: 0,
+        cacheEntries: 999,
+      })),
+    };
+    metrics.history.set([...history, initialLatest, next]);
+    metrics.latest.set(next);
+    fixture.detectChanges();
+
+    expect(responsePath()).toBe(initialPath);
+    expect(element.querySelector('app-cache-donut svg')?.getAttribute('aria-label')).toBe(
+      'Cache hit ratio: 67 percent',
+    );
+    expect(element.querySelector('tbody tr td:nth-child(5)')?.textContent?.trim()).toBe('42');
+    expect(element.querySelector('app-metrics-status')?.textContent).not.toContain(
+      'Metrics could not be read',
+    );
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.textContent).toContain('Pause live updates');
+    expect(icon()).toBe('lucidePause');
+    expect(responsePath()).not.toBe(initialPath);
+    expect(element.querySelector('app-cache-donut svg')?.getAttribute('aria-label')).toBe(
+      'Cache hit ratio: 100 percent',
+    );
+    expect(element.querySelector('tbody tr td:nth-child(5)')?.textContent?.trim()).toBe('999');
+    expect(element.querySelector('app-metrics-status')?.textContent).toContain(
+      'Metrics could not be read from 1 pod',
+    );
   });
 });

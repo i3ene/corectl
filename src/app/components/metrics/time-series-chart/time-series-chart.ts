@@ -7,6 +7,7 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
   PLATFORM_ID,
   signal,
   untracked,
@@ -15,7 +16,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChartColumnStacked, lucideChartLine, lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
-import type { SeriesPoint } from '@corectl/app/utils/metrics-series';
+import type { SeriesPoint, TimelineAnnotation } from '@corectl/app/utils/metrics-series';
 import { PageMotionService } from '@corectl/app/services/page-motion.service';
 
 export type ChartType = 'line' | 'bar';
@@ -114,6 +115,10 @@ export class TimeSeriesChart {
   /** Accessible description of the plotted data, e.g. "CoreDNS responses per second". */
   readonly description = input.required<string>();
   readonly data = input.required<readonly SeriesPoint[]>();
+  readonly annotations = input<readonly TimelineAnnotation[]>([]);
+  /** Shared timestamp selected in another metrics chart. */
+  readonly cursorTimestamp = input<number | null>(null);
+  readonly cursorTimestampChange = output<number | null>();
   /** Suffix of every value, e.g. "/s", " ms" or "%". */
   readonly unit = input('');
   readonly digits = input('1.0-1');
@@ -206,9 +211,36 @@ export class TimeSeriesChart {
   private readonly frame = signal<ChartLayout | null>(null);
   private readonly layout = computed(() => this.frame() ?? this.targetLayout());
   protected readonly points = computed(() => this.layout().points);
+  protected readonly activeIndex = computed(() => {
+    const timestamp = this.cursorTimestamp();
+    const points = this.points();
+    if (timestamp === null || !points.length) return this.activePoint();
+    return points.reduce(
+      (closest, point, index) =>
+        Math.abs(point.timestamp - timestamp) < Math.abs(points[closest].timestamp - timestamp)
+          ? index
+          : closest,
+      0,
+    );
+  });
   protected readonly active = computed(() => {
-    const index = this.activePoint();
+    const index = this.activeIndex();
     return index === null ? null : (this.points()[index] ?? null);
+  });
+  protected readonly annotationPoints = computed(() => {
+    const points = this.points();
+    if (!points.length) return [];
+    return this.annotations().map((annotation) => ({
+      ...annotation,
+      x: points.reduce(
+        (closest, point) =>
+          Math.abs(point.timestamp - annotation.timestamp) <
+          Math.abs(closest.timestamp - annotation.timestamp)
+            ? point
+            : closest,
+        points[0]!,
+      ).x,
+    }));
   });
   protected readonly hitWidth = computed(() => this.layout().hitWidth);
   protected readonly yTicks = computed(() =>
@@ -344,7 +376,7 @@ export class TimeSeriesChart {
 
   protected moveActivePoint(event: KeyboardEvent): void {
     const last = this.points().length - 1;
-    const current = this.activePoint() ?? last;
+    const current = this.activeIndex() ?? last;
     const next =
       event.key === 'ArrowLeft'
         ? current - 1
@@ -357,7 +389,19 @@ export class TimeSeriesChart {
               : null;
     if (next === null) return;
     event.preventDefault();
-    this.activePoint.set(Math.min(Math.max(next, 0), last));
+    this.selectPoint(Math.min(Math.max(next, 0), last));
+  }
+
+  protected selectPoint(index: number): void {
+    const point = this.points()[index];
+    if (!point) return;
+    this.activePoint.set(index);
+    this.cursorTimestampChange.emit(point.timestamp);
+  }
+
+  protected clearPoint(): void {
+    this.activePoint.set(null);
+    this.cursorTimestampChange.emit(null);
   }
 
   protected setChartType(value: unknown): void {

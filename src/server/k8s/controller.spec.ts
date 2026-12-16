@@ -139,7 +139,6 @@ describe('Corefile API', () => {
       );
     const { res, json } = response();
 
-    await metrics.refresh();
     await getMetrics({} as Request, res);
 
     expect(api.listNamespacedPod).toHaveBeenCalledWith({
@@ -167,6 +166,9 @@ describe('Corefile API', () => {
           cacheHits: 60,
           cacheMisses: 40,
           cacheAvailable: true,
+          reloadStatus: 'unavailable',
+          reloadVersionAvailable: false,
+          reloadFailedAvailable: false,
         },
         {
           name: 'coredns-2',
@@ -178,6 +180,9 @@ describe('Corefile API', () => {
           cacheHits: 30,
           cacheMisses: 70,
           cacheAvailable: true,
+          reloadStatus: 'unavailable',
+          reloadVersionAvailable: false,
+          reloadFailedAvailable: false,
         },
       ],
     });

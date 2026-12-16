@@ -6,6 +6,7 @@ import {
   latencySeries,
   podSummaries,
   requestTypeSeries,
+  timelineAnnotations,
 } from './metrics-series';
 
 function snapshot(seconds: number, pods: Partial<CoreDnsPodMetrics>[]): CoreDnsMetricsSnapshot {
@@ -18,6 +19,7 @@ function snapshot(seconds: number, pods: Partial<CoreDnsPodMetrics>[]): CoreDnsM
       cacheHits: 0,
       cacheMisses: 0,
       cacheAvailable: true,
+      reloadStatus: 'loaded',
       ...pod,
     })),
   };
@@ -75,5 +77,83 @@ describe('metrics calculations', () => {
     });
     expect(first.latencyMs).toBeCloseTo(2);
     expect(second).toMatchObject({ name: 'coredns-2', latencyMs: null, cacheHitPercent: null });
+  });
+
+  it('shows reload metric availability without claiming an unverified version is loaded', () => {
+    const [summary] = podSummaries([
+      snapshot(0, [
+        {
+          reloadStatus: 'unavailable',
+          reloadVersionAvailable: true,
+          reloadVersionHash: 'abc123',
+          reloadFailedAvailable: true,
+          reloadFailedCount: 2,
+        },
+      ]),
+    ]);
+
+    expect(summary).toMatchObject({
+      reloadStatus: 'Not verified',
+      reloadVersionHash: 'abc123',
+      reloadFailedAvailable: true,
+      reloadFailedCount: 2,
+    });
+  });
+
+  it('annotates observed reload attempts and failure-counter increases', () => {
+    const initial = snapshot(0, [
+      {
+        reloadStatus: 'unavailable',
+        reloadVersionHash: 'first',
+        reloadFailedCount: 0,
+      },
+    ]);
+    const attempted = snapshot(10, [
+      {
+        reloadStatus: 'unavailable',
+        reloadVersionHash: 'second',
+        reloadFailedCount: 0,
+      },
+    ]);
+    const failed = snapshot(20, [
+      {
+        reloadStatus: 'unavailable',
+        reloadVersionHash: 'third',
+        reloadFailedCount: 1,
+      },
+    ]);
+
+    expect(timelineAnnotations([initial, attempted, failed])).toEqual([
+      {
+        timestamp: Date.parse(attempted.sampledAt),
+        label: 'CoreDNS reload attempt observed (coredns-1)',
+      },
+      {
+        timestamp: Date.parse(failed.sampledAt),
+        label: 'CoreDNS reload failure observed (coredns-1)',
+      },
+    ]);
+    expect(timelineAnnotations([initial, snapshot(10, [])])).toEqual([]);
+  });
+
+  it('includes successful save annotations only within the visible metrics history', () => {
+    const first = snapshot(0, []);
+    const last = snapshot(10, []);
+
+    expect(
+      timelineAnnotations(
+        [first, last],
+        [
+          Date.parse(first.sampledAt) - 1,
+          Date.parse(first.sampledAt) + 1,
+          Date.parse(last.sampledAt) + 1,
+        ],
+      ),
+    ).toEqual([
+      {
+        timestamp: Date.parse(first.sampledAt) + 1,
+        label: 'Corefile saved to Kubernetes',
+      },
+    ]);
   });
 });

@@ -50,10 +50,89 @@
           saving will then overwrite the change made in Kubernetes.
         </p>
       </hlm-alert-dialog-header>
+      @if (mergeReview(); as merge) {
+        <section class="space-y-3 rounded-lg border p-3" aria-labelledby="merge-review-title">
+          <div>
+            <h3 id="merge-review-title" class="text-sm font-medium">Review remote changes</h3>
+            <p class="mt-1 text-xs text-muted-foreground">
+              Edits to separate lines are combined automatically. Choose which version to keep for
+              each overlapping edit.
+              @if (corefile.pending()) {
+                Apply or reset plugin edits before merging.
+              }
+            </p>
+          </div>
+          @if (!merge.conflicts.length) {
+            <p role="status" class="text-sm">
+              No overlapping edits. The remote changes can be merged into your draft.
+            </p>
+          }
+          @for (conflict of merge.conflicts; track $index) {
+            <section
+              class="space-y-2 rounded-md border bg-muted/30 p-3"
+              role="group"
+              [attr.aria-label]="'Overlapping edit at line ' + conflict.startLine"
+            >
+              <h4 class="text-sm font-medium">
+                Overlapping edit at line {{ conflict.startLine }}
+                @if (conflict.endLine > conflict.startLine) {
+                  –{{ conflict.endLine }}
+                }
+              </h4>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-medium">Your draft</p>
+                  <pre
+                    class="max-h-28 overflow-auto rounded bg-background p-2 text-xs"
+                  ><code>{{ conflict.local || '(deleted)' }}</code></pre>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    [attr.aria-pressed]="mergeChoices()[$index] === 'local'"
+                    (click)="chooseMerge($index, 'local')"
+                  >
+                    <ng-icon name="lucidePencil" />
+                    Keep mine
+                  </button>
+                </div>
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-medium">Kubernetes</p>
+                  <pre
+                    class="max-h-28 overflow-auto rounded bg-background p-2 text-xs"
+                  ><code>{{ conflict.remote || '(deleted)' }}</code></pre>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    [attr.aria-pressed]="mergeChoices()[$index] === 'remote'"
+                    (click)="chooseMerge($index, 'remote')"
+                  >
+                    <ng-icon name="lucideDownload" />
+                    Use remote
+                  </button>
+                </div>
+              </div>
+            </section>
+          }
+        </section>
+      }
       <hlm-alert-dialog-footer>
         <button hlmAlertDialogCancel id="keep-local" (click)="corefile.keepLocalChanges()">
           <ng-icon name="lucidePencil" />
           Keep my changes
+        </button>
+        <button
+          hlmBtn
+          variant="outline"
+          id="merge-remote"
+          [disabled]="mergeDisabled()"
+          (click)="mergeAndClose(() => ctx.close())"
+        >
+          <ng-icon name="lucideCheck" />
+          Merge changes
         </button>
         <button
           hlmAlertDialogAction

@@ -1,24 +1,27 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideLoaderCircle, lucideSave, lucideX } from '@ng-icons/lucide';
+import { lucideLoaderCircle, lucideSave, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 import { notify as toast } from '@corectl/app/utils/notify';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { diffHunks, diffLines } from '@corectl/shared/coredns/diff';
 import { CorefileService } from '@corectl/app/services/corefile.service';
+import { preflightCorefile } from '@corectl/shared/coredns/preflight';
 
 /** Saves the draft to Kubernetes after showing the changes. */
 @Component({
   selector: 'app-save-button',
-  imports: [NgIcon, HlmAlertDialogImports, HlmButtonImports, HlmTooltipImports],
-  providers: [provideIcons({ lucideLoaderCircle, lucideSave, lucideX })],
+  imports: [NgIcon, RouterLink, HlmAlertDialogImports, HlmButtonImports, HlmTooltipImports],
+  providers: [provideIcons({ lucideLoaderCircle, lucideSave, lucideTriangleAlert, lucideX })],
   templateUrl: './save-button.html',
   styleUrl: './save-button.css',
   host: { class: 'inline-flex' },
 })
 export class SaveButton {
   protected readonly corefile = inject(CorefileService);
+  protected readonly preflightIssues = computed(() => preflightCorefile(this.corefile.source()));
 
   protected readonly saveDisabled = computed(
     () =>

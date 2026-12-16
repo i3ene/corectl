@@ -47,6 +47,7 @@ import {
 import { CorefileService } from '@corectl/app/services/corefile.service';
 import { splitDeclaration } from '@corectl/app/utils/plugin-declaration';
 import { FormValue, SchemaForm } from '@corectl/app/components/corefile/schema-form/schema-form';
+import { ImportSuggestions } from '@corectl/app/components/corefile/import-suggestions/import-suggestions';
 
 type Mode = 'form' | 'raw';
 
@@ -67,6 +68,7 @@ type Mode = 'form' | 'raw';
     HlmTabsImports,
     HlmTextareaImports,
     SchemaForm,
+    ImportSuggestions,
   ],
   providers: [
     provideIcons({
@@ -105,6 +107,14 @@ export class PluginEditor {
   private readonly original = computed(() => this.node().declaration);
   /** Arguments shown next to the name while the card is collapsed. */
   protected readonly summary = computed(() => splitDeclaration(this.original()).arguments);
+  protected readonly snippetNames = computed(() =>
+    this.corefile.document().snippets.map((snippet) => snippet.name.slice(1, -1)),
+  );
+  protected readonly snippetSuggestions = computed(() => {
+    const suggestions: Record<string, string[]> = {};
+    if (this.node().name === 'import') suggestions['pattern'] = this.snippetNames();
+    return suggestions;
+  });
 
   private readonly typed = computed<TypedState | undefined>(() => {
     const definition = this.definition();

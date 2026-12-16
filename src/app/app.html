@@ -9,11 +9,6 @@
     @if (corefile.message()) {
       <p role="status" class="rounded-lg border p-4">{{ corefile.message() }}</p>
     }
-    @if (corefile.pending()) {
-      <p role="status" class="text-sm text-muted-foreground">
-        Apply or reset plugin edits before saving or leaving this page.
-      </p>
-    }
     <main><router-outlet /></main>
   </div>
 </div>

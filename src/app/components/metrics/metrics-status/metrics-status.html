@@ -1,4 +1,3 @@
-@let latest = metrics.latest();
 @if (metrics.warning(); as warning) {
   <div
     role="status"
@@ -14,9 +13,9 @@
     </div>
   </div>
 }
-@if (latest?.failedPods) {
+@if (visibleFailedPods(); as failedPods) {
   <p role="status" class="text-sm text-warning-muted-foreground">
-    Metrics could not be read from {{ latest!.failedPods }}
-    {{ latest!.failedPods === 1 ? 'pod' : 'pods' }}; charts show the available pods only.
+    Metrics could not be read from {{ failedPods }} {{ failedPods === 1 ? 'pod' : 'pods' }}; charts
+    show the available pods only.
   </p>
 }

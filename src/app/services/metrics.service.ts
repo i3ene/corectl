@@ -12,12 +12,8 @@ import {
 } from '@angular/core';
 import { notify as toast } from '@corectl/app/utils/notify';
 import { firstValueFrom } from 'rxjs';
-import type {
-  CoreDnsMetricsResponse,
-  CoreDnsMetricsSnapshot,
-  CoreDnsPodMetrics,
-} from '@corectl/shared/metrics';
-import { responseSeries } from '@corectl/app/utils/metrics-series';
+import type { CoreDnsMetricsResponse, CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
+import { cacheSummary, responseSeries } from '@corectl/app/utils/metrics-series';
 
 const POLL_INTERVAL_MS = 10_000;
 const METRICS_WARNING_TOAST = 'metrics-refresh-warning';
@@ -44,19 +40,7 @@ export class MetricsService {
   );
   readonly responses = computed(() => responseSeries(this.history()));
   /** Cumulative cache counters of the latest sample, summed over pods. */
-  readonly cache = computed(() => {
-    const pods = this.latest()?.pods ?? [];
-    const sum = (pick: (pod: CoreDnsPodMetrics) => number | undefined) =>
-      pods.reduce((total, pod) => total + (pick(pod) ?? 0), 0);
-    return {
-      available: pods.some((pod) => pod.cacheAvailable),
-      hits: sum((pod) => pod.cacheHits),
-      misses: sum((pod) => pod.cacheMisses),
-      entries: pods.some((pod) => pod.cacheEntries !== undefined)
-        ? sum((pod) => pod.cacheEntries)
-        : null,
-    };
-  });
+  readonly cache = computed(() => cacheSummary(this.latest()));
   private users = 0;
   private interval: ReturnType<typeof setInterval> | undefined;
   private requestInFlight = false;

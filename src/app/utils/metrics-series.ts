@@ -19,6 +19,99 @@ export interface PodSummary {
   latencyMs: number | null;
   cacheHitPercent: number | null;
   cacheEntries: number | null;
+  reloadStatus: 'Loaded' | 'Behind' | 'Not verified' | 'Not exposed';
+  reloadVersionHash: string | null;
+  reloadFailedAvailable: boolean;
+  reloadFailedCount: number | null;
+}
+
+export interface CacheSummary {
+  available: boolean;
+  hits: number;
+  misses: number;
+  entries: number | null;
+}
+
+export interface TimelineAnnotation {
+  timestamp: number;
+  label: string;
+}
+
+/** Cumulative cache counters from a snapshot, summed across pods. */
+export function cacheSummary(latest: CoreDnsMetricsSnapshot | null): CacheSummary {
+  const pods = latest?.pods ?? [];
+  const sum = (pick: (pod: CoreDnsPodMetrics) => number | undefined) =>
+    pods.reduce((total, pod) => total + (pick(pod) ?? 0), 0);
+  return {
+    available: pods.some((pod) => pod.cacheAvailable),
+    hits: sum((pod) => pod.cacheHits),
+    misses: sum((pod) => pod.cacheMisses),
+    entries: pods.some((pod) => pod.cacheEntries !== undefined)
+      ? sum((pod) => pod.cacheEntries)
+      : null,
+  };
+}
+
+/** Marks changed CoreDNS reload hashes as attempts and explicit counter increases as failures. */
+function reloadAnnotations(history: readonly CoreDnsMetricsSnapshot[]): TimelineAnnotation[] {
+  let previous = new Map<string, { hash?: string; failures?: number }>();
+  const observations = new Map<number, Map<string, Set<string>>>();
+  for (const snapshot of history) {
+    const timestamp = Date.parse(snapshot.sampledAt);
+    if (!Number.isFinite(timestamp)) {
+      previous = new Map();
+      continue;
+    }
+    const current = new Map<string, { hash?: string; failures?: number }>();
+    for (const pod of snapshot.pods) {
+      const before = previous.get(pod.name);
+      const failureIncreased =
+        before?.failures !== undefined &&
+        pod.reloadFailedCount !== undefined &&
+        pod.reloadFailedCount > before.failures;
+      const versionChanged =
+        before?.hash !== undefined &&
+        pod.reloadVersionHash !== undefined &&
+        pod.reloadVersionHash !== before.hash;
+      if (failureIncreased || versionChanged) {
+        const label = failureIncreased
+          ? 'CoreDNS reload failure observed'
+          : 'CoreDNS reload attempt observed';
+        const labels = observations.get(timestamp) ?? new Map<string, Set<string>>();
+        const pods = labels.get(label) ?? new Set<string>();
+        pods.add(pod.name);
+        labels.set(label, pods);
+        observations.set(timestamp, labels);
+      }
+      current.set(pod.name, {
+        ...(pod.reloadVersionHash ? { hash: pod.reloadVersionHash } : {}),
+        ...(pod.reloadFailedCount !== undefined ? { failures: pod.reloadFailedCount } : {}),
+      });
+    }
+    previous = current;
+  }
+  return [...observations]
+    .sort(([first], [second]) => first - second)
+    .flatMap(([timestamp, labels]) =>
+      [...labels].map(([label, pods]) => ({
+        timestamp,
+        label: pods.size === 1 ? `${label} (${[...pods][0]})` : `${label} (${pods.size} pods)`,
+      })),
+    );
+}
+
+export function timelineAnnotations(
+  history: readonly CoreDnsMetricsSnapshot[],
+  saveTimestamps: readonly number[] = [],
+): TimelineAnnotation[] {
+  const first = Date.parse(history[0]?.sampledAt ?? '');
+  const last = Date.parse(history.at(-1)?.sampledAt ?? '');
+  const saves = saveTimestamps
+    .filter((timestamp) => timestamp >= first && timestamp <= last)
+    .map((timestamp) => ({ timestamp, label: 'Corefile saved to Kubernetes' }));
+  return [...reloadAnnotations(history), ...saves].sort(
+    (left, right) => left.timestamp - right.timestamp,
+  );
 }
 
 /** Pairs every pod with its previous sample and lets `compute` turn the pairs into values. */
@@ -126,6 +219,17 @@ export function podSummaries(history: readonly CoreDnsMetricsSnapshot[]): PodSum
       latencyMs: pairs.length ? averageLatencyMs(pairs) : null,
       cacheHitPercent: pod.cacheAvailable && pairs.length ? cacheHitPercent(pairs) : null,
       cacheEntries: pod.cacheEntries ?? null,
+      reloadStatus:
+        pod.reloadStatus === 'loaded'
+          ? 'Loaded'
+          : pod.reloadStatus === 'behind'
+            ? 'Behind'
+            : pod.reloadVersionAvailable || pod.reloadFailedAvailable
+              ? 'Not verified'
+              : 'Not exposed',
+      reloadVersionHash: pod.reloadVersionHash ?? null,
+      reloadFailedAvailable: pod.reloadFailedAvailable ?? false,
+      reloadFailedCount: pod.reloadFailedCount ?? null,
     };
   });
 }

@@ -1,13 +1,21 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePause, lucidePlay } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import type { CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
 import { CacheDonut } from '@corectl/app/components/metrics/cache-donut/cache-donut';
 import { MetricsService } from '@corectl/app/services/metrics.service';
+import { CorefileService } from '@corectl/app/services/corefile.service';
 import {
   cacheEntrySeries,
   cacheHitSeries,
+  cacheSummary,
   latencySeries,
   podSummaries,
+  responseSeries,
   requestTypeSeries,
+  timelineAnnotations,
 } from '@corectl/app/utils/metrics-series';
 import { PodTable } from '@corectl/app/components/metrics/pod-table/pod-table';
 import { MetricsStatus } from '@corectl/app/components/metrics/metrics-status/metrics-status';
@@ -20,6 +28,8 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
   selector: 'app-metrics-page',
   imports: [
     DatePipe,
+    NgIcon,
+    HlmButtonImports,
     CacheDonut,
     MetricsStatus,
     PodTable,
@@ -27,18 +37,47 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
     ContentSkeleton,
     StaggerEnter,
   ],
+  providers: [provideIcons({ lucidePause, lucidePlay })],
   templateUrl: './metrics-page.html',
   styleUrl: './metrics-page.css',
 })
 export class MetricsPage {
   protected readonly metrics = inject(MetricsService);
-  protected readonly requestTypes = computed(() => requestTypeSeries(this.metrics.history()));
-  protected readonly latency = computed(() => latencySeries(this.metrics.history()));
-  protected readonly cacheHits = computed(() => cacheHitSeries(this.metrics.history()));
-  protected readonly cacheEntries = computed(() => cacheEntrySeries(this.metrics.history()));
-  protected readonly pods = computed(() => podSummaries(this.metrics.history()));
+  private readonly corefile = inject(CorefileService);
+  private readonly pausedSnapshot = signal<{
+    latest: CoreDnsMetricsSnapshot;
+    history: readonly CoreDnsMetricsSnapshot[];
+  } | null>(null);
+  protected readonly paused = computed(() => this.pausedSnapshot() !== null);
+  protected readonly visibleLatest = computed(
+    () => this.pausedSnapshot()?.latest ?? this.metrics.latest(),
+  );
+  protected readonly visibleHistory = computed(
+    () => this.pausedSnapshot()?.history ?? this.metrics.history(),
+  );
+  protected readonly requestTypes = computed(() => requestTypeSeries(this.visibleHistory()));
+  protected readonly responses = computed(() => responseSeries(this.visibleHistory()));
+  protected readonly latency = computed(() => latencySeries(this.visibleHistory()));
+  protected readonly cacheHits = computed(() => cacheHitSeries(this.visibleHistory()));
+  protected readonly cacheEntries = computed(() => cacheEntrySeries(this.visibleHistory()));
+  protected readonly pods = computed(() => podSummaries(this.visibleHistory()));
+  protected readonly cache = computed(() => cacheSummary(this.visibleLatest()));
+  protected readonly annotations = computed(() =>
+    timelineAnnotations(this.visibleHistory(), this.corefile.saveEvents()),
+  );
+  protected readonly cursorTimestamp = signal<number | null>(null);
 
   constructor() {
     this.metrics.connect(inject(DestroyRef));
+  }
+
+  protected togglePaused(): void {
+    if (this.paused()) {
+      this.pausedSnapshot.set(null);
+      return;
+    }
+
+    const latest = this.metrics.latest();
+    if (latest) this.pausedSnapshot.set({ latest, history: this.metrics.history() });
   }
 }

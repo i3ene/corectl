@@ -129,6 +129,7 @@
                 [schema]="definition().schema"
                 [value]="formConfig()"
                 [id]="'plugin-' + index()"
+                [suggestions]="snippetSuggestions()"
                 [disabled]="corefile.saving() || corefile.loading()"
                 (valueChange)="formChanged($event)"
               />
@@ -157,6 +158,15 @@
   @if (expanded()) {
     @let busy = corefile.saving() || corefile.loading();
     <div hlmCardFooter class="mt-4 flex-wrap gap-2">
+      <p
+        role="status"
+        class="basis-full text-sm text-muted-foreground"
+        [class.sr-only]="!changed()"
+      >
+        @if (changed()) {
+          Apply or reset plugin edits before saving or leaving this page.
+        }
+      </p>
       <button hlmBtn type="button" (click)="apply()" [disabled]="!changed() || busy">
         <ng-icon name="lucideCheck" />
         Apply to draft
@@ -190,16 +200,27 @@
   <div class="space-y-4">
     <div class="space-y-2">
       <label hlmLabel [for]="'plugin-args-' + index()">Arguments</label>
-      <input
-        hlmInput
-        #argumentsInput
-        class="w-full font-mono"
-        spellcheck="false"
-        [id]="'plugin-args-' + index()"
-        [value]="raw().arguments"
-        (input)="argumentsChanged(argumentsInput.value)"
-        [attr.aria-describedby]="'plugin-help-' + index()"
-      />
+      @if (node().name === 'import' && snippetNames().length) {
+        <app-import-suggestions
+          [inputId]="'plugin-args-' + index()"
+          [describedBy]="'plugin-help-' + index()"
+          [value]="raw().arguments"
+          [suggestions]="snippetNames()"
+          [disabled]="corefile.saving() || corefile.loading()"
+          (valueChange)="argumentsChanged($event)"
+        />
+      } @else {
+        <input
+          hlmInput
+          #argumentsInput
+          class="w-full font-mono"
+          spellcheck="false"
+          [id]="'plugin-args-' + index()"
+          [value]="raw().arguments"
+          (input)="argumentsChanged(argumentsInput.value)"
+          [attr.aria-describedby]="'plugin-help-' + index()"
+        />
+      }
       <p class="text-xs text-muted-foreground" [id]="'plugin-help-' + index()">
         CoreDNS syntax: separate values with spaces and quote values containing spaces.
       </p>
@@ -249,7 +270,7 @@
   } @else if (!registered()) {
     <span hlmBadge variant="outline">Unregistered</span>
   }
-  @if (changed()) {
+  @if (changed() && !single()) {
     <span hlmBadge>Unapplied changes</span>
   }
 </ng-template>
