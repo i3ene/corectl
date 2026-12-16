@@ -22,7 +22,8 @@ function response() {
 }
 
 describe('Corefile API', () => {
-  const source = '(common) {\n errors\n}\n. {\n import common\n external . 1.1.1.1\n}\n';
+  const source =
+    '(common) {\n errors\n}\n. {\n import common\n external . 1.1.1.1\n prometheus :9153\n}\n';
   const current = {
     metadata: {
       name: 'coredns',
@@ -65,6 +66,7 @@ describe('Corefile API', () => {
             plugins: [
               expect.objectContaining({ name: 'import' }),
               expect.objectContaining({ name: 'external' }),
+              expect.objectContaining({ name: 'prometheus' }),
             ],
           }),
         ],

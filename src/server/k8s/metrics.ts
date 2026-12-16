@@ -2,6 +2,11 @@ import { createHash } from 'node:crypto';
 import type { CoreV1Api, V1Pod } from '@kubernetes/client-node';
 import type { Request, Response } from 'express';
 import {
+  DEFAULT_PROMETHEUS_PORT,
+  PROMETHEUS_REQUIRED_MESSAGE,
+  prometheusPorts,
+} from '@corectl/shared/coredns/prometheus';
+import {
   DEFAULT_METRICS_INTERVAL_MS,
   MAX_METRICS_INTERVAL_MS,
   METRICS_INTERVAL_HEADER,
@@ -15,10 +20,9 @@ import { ReloadObserver } from './reload-observer';
 
 const NAMESPACE = 'kube-system';
 const POD_LABEL_SELECTOR = 'k8s-app=kube-dns';
-const METRICS_PORT = 9153;
 const DEFAULT_HISTORY_WINDOW_MS = 15 * 60_000;
 const METRICS_ERROR =
-  'Unable to read CoreDNS metrics. Check the pod metrics endpoint on port 9153 and Kubernetes permissions for listing pods and accessing pods/proxy in kube-system.';
+  'Unable to read CoreDNS metrics. Check the Prometheus listen address, whether CoreDNS has loaded the Corefile, and Kubernetes permissions for listing pods and accessing pods/proxy in kube-system.';
 type MetricsApi = Pick<
   CoreV1Api,
   'listNamespacedPod' | 'connectGetNamespacedPodProxyWithPath' | 'readNamespacedConfigMap'
@@ -228,8 +232,8 @@ export class MetricsCollector {
     this.history = this.history.filter((sample) => Date.parse(sample.sampledAt) >= cutoff);
   }
 
-  private async readCorefileRevision(): Promise<
-    { hash: string; resourceVersion?: string } | undefined
+  private async readCorefile(): Promise<
+    { source: string; revision: { hash: string; resourceVersion?: string } } | undefined
   > {
     try {
       const configMap = await this.k8sApi.readNamespacedConfigMap({
@@ -240,8 +244,11 @@ export class MetricsCollector {
       if (corefile === undefined) return undefined;
       const resourceVersion = configMap.metadata?.resourceVersion;
       return {
-        hash: createHash('sha512').update(corefile).digest('hex'),
-        ...(resourceVersion ? { resourceVersion } : {}),
+        source: corefile,
+        revision: {
+          hash: createHash('sha512').update(corefile).digest('hex'),
+          ...(resourceVersion ? { resourceVersion } : {}),
+        },
       };
     } catch (error: unknown) {
       console.error('CoreDNS Corefile ConfigMap request failed', error);
@@ -249,8 +256,32 @@ export class MetricsCollector {
     }
   }
 
+  private async scrapePod(name: string, ports: readonly number[]): Promise<CoreDnsPodMetrics> {
+    const errors: unknown[] = [];
+    for (const port of ports) {
+      try {
+        const text = await this.k8sApi.connectGetNamespacedPodProxyWithPath({
+          namespace: NAMESPACE,
+          name: `${name}:${port}`,
+          path: 'metrics',
+        });
+        return parsePodMetrics(name, text);
+      } catch (error: unknown) {
+        errors.push(error);
+      }
+    }
+    throw new AggregateError(errors, `No metrics from pod ${name} on port(s) ${ports.join(', ')}.`);
+  }
+
   private async collect(): Promise<void> {
     try {
+      const corefile = await this.readCorefile();
+      const ports = (corefile && prometheusPorts(corefile.source)) ?? [DEFAULT_PROMETHEUS_PORT];
+      if (!ports.length) {
+        this.error = PROMETHEUS_REQUIRED_MESSAGE;
+        return;
+      }
+
       const { items = [] } = await this.k8sApi.listNamespacedPod({
         namespace: NAMESPACE,
         labelSelector: POD_LABEL_SELECTOR,
@@ -264,39 +295,13 @@ export class MetricsCollector {
         return;
       }
 
-      const scrapeResults = await Promise.allSettled(
-        runningPods.map(async (pod) => {
-          const name = pod.metadata!.name!;
-          const text = await this.k8sApi.connectGetNamespacedPodProxyWithPath({
-            namespace: NAMESPACE,
-            name: `${name}:${METRICS_PORT}`,
-            path: 'metrics',
-          });
-          return { name, text };
-        }),
+      const results = await Promise.allSettled(
+        runningPods.map((pod) => this.scrapePod(pod.metadata!.name!, ports)),
       );
-      const scraped = scrapeResults.flatMap((result) =>
-        result.status === 'fulfilled' ? [result.value] : [],
-      );
-      for (const result of scrapeResults) {
-        if (result.status === 'rejected')
-          console.error('CoreDNS pod metrics request failed', result.reason);
-      }
-      const revision = await this.readCorefileRevision();
-      const results = scraped.map(({ name, text }) => {
-        try {
-          return {
-            status: 'fulfilled' as const,
-            value: parsePodMetrics(name, text),
-          };
-        } catch (reason: unknown) {
-          return { status: 'rejected' as const, reason };
-        }
-      });
       const pods = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : [],
       );
-      const failedPods = scrapeResults.length - pods.length;
+      const failedPods = results.length - pods.length;
       for (const result of results) {
         if (result.status === 'rejected')
           console.error('CoreDNS pod metrics request failed', result.reason);
@@ -305,7 +310,7 @@ export class MetricsCollector {
         throw new Error('No CoreDNS pod metrics could be read.');
       }
       const sampledAt = new Date();
-      const observed = this.observer.observe(revision, pods, sampledAt);
+      const observed = this.observer.observe(corefile?.revision, pods, sampledAt);
       const snapshot: CoreDnsMetricsSnapshot = {
         sampledAt: sampledAt.toISOString(),
         pods: observed.pods,

@@ -12,23 +12,109 @@
       <nav hlmNavigationMenu aria-label="Main">
         <ul hlmNavigationMenuList class="gap-1">
           @for (link of links; track link.path) {
-            <li hlmNavigationMenuItem>
-              <a
-                hlmNavigationMenuLink
-                [id]="link.id"
-                [routerLink]="link.path"
-                routerLinkActive
-                #rla="routerLinkActive"
-                [active]="rla.isActive"
-                [class.text-muted-foreground]="!rla.isActive"
-                [class.text-foreground]="rla.isActive"
-                [class.font-medium]="rla.isActive"
-                ariaCurrentWhenActive="page"
-              >
-                <ng-icon [name]="link.icon" />
-                {{ link.label }}
-              </a>
-            </li>
+            @if (link.id === 'metrics-link' && metricsUnavailable()) {
+              <li class="flex items-center">
+                <span
+                  [id]="link.id"
+                  role="link"
+                  tabindex="0"
+                  aria-disabled="true"
+                  class="flex cursor-not-allowed items-center gap-2 rounded-lg p-2 text-sm text-muted-foreground opacity-60 focus-visible:ring-2 focus-visible:ring-ring"
+                  [hlmTooltip]="metricsHint()"
+                >
+                  <ng-icon [name]="link.icon" size="1rem" aria-hidden="true" />
+                  {{ link.label }}
+                </span>
+                <hlm-alert-dialog>
+                  <button
+                    hlmAlertDialogTrigger
+                    hlmBtn
+                    type="button"
+                    id="setup-metrics"
+                    variant="ghost"
+                    size="icon-sm"
+                    [attr.aria-label]="setupLabel"
+                    [hlmTooltip]="setupLabel"
+                    (click)="selectedBlock.set(null)"
+                  >
+                    <ng-icon name="lucidePlus" aria-hidden="true" />
+                  </button>
+                  <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+                    <hlm-alert-dialog-header>
+                      <h2 hlmAlertDialogTitle>Set up Metrics</h2>
+                      <p hlmAlertDialogDescription>
+                        Add <code>{{ prometheusDeclaration }}</code> to the Corefile draft. Review
+                        and save it separately to enable Metrics.
+                      </p>
+                    </hlm-alert-dialog-header>
+                    @if (setupNotice(); as notice) {
+                      <p class="text-sm text-muted-foreground" role="status">{{ notice }}</p>
+                    } @else if (blocks().length > 1) {
+                      <div class="space-y-2">
+                        <label for="metrics-server-block" class="text-sm font-medium"
+                          >Server block</label
+                        >
+                        <select
+                          #blockSelect
+                          id="metrics-server-block"
+                          class="h-8 w-full truncate rounded-lg border border-input bg-background px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+                          (change)="selectedBlock.set(blocks()[+blockSelect.value] ?? null)"
+                        >
+                          <option value="-1" [selected]="!targetBlock()">
+                            Select a server block
+                          </option>
+                          @for (block of blocks(); track block) {
+                            <option [value]="$index" [selected]="block === targetBlock()">
+                              {{ blockLabel(block) }}
+                            </option>
+                          }
+                        </select>
+                      </div>
+                    } @else if (targetBlock(); as block) {
+                      <p class="text-sm">
+                        Server block: <code>{{ blockLabel(block) }}</code>
+                      </p>
+                    }
+                    <hlm-alert-dialog-footer>
+                      <button hlmAlertDialogCancel>
+                        <ng-icon name="lucideX" aria-hidden="true" />
+                        Close
+                      </button>
+                      @if (!setupNotice()) {
+                        <button
+                          hlmAlertDialogAction
+                          type="button"
+                          id="add-prometheus-to-draft"
+                          [disabled]="!targetBlock()"
+                          (click)="addPrometheus() && ctx.close()"
+                        >
+                          <ng-icon name="lucidePlus" aria-hidden="true" />
+                          Add to draft
+                        </button>
+                      }
+                    </hlm-alert-dialog-footer>
+                  </hlm-alert-dialog-content>
+                </hlm-alert-dialog>
+              </li>
+            } @else {
+              <li hlmNavigationMenuItem>
+                <a
+                  hlmNavigationMenuLink
+                  [id]="link.id"
+                  [routerLink]="link.path"
+                  routerLinkActive
+                  #rla="routerLinkActive"
+                  [active]="rla.isActive"
+                  [class.text-muted-foreground]="!rla.isActive"
+                  [class.text-foreground]="rla.isActive"
+                  [class.font-medium]="rla.isActive"
+                  ariaCurrentWhenActive="page"
+                >
+                  <ng-icon [name]="link.icon" aria-hidden="true" />
+                  {{ link.label }}
+                </a>
+              </li>
+            }
           }
         </ul>
       </nav>

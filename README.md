@@ -78,7 +78,7 @@ kubectl --namespace corectl port-forward svc/corectl 4000:4000
 Open `http://localhost:4000`. The chart creates a single replica, a ClusterIP Service and a
 service account with a Role and RoleBinding in `kube-system`; the Helm installer needs
 permission to create those RBAC resources there. Save targets `kube-system/coredns`. Metrics
-require the CoreDNS pods to expose metrics on port `9153` through the Kubernetes API proxy.
+require the CoreDNS pods to expose their Prometheus endpoint through the Kubernetes API proxy.
 The `/healthz` probes check the web process without calling the Kubernetes API.
 
 Set these environment variables on the Corectl container, or use the corresponding Helm
@@ -140,8 +140,13 @@ The root manifest is available as `@corectl/package.json`.
   timestamp and values. The backend samples even with no clients connected and retains a
   shared rolling history in memory. New clients and page refreshes immediately
   receive the available history; restarting the backend clears it. Cache counters on the donut
-  are cumulative since each pod started. CoreDNS must already expose metrics on port `9153`
-  (typically through its built-in `prometheus` plugin).
+  are cumulative since each pod started. Corectl reads the Prometheus port from the Corefile,
+  including local snippet imports, and scrapes `/metrics` on each pod through the Kubernetes
+  API proxy. The listener must be reachable on the pod IP (for example, `prometheus :9153`).
+  If the port cannot be resolved from the Corefile (for example, because of a file import or
+  environment variable), Corectl tries `9153`. If no `prometheus` directive is configured,
+  the Metrics link is disabled. Use the plus button beside it to add `prometheus :9153`
+  to a server block in the draft, then review and save the Corefile manually.
   The backend keeps an event log of Corefile saves made with Corectl (from any browser),
   Corefile changes made without Corectl (for example with kubectl, Helm or another controller),
   and observed reload attempts or failure-counter increases. Events within the metrics history

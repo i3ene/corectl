@@ -25,7 +25,7 @@ describe('shared CoreDNS metrics history', () => {
     );
     api.readNamespacedConfigMap.mockResolvedValue({
       metadata: { resourceVersion: '1' },
-      data: { Corefile: '. {\n  reload\n}\n' },
+      data: { Corefile: '. {\n  reload\n  prometheus :9153\n}\n' },
     });
     collector = new MetricsCollector(api);
   });
@@ -80,6 +80,25 @@ describe('shared CoreDNS metrics history', () => {
     resolve('coredns_dns_responses_total{rcode="NOERROR"} 100');
     const response = await collector.read();
     expect(response?.history).toHaveLength(1);
+  });
+
+  it('skips scraping when Prometheus is absent and uses the configured port when it reappears', async () => {
+    api.readNamespacedConfigMap.mockResolvedValueOnce({ data: { Corefile: '. {\n errors\n}' } });
+    await collector.refresh();
+    expect(api.connectGetNamespacedPodProxyWithPath).not.toHaveBeenCalled();
+    expect(await collector.read()).toBeNull();
+    expect(collector.errorMessage).toContain('Add prometheus :9153');
+
+    api.readNamespacedConfigMap.mockResolvedValueOnce({
+      data: { Corefile: '. {\n prometheus :9253\n}' },
+    });
+    await collector.refresh();
+    expect(api.connectGetNamespacedPodProxyWithPath).toHaveBeenCalledExactlyOnceWith({
+      namespace: 'kube-system',
+      name: 'coredns-1:9253',
+      path: 'metrics',
+    });
+    expect((await collector.read())?.error).toBe('');
   });
 
   it('uses the environment for sampling cadence and independent chart and event retention', async () => {
@@ -170,13 +189,13 @@ describe('shared CoreDNS metrics history', () => {
       reloadFailedCount: 0,
     });
     expect(initial?.corefileRevision).toEqual({
-      hash: createHash('sha512').update('. {\n  reload\n}\n').digest('hex'),
+      hash: createHash('sha512').update('. {\n  reload\n  prometheus :9153\n}\n').digest('hex'),
       resourceVersion: '1',
     });
 
     api.readNamespacedConfigMap.mockResolvedValue({
       metadata: { resourceVersion: '2' },
-      data: { Corefile: '. {\n  reload\n  log\n}\n' },
+      data: { Corefile: '. {\n  reload\n  prometheus :9153\n  log\n}\n' },
     });
     await vi.advanceTimersByTimeAsync(10_000);
     await collector.refresh();
@@ -203,7 +222,7 @@ describe('shared CoreDNS metrics history', () => {
     collector.recordSave('2');
     api.readNamespacedConfigMap.mockResolvedValue({
       metadata: { resourceVersion: '2' },
-      data: { Corefile: '. {\n  reload\n  log\n}\n' },
+      data: { Corefile: '. {\n  reload\n  prometheus :9153\n  log\n}\n' },
     });
     await vi.advanceTimersByTimeAsync(10_000);
     await collector.refresh();
