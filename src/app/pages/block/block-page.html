@@ -8,8 +8,8 @@
       <div>
         <app-block-header [block]="selected" [blockIndex]="blockIndex()!" [snippet]="isSnippet" />
         <p class="mt-2 text-muted-foreground">
-          {{ selected.children.length }} plugins, in Corefile order. Drag the handle or use the
-          arrows to reorder them. Apply edits to the draft, then save to Kubernetes.
+          {{ selected.children.length }}
+          {{ selected.children.length === 1 ? 'plugin' : 'plugins' }} in Corefile order.
         </p>
       </div>
       <app-plugin-list

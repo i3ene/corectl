@@ -3,6 +3,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePause, lucidePlay } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { CoreDnsEvent, CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
 import { CacheDonut } from '@corectl/app/components/metrics/cache-donut/cache-donut';
 import { MetricsService } from '@corectl/app/services/metrics.service';
@@ -32,6 +33,7 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
     DatePipe,
     NgIcon,
     HlmButtonImports,
+    HlmTooltipImports,
     CacheDonut,
     EventsCard,
     MetricsStatus,
@@ -52,6 +54,9 @@ export class MetricsPage {
     events: readonly CoreDnsEvent[];
   } | null>(null);
   protected readonly paused = computed(() => this.pausedSnapshot() !== null);
+  protected readonly playbackLabel = computed(() =>
+    this.paused() ? 'Resume updates' : 'Pause updates',
+  );
   protected readonly visibleLatest = computed(
     () => this.pausedSnapshot()?.latest ?? this.metrics.latest(),
   );

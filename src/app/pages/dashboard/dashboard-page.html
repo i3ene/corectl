@@ -1,9 +1,7 @@
 <div class="space-y-8">
   <div>
     <h1 class="text-3xl font-semibold tracking-tight">CoreDNS dashboard</h1>
-    <p class="mt-2 text-muted-foreground">
-      Monitor DNS traffic and manage the Corefile in Kubernetes.
-    </p>
+    <p class="mt-2 text-muted-foreground">DNS traffic and Corefile management.</p>
   </div>
   @if (corefile.loaded()) {
     <app-metrics-overview />
@@ -11,10 +9,7 @@
   <section aria-labelledby="blocks-title" class="space-y-4">
     <div>
       <h2 id="blocks-title" class="text-xl font-semibold">Server blocks and snippets</h2>
-      <p class="text-sm text-muted-foreground">
-        Choose a server block or snippet to configure its plugins. Changes are drafts until saved to
-        Kubernetes.
-      </p>
+      <p class="text-sm text-muted-foreground">Choose a block or snippet to edit its plugins.</p>
     </div>
     @if (corefile.loaded()) {
       <app-block-list />
@@ -26,9 +21,7 @@
   @if (corefile.loaded() && corefile.document().imports.length) {
     <section class="space-y-3">
       <h2 class="text-xl font-semibold">Top-level imports</h2>
-      <p class="text-sm text-muted-foreground">
-        Preserved as written. File imports are resolved by CoreDNS, not by Corectl.
-      </p>
+      <p class="text-sm text-muted-foreground">CoreDNS resolves file imports.</p>
       @for (item of corefile.document().imports; track $index) {
         <pre class="overflow-x-auto rounded-lg bg-muted p-3 text-sm">{{
           header(corefile.source(), item)

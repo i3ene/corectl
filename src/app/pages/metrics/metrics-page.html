@@ -2,24 +2,22 @@
   <div class="space-y-2">
     <div>
       <h1 class="text-3xl font-semibold tracking-tight">DNS metrics</h1>
-      <p class="mt-2 text-muted-foreground">
-        Traffic, latency and cache figures read directly from the CoreDNS pods. The backend keeps a
-        rolling history shared across clients.
-      </p>
+      <p class="mt-2 text-muted-foreground">Live CoreDNS traffic, latency and cache metrics.</p>
     </div>
     @if (visibleLatest(); as latest) {
       <div class="flex items-center gap-4 lg:justify-end">
         <button
           hlmBtn
           variant="outline"
-          size="lg"
+          size="icon-lg"
           type="button"
+          id="metrics-playback"
           class="shrink-0"
-          [attr.aria-pressed]="paused()"
+          [attr.aria-label]="playbackLabel()"
+          [hlmTooltip]="playbackLabel()"
           (click)="togglePaused()"
         >
           <ng-icon [name]="paused() ? 'lucidePlay' : 'lucidePause'" aria-hidden="true" />
-          {{ paused() ? 'Resume live updates' : 'Pause live updates' }}
         </button>
         <p class="text-xs text-muted-foreground">
           {{ latest.pods.length }} {{ latest.pods.length === 1 ? 'pod' : 'pods' }} · Updated

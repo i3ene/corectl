@@ -89,9 +89,7 @@ export class EventsCard {
   /** Order within a page; the first page always holds the newest events. */
   protected readonly order = signal<'oldest-first' | 'newest-first'>('oldest-first');
   protected readonly orderToggleLabel = computed(() =>
-    this.order() === 'oldest-first'
-      ? 'Order: oldest first. Switch to newest first'
-      : 'Order: newest first. Switch to oldest first',
+    this.order() === 'oldest-first' ? 'Show newest first' : 'Show oldest first',
   );
   protected readonly fromTime = signal('00:00:00');
   protected readonly toTime = signal('23:59:59');

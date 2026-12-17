@@ -24,7 +24,7 @@
       </h2>
       <p class="ps-7 text-sm text-muted-foreground">
         @if (expanded() || !summary()) {
-          Live responses per second and cache efficiency from CoreDNS.
+          Live response rates and cache hits.
         } @else {
           {{ summary()!.rate | number: '1.0-1' }} responses/s
           @if (summary()!.cache !== null) {
@@ -65,9 +65,6 @@
           [data]="metrics.responses()"
           [stackable]="true"
         >
-          <p class="mt-3 text-xs text-muted-foreground">
-            Rolling history, collected by the backend and shared across clients.
-          </p>
         </app-time-series-chart>
         <app-cache-donut
           [hits]="cache.hits"

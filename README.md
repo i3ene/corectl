@@ -157,8 +157,8 @@ The root manifest is available as `@corectl/package.json`.
   reload attempt, reload failure) above the chart; hover an icon for details. When several
   events fall on one sample, the most important kind is shown. The **Events** card lists all
   retained events grouped by day; each day separator sits on the older side of its events.
-  Each page reads oldest first (newest at the bottom, scrolled into view) or, after toggling
-  the order, newest first; the first page always holds the newest events. There is a
+  Each page reads oldest first (newest at the bottom, scrolled into view). Use the sort
+  icon to switch to newest first; the first page always holds the newest events. There is a
   time-range filter (presets or a custom day range picker with start and end times), an
   event-type filter and pagination. Hovering or focusing an event
   highlights its time in every chart. Events older than CORECTL_EVENT_RETENTION_HOURS

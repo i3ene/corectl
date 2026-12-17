@@ -76,7 +76,7 @@ describe('DashboardPage list', () => {
       'Server blocks and snippets',
       'Top-level imports',
     ]);
-    expect(section.textContent).toContain('Choose a server block or snippet');
+    expect(section.textContent).toContain('Choose a block or snippet');
     expect(section.querySelector('app-block-list')).not.toBeNull();
     expect(section.querySelector('app-add-block-form')).not.toBeNull();
     expect(section.querySelector('app-metrics-overview')).toBeNull();

@@ -222,7 +222,7 @@ describe('metrics page', () => {
     }
 
     const element: HTMLElement = fixture.nativeElement;
-    const control = fixture.debugElement.query(By.css('button[aria-pressed]'));
+    const control = fixture.debugElement.query(By.css('#metrics-playback'));
     const button: HTMLButtonElement = control.nativeElement;
     const icon = () => control.query(By.directive(NgIcon)).injector.get(NgIcon).name();
     const responsePath = () =>
@@ -240,7 +240,8 @@ describe('metrics page', () => {
 
     button.click();
     fixture.detectChanges();
-    expect(button.textContent).toContain('Resume live updates');
+    expect(button.textContent?.trim()).toBe('');
+    expect(button.getAttribute('aria-label')).toBe('Resume updates');
     expect(icon()).toBe('lucidePlay');
 
     const next = {
@@ -274,7 +275,7 @@ describe('metrics page', () => {
 
     button.click();
     fixture.detectChanges();
-    expect(button.textContent).toContain('Pause live updates');
+    expect(button.getAttribute('aria-label')).toBe('Pause updates');
     expect(icon()).toBe('lucidePause');
     expect(eventsText()).toContain('External Corefile change detected');
     expect(responsePath()).not.toBe(initialPath);

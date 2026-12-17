@@ -46,10 +46,11 @@ describe('events card', () => {
         child.hasAttribute('hlmMarker') ? 'separator' : child.localName,
       );
     expect(listChildren()).toEqual(['separator', 'hlm-trace']);
-    expect(toggle.textContent).toContain('Oldest first');
+    expect(toggle.textContent?.trim()).toBe('');
+    expect(toggle.getAttribute('aria-label')).toBe('Show newest first');
     toggle.click();
     fixture.detectChanges();
-    expect(toggle.textContent).toContain('Newest first');
+    expect(toggle.getAttribute('aria-label')).toBe('Show oldest first');
     expect(listChildren()).toEqual(['hlm-trace', 'separator']);
     expect(
       fixture.debugElement
@@ -144,8 +145,6 @@ describe('events card', () => {
     fixture.componentRef.setInput('retentionMs', 86_400_000);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No events observed yet.');
-    expect(fixture.nativeElement.textContent).toContain(
-      'Events older than 24 hours are discarded.',
-    );
+    expect(fixture.nativeElement.textContent).toContain('Retained for up to 24 hours.');
   });
 });
