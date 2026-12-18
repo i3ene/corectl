@@ -11,6 +11,10 @@ with light and dark values (Spartan tokens plus app tokens such as `--warning`,
 Metrics charts use a brighter palette in light mode, including the cache hit
 ratio donut.
 
+When adding a server block, press Space after an address or zone to turn it
+into a removable chip. With the input empty, Backspace removes the last chip.
+You can click Add without a trailing space after the last address.
+
 ## Development
 
 ```shell

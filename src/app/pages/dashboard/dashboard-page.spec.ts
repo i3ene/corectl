@@ -2,8 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { provideRouter, Router } from '@angular/router';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ViewModeService } from '@corectl/app/services/view-mode.service';
 import { DashboardPage } from './dashboard-page';
 import { CorefileService } from '@corectl/app/services/corefile.service';
@@ -40,6 +40,14 @@ async function render(corefile = source) {
 }
 
 describe('DashboardPage list', () => {
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
@@ -80,6 +88,92 @@ describe('DashboardPage list', () => {
     expect(section.querySelector('app-block-list')).not.toBeNull();
     expect(section.querySelector('app-add-block-form')).not.toBeNull();
     expect(section.querySelector('app-metrics-overview')).toBeNull();
+  });
+
+  it('turns completed addresses into removable chips and submits the remaining text in order', async () => {
+    const { fixture, element, http } = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const input = element.querySelector<HTMLInputElement>('#block-addresses')!;
+
+    input.value = 'example.net:53 ';
+    input.dispatchEvent(new InputEvent('input', { data: ' ' }));
+    await fixture.whenStable();
+
+    expect(input.value).toBe('');
+    expect(
+      element.querySelector('hlm-combobox-multiple hlm-combobox-chip')?.textContent?.trim(),
+    ).toBe('example.net:53');
+
+    input.value = 'unused.example, tls://example.com:853';
+    input.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+    await fixture.whenStable();
+
+    expect(input.value).toBe('tls://example.com:853');
+    expect(input.hasAttribute('role')).toBe(false);
+    expect(input.hasAttribute('aria-haspopup')).toBe(false);
+    expect(input.hasAttribute('aria-expanded')).toBe(false);
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    element
+      .querySelector<HTMLButtonElement>('[aria-label="Remove address unused.example"]')!
+      .click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(input);
+    expect(TestBed.inject(CorefileService).source()).toBe(source);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await fixture.whenStable();
+    expect(TestBed.inject(CorefileService).source()).toBe(
+      source + '\nexample.net:53 tls://example.com:853 {\n}\n',
+    );
+    expect(navigate).toHaveBeenCalledWith(['/corefile/blocks', 2]);
+    expect(input.value).toBe('');
+    expect(element.querySelector('[aria-label="Remove address example.net:53"]')).toBeNull();
+    http.expectNone({ method: 'PUT', url: '/api/corefile' });
+  });
+
+  it('submits with only chips and keeps them available for removal if validation fails', async () => {
+    const { fixture, element } = await render();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const input = element.querySelector<HTMLInputElement>('#block-addresses')!;
+    input.value = 'example.org example.net  ';
+    input.dispatchEvent(new InputEvent('input', { data: ' ' }));
+    await fixture.whenStable();
+
+    expect(input.value).toBe('');
+    input.form!.requestSubmit();
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('already exists');
+    expect(TestBed.inject(CorefileService).source()).toBe(source);
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Remove address example.org"]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[aria-label="Remove address example.org"]')).toBeNull();
+    input.form!.requestSubmit();
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+    expect(TestBed.inject(CorefileService).source()).toBe(source + '\nexample.net {\n}\n');
+    expect(input.validity.valueMissing).toBe(true);
+  });
+
+  it('uses Spartan keyboard removal without opening suggestions', async () => {
+    const { fixture, element } = await render();
+    const input = element.querySelector<HTMLInputElement>('#block-addresses')!;
+    input.focus();
+    input.value = 'example.net example.com ';
+    input.dispatchEvent(new InputEvent('input', { data: ' ' }));
+    await fixture.whenStable();
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', cancelable: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    await fixture.whenStable();
+
+    expect(element.querySelector('[aria-label="Remove address example.com"]')).toBeNull();
+    expect(
+      element.querySelector<HTMLButtonElement>('[aria-label="Remove address example.net"]')
+        ?.tabIndex,
+    ).toBe(0);
+    expect(document.activeElement).toBe(input);
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it.each(['cards', 'table'] as const)(

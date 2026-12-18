@@ -11,19 +11,46 @@
     class="space-y-1.5"
     (submit)="$event.preventDefault(); addBlock(blockAddresses)"
   >
-    <div class="flex gap-2">
-      <input
-        hlmInput
-        id="block-addresses"
-        class="min-w-0 flex-1 font-mono"
-        #blockAddresses
-        placeholder="example.org:53"
-        required
-        aria-label="New server block addresses / zones"
-        aria-describedby="block-addresses-hint"
-      />
+    <div class="flex items-start gap-2">
+      <hlm-combobox-multiple
+        class="min-w-0 flex-1"
+        [value]="addresses()"
+        (valueChange)="addresses.set($event ?? [])"
+      >
+        <hlm-combobox-chips>
+          @for (chip of addresses(); track chip) {
+            <hlm-combobox-chip [value]="chip" [showRemove]="false" class="max-w-full font-mono">
+              <span class="truncate">{{ chip.address }}</span>
+              <button
+                hlmComboboxChipRemove
+                tabindex="0"
+                [attr.aria-label]="'Remove address ' + chip.address"
+                [hlmTooltip]="'Remove address ' + chip.address"
+                (click)="blockAddresses.focus()"
+              >
+                <ng-icon name="lucideX" aria-hidden="true" />
+              </button>
+            </hlm-combobox-chip>
+          }
+          <input
+            hlmComboboxChipInput
+            id="block-addresses"
+            class="min-w-32 font-mono"
+            #blockAddresses
+            [hasSuggestions]="false"
+            [placeholder]="addresses().length ? '' : 'example.org:53'"
+            [required]="addresses().length === 0"
+            aria-label="New server block addresses / zones"
+            aria-describedby="block-addresses-hint"
+            (input)="tokenizeAddresses(blockAddresses, $event)"
+            (compositionend)="tokenizeAddresses(blockAddresses, $event)"
+            (keydown)="submitAddresses($event, addBlockButton)"
+          />
+        </hlm-combobox-chips>
+      </hlm-combobox-multiple>
       <button
         hlmBtn
+        #addBlockButton
         type="submit"
         id="add-block"
         aria-label="Add server block"
@@ -34,7 +61,8 @@
       </button>
     </div>
     <p id="block-addresses-hint" class="text-xs text-muted-foreground">
-      Separate multiple addresses with spaces. The block is added at the end without plugins.
+      Press Space after an address to turn it into a removable chip. The block is added at the end
+      without plugins.
     </p>
     @if (addError()) {
       <p role="alert" class="text-sm text-destructive">{{ addError() }}</p>
