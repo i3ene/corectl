@@ -165,7 +165,7 @@ describe('shared CoreDNS metrics history', () => {
       '2026-12-14T12:00:40.000Z',
     ]);
     expect(response?.events.map(({ resourceVersion }) => resourceVersion)).toEqual(['recent']);
-    expect(response?.eventRetentionMs).toBe(36_000);
+    expect(response?.configuration.eventRetentionMs).toBe(36_000);
   });
 
   it.each([
@@ -189,7 +189,7 @@ describe('shared CoreDNS metrics history', () => {
 
       const response = await collector.read();
       expect(response?.events.map(({ resourceVersion }) => resourceVersion)).toEqual(saved);
-      expect(response?.eventRetentionMs).toBe(retentionMs);
+      expect(response?.configuration.eventRetentionMs).toBe(retentionMs);
     },
   );
 
@@ -203,7 +203,7 @@ describe('shared CoreDNS metrics history', () => {
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(api.listNamespacedPod).toHaveBeenCalledTimes(2);
-    expect((await collector.read())?.eventRetentionMs).toBe(86_400_000);
+    expect((await collector.read())?.configuration.eventRetentionMs).toBe(86_400_000);
     expect(warn.mock.calls.flat()).toEqual([
       expect.stringContaining('CORECTL_METRICS_INTERVAL_SECONDS'),
       expect.stringContaining('Invalid CORECTL_EVENT_RETENTION_COUNT; using 1000'),
@@ -214,6 +214,29 @@ describe('shared CoreDNS metrics history', () => {
   it('rejects a chart history window shorter than the sampling interval', () => {
     vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', '0.1');
     expect(() => new MetricsCollector(api)).toThrow('CORECTL_CHART_HISTORY_MINUTES');
+  });
+
+  it('exposes effective defaults for the runtime configuration', () => {
+    expect(collector.configuration).toEqual({
+      samplingIntervalMs: 10_000,
+      chartHistoryMs: 15 * 60_000,
+      eventRetentionMs: null,
+      eventRetentionCount: null,
+    });
+  });
+
+  it('exposes configured effective limits for the runtime configuration', () => {
+    vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', '20');
+    vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', '45');
+    vi.stubEnv('CORECTL_EVENT_RETENTION_COUNT', '37');
+    collector = new MetricsCollector(api);
+
+    expect(collector.configuration).toEqual({
+      samplingIntervalMs: 20_000,
+      chartHistoryMs: 45 * 60_000,
+      eventRetentionMs: null,
+      eventRetentionCount: 37,
+    });
   });
 
   it('retains cached data with an explicit error on failure and clears the error after recovery', async () => {

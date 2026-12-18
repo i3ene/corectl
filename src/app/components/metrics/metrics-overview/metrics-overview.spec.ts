@@ -25,7 +25,12 @@ const response: CoreDnsMetricsResponse = {
   history,
   error: '',
   events: [],
-  eventRetentionMs: 86_400_000,
+  configuration: {
+    samplingIntervalMs: 10_000,
+    chartHistoryMs: 900_000,
+    eventRetentionMs: 86_400_000,
+    eventRetentionCount: null,
+  },
 };
 
 describe('metrics overview', () => {

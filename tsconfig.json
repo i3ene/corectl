@@ -46,7 +46,8 @@
       "@spartan-ng/helm/marker": ["./libs/ui/marker/src/index.ts"],
       "@spartan-ng/helm/trace": ["./libs/ui/trace/src/index.ts"],
       "@spartan-ng/helm/spinner": ["./libs/ui/spinner/src/index.ts"],
-      "@spartan-ng/helm/combobox": ["./libs/ui/combobox/src/index.ts"]
+      "@spartan-ng/helm/combobox": ["./libs/ui/combobox/src/index.ts"],
+      "@spartan-ng/helm/accordion": ["./libs/ui/accordion/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

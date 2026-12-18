@@ -110,6 +110,9 @@ respectively. To keep the previous limits, use
 `--set metrics.eventRetentionHours=24,metrics.eventRetentionCount=1000`.
 Without either limit, the in-memory event log and metrics responses can grow until the backend restarts.
 
+Open **Runtime configuration** at the bottom of the Metrics page to see the effective
+sampling interval, chart history window, and event retention limits.
+
 Corectl has no built-in user authentication. Keep the service private; if you expose it,
 require authentication and authorization on a trusted reverse proxy for both the UI and
 `/api`, and add the proxy's public hostname to the chart's `allowedHosts`. Configure the

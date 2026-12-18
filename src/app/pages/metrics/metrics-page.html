@@ -155,7 +155,7 @@
           appStaggerEnter
           class="lg:col-span-2"
           [events]="events()"
-          [retentionMs]="metrics.eventRetentionMs()"
+          [retentionMs]="metrics.configuration()?.eventRetentionMs ?? null"
           [deleting]="metrics.deletingEvents()"
           (deleteAll)="deleteEvents()"
           (highlight)="cursorTimestamp.set($event)"
@@ -175,4 +175,63 @@
       }
     </div>
   }
+  <hlm-accordion id="runtime-configuration" class="border-t">
+    <hlm-accordion-item>
+      <hlm-accordion-trigger triggerClass="text-lg font-semibold">
+        Runtime configuration
+      </hlm-accordion-trigger>
+      <hlm-accordion-content>
+        @if (metrics.configuration(); as config) {
+          <dl class="grid gap-x-6 gap-y-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt class="flex items-center gap-2 text-muted-foreground">
+                <ng-icon name="lucideTimer" class="shrink-0" aria-hidden="true" />
+                Metrics sampling interval
+              </dt>
+              <dd class="ps-6 font-medium">{{ formatDuration(config.samplingIntervalMs) }}</dd>
+            </div>
+            <div>
+              <dt class="flex items-center gap-2 text-muted-foreground">
+                <ng-icon name="lucideHistory" class="shrink-0" aria-hidden="true" />
+                Chart history window
+              </dt>
+              <dd class="ps-6 font-medium">{{ formatDuration(config.chartHistoryMs) }}</dd>
+            </div>
+            <div>
+              <dt class="flex items-center gap-2 text-muted-foreground">
+                <ng-icon name="lucideHourglass" class="shrink-0" aria-hidden="true" />
+                Maximum event age
+              </dt>
+              <dd class="ps-6 font-medium">
+                {{
+                  config.eventRetentionMs === null
+                    ? 'Unlimited'
+                    : formatDuration(config.eventRetentionMs)
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt class="flex items-center gap-2 text-muted-foreground">
+                <ng-icon name="lucideListOrdered" class="shrink-0" aria-hidden="true" />
+                Maximum event count
+              </dt>
+              <dd class="ps-6 font-medium">
+                {{
+                  config.eventRetentionCount === null
+                    ? 'Unlimited'
+                    : config.eventRetentionCount + ' events'
+                }}
+              </dd>
+            </div>
+          </dl>
+          <p class="mt-4 text-xs text-muted-foreground">
+            Values are set through Helm or environment variables and take effect after the backend
+            restarts.
+          </p>
+        } @else {
+          <p class="text-muted-foreground">Loading runtime configuration…</p>
+        }
+      </hlm-accordion-content>
+    </hlm-accordion-item>
+  </hlm-accordion>
 </div>

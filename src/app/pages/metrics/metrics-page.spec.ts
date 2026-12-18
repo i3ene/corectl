@@ -38,7 +38,12 @@ const response: CoreDnsMetricsResponse = {
   history,
   error: '',
   events: [],
-  eventRetentionMs: 86_400_000,
+  configuration: {
+    samplingIntervalMs: 10_000,
+    chartHistoryMs: 900_000,
+    eventRetentionMs: 86_400_000,
+    eventRetentionCount: 1000,
+  },
 };
 
 describe('metrics page', () => {
@@ -64,7 +69,15 @@ describe('metrics page', () => {
       fixture.detectChanges();
       const http = TestBed.inject(HttpTestingController);
       http.expectOne('/api/metrics').flush(
-        { message: 'No metrics yet' },
+        {
+          message: 'No metrics yet',
+          configuration: {
+            samplingIntervalMs: 25_000,
+            chartHistoryMs: 900_000,
+            eventRetentionMs: null,
+            eventRetentionCount: 500,
+          },
+        },
         {
           status: 503,
           statusText: 'Service Unavailable',
@@ -80,6 +93,12 @@ describe('metrics page', () => {
       const status = () => element.querySelector('app-metrics-status')?.textContent;
       expect(status()).toContain('Pending Prometheus setup');
       expect(status()).not.toContain('DNS metrics are unavailable');
+      expect(TestBed.inject(MetricsService).configuration()).toEqual({
+        samplingIntervalMs: 25_000,
+        chartHistoryMs: 900_000,
+        eventRetentionMs: null,
+        eventRetentionCount: 500,
+      });
       expect(element.querySelector('app-content-skeleton')).toBeNull();
       await vi.advanceTimersByTimeAsync(24_999);
       http.expectNone('/api/metrics');
@@ -201,6 +220,49 @@ describe('metrics page', () => {
     expect(fixture.nativeElement.querySelector('app-content-skeleton')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('DNS metrics are unavailable');
     TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('shows effective runtime configuration together in a collapsed section', async () => {
+    const fixture = TestBed.createComponent(MetricsPage);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/metrics')
+      .flush({
+        ...response,
+        configuration: {
+          ...response.configuration,
+          eventRetentionMs: null,
+        },
+      });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const accordion = element.querySelector('hlm-accordion#runtime-configuration')!;
+    const trigger = accordion.querySelector<HTMLButtonElement>('button')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    trigger.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const panel = accordion.querySelector('hlm-accordion-content')!;
+    const settings = panel.textContent ?? '';
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger.getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel.querySelectorAll('dt ng-icon[aria-hidden="true"]')).toHaveLength(4);
+    expect(settings).toContain('Metrics sampling interval');
+    expect(settings).toContain('10 seconds');
+    expect(settings).toContain('Chart history window');
+    expect(settings).toContain('15 minutes');
+    expect(settings).toContain('Maximum event age');
+    expect(settings).toContain('Unlimited');
+    expect(settings).toContain('Maximum event count');
+    expect(settings).toContain('1000 events');
+
+    trigger.click();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('deletes all events only on confirmation and clears the paused view after success', async () => {

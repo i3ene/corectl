@@ -73,11 +73,18 @@ export interface CoreDnsEvent {
   resourceVersion?: string;
 }
 
+export interface CoreDnsMetricsConfiguration {
+  samplingIntervalMs: number;
+  chartHistoryMs: number;
+  eventRetentionMs: number | null;
+  eventRetentionCount: number | null;
+}
+
 export interface CoreDnsMetricsResponse extends CoreDnsMetricsSnapshot {
   history: CoreDnsMetricsSnapshot[];
   error: string;
+  /** Effective collection and retention settings used by the backend. */
+  configuration: CoreDnsMetricsConfiguration;
   /** Events within the configured retention limits, oldest first. */
   events: CoreDnsEvent[];
-  /** Maximum event age in milliseconds, or null if unlimited. */
-  eventRetentionMs: number | null;
 }

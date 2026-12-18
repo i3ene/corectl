@@ -1,7 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePause, lucidePlay } from '@ng-icons/lucide';
+import {
+  lucideHistory,
+  lucideHourglass,
+  lucideListOrdered,
+  lucidePause,
+  lucidePlay,
+  lucideTimer,
+} from '@ng-icons/lucide';
+import { HlmAccordionImports } from '@spartan-ng/helm/accordion';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { CoreDnsEvent, CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
@@ -32,6 +40,7 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
   imports: [
     DatePipe,
     NgIcon,
+    HlmAccordionImports,
     HlmButtonImports,
     HlmTooltipImports,
     CacheDonut,
@@ -42,7 +51,16 @@ import { StaggerEnter } from '@corectl/app/directives/stagger-enter';
     ContentSkeleton,
     StaggerEnter,
   ],
-  providers: [provideIcons({ lucidePause, lucidePlay })],
+  providers: [
+    provideIcons({
+      lucideHistory,
+      lucideHourglass,
+      lucideListOrdered,
+      lucidePause,
+      lucidePlay,
+      lucideTimer,
+    }),
+  ],
   templateUrl: './metrics-page.html',
   styleUrl: './metrics-page.css',
 })
@@ -80,9 +98,21 @@ export class MetricsPage {
     annotationsInHistory(this.events(), this.visibleHistory()),
   );
   protected readonly cursorTimestamp = signal<number | null>(null);
-
   constructor() {
     this.metrics.connect(inject(DestroyRef));
+  }
+
+  protected formatDuration(ms: number): string {
+    const units = [
+      { size: 86_400_000, label: 'day' },
+      { size: 3_600_000, label: 'hour' },
+      { size: 60_000, label: 'minute' },
+      { size: 1000, label: 'second' },
+      { size: 1, label: 'millisecond' },
+    ];
+    const unit = units.find(({ size }) => ms >= size) ?? units.at(-1)!;
+    const value = Number((ms / unit.size).toFixed(2));
+    return `${value} ${unit.label}${value === 1 ? '' : 's'}`;
   }
 
   protected async deleteEvents(): Promise<void> {

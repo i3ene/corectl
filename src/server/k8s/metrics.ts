@@ -14,6 +14,7 @@ import {
   METRICS_SETUP_PENDING_MESSAGE,
   MIN_METRICS_INTERVAL_MS,
   type CoreDnsMetricsResponse,
+  type CoreDnsMetricsConfiguration,
   type CoreDnsMetricsSnapshot,
   type CoreDnsPodMetrics,
 } from '@corectl/shared/metrics';
@@ -207,6 +208,7 @@ export class MetricsCollector {
     60_000,
     DEFAULT_HISTORY_WINDOW_MS,
   );
+  readonly configuration: CoreDnsMetricsConfiguration;
 
   constructor(private readonly k8sApi: MetricsApi) {
     if (this.historyWindowMs < this.intervalMs) {
@@ -215,6 +217,12 @@ export class MetricsCollector {
       );
     }
     this.eventLog = createEventLogFromEnv();
+    this.configuration = {
+      samplingIntervalMs: this.intervalMs,
+      chartHistoryMs: this.historyWindowMs,
+      eventRetentionMs: this.eventLog.retentionMs,
+      eventRetentionCount: this.eventLog.maxEvents,
+    };
   }
 
   /** Records a Corefile save made through Corectl, so the change is not reported as external. */
@@ -255,8 +263,8 @@ export class MetricsCollector {
           ...latest,
           history: [...this.history],
           error: this.error,
+          configuration: this.configuration,
           events: this.eventLog.list(),
-          eventRetentionMs: this.eventLog.retentionMs,
         }
       : null;
   }
@@ -411,7 +419,10 @@ export function createMetricsHandler(collector: MetricsCollector) {
     const response = await collector.read();
     if (collector.prometheusSetupPending) res.set(METRICS_SETUP_PENDING_HEADER, 'true');
     if (!response) {
-      res.status(503).json({ message: collector.errorMessage });
+      res.status(503).json({
+        message: collector.errorMessage,
+        configuration: collector.configuration,
+      });
       return;
     }
     res.status(200).json(response);

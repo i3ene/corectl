@@ -19,6 +19,7 @@ import {
   METRICS_SETUP_PENDING_HEADER,
   MIN_METRICS_INTERVAL_MS,
   type CoreDnsEvent,
+  type CoreDnsMetricsConfiguration,
   type CoreDnsMetricsResponse,
   type CoreDnsMetricsSnapshot,
 } from '@corectl/shared/metrics';
@@ -35,7 +36,7 @@ export class MetricsService {
   readonly history = signal<readonly CoreDnsMetricsSnapshot[]>([]);
   /** Corefile and reload events within the backend's retention period, oldest first. */
   readonly events = signal<readonly CoreDnsEvent[]>([]);
-  readonly eventRetentionMs = signal<number | null>(null);
+  readonly configuration = signal<CoreDnsMetricsConfiguration | null>(null);
   private readonly deletingEventsState = signal(false);
   readonly deletingEvents = this.deletingEventsState.asReadonly();
   readonly error = signal('');
@@ -159,17 +160,24 @@ export class MetricsService {
       ) {
         throw new Error('The metrics API returned no CoreDNS pods.');
       }
-      const { history, error, events, eventRetentionMs, ...latest } = response;
+      const { history, error, events, configuration, ...latest } = response;
       this.history.set(history);
       if (eventLogGeneration === this.eventLogGeneration) {
         this.events.set(Array.isArray(events) ? events : []);
       }
-      this.eventRetentionMs.set(eventRetentionMs ?? null);
+      this.configuration.set(configuration);
       this.latest.set(latest);
       this.setupPending.set(headers.get(METRICS_SETUP_PENDING_HEADER) === 'true');
       this.error.set(error);
     } catch (error: unknown) {
-      if (error instanceof HttpErrorResponse) this.applyPollInterval(error.headers);
+      if (error instanceof HttpErrorResponse) {
+        this.applyPollInterval(error.headers);
+        const body: unknown = error.error;
+        if (body && typeof body === 'object' && 'configuration' in body) {
+          const configuration = body.configuration;
+          if (isMetricsConfiguration(configuration)) this.configuration.set(configuration);
+        }
+      }
       const pending =
         error instanceof HttpErrorResponse &&
         error.status === 503 &&
@@ -180,6 +188,26 @@ export class MetricsService {
       this.requestInFlight = false;
     }
   }
+}
+
+function isMetricsConfiguration(value: unknown): value is CoreDnsMetricsConfiguration {
+  if (!value || typeof value !== 'object') return false;
+  const isPositiveInteger = (candidate: unknown): candidate is number =>
+    typeof candidate === 'number' && Number.isSafeInteger(candidate) && candidate > 0;
+  if (
+    !('samplingIntervalMs' in value) ||
+    !('chartHistoryMs' in value) ||
+    !('eventRetentionMs' in value) ||
+    !('eventRetentionCount' in value)
+  ) {
+    return false;
+  }
+  return (
+    isPositiveInteger(value.samplingIntervalMs) &&
+    isPositiveInteger(value.chartHistoryMs) &&
+    (value.eventRetentionMs === null || isPositiveInteger(value.eventRetentionMs)) &&
+    (value.eventRetentionCount === null || isPositiveInteger(value.eventRetentionCount))
+  );
 }
 
 function errorMessage(error: unknown): string {

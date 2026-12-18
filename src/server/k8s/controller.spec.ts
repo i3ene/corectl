@@ -157,7 +157,12 @@ describe('Corefile API', () => {
       history: [expect.objectContaining({ sampledAt: expect.any(String), failedPods: 0 })],
       error: '',
       events: [],
-      eventRetentionMs: null,
+      configuration: {
+        samplingIntervalMs: metrics.intervalMs,
+        chartHistoryMs: 15 * 60_000,
+        eventRetentionMs: null,
+        eventRetentionCount: null,
+      },
       failedPods: 0,
       corefileRevision: { hash: expect.stringMatching(/^[a-f0-9]{128}$/), resourceVersion: '7' },
       pods: [
@@ -207,6 +212,7 @@ describe('Corefile API', () => {
     );
     expect(json).toHaveBeenCalledWith({
       message: 'No running CoreDNS pods were found in kube-system.',
+      configuration: metrics.configuration,
     });
   });
 
@@ -223,6 +229,7 @@ describe('Corefile API', () => {
     expect(res.set).toHaveBeenCalledWith('X-Corectl-Prometheus-Setup-Pending', 'true');
     expect(json).toHaveBeenCalledWith({
       message: expect.stringContaining('Waiting for CoreDNS pods'),
+      configuration: metrics.configuration,
     });
   });
 

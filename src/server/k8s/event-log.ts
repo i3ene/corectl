@@ -11,7 +11,7 @@ export class EventLog {
 
   constructor(
     readonly retentionMs: number | null = null,
-    private readonly maxEvents: number | null = null,
+    readonly maxEvents: number | null = null,
   ) {}
 
   recordSave(resourceVersion: string, at = new Date()): void {
