@@ -85,6 +85,12 @@ export class MetricsPage {
     this.metrics.connect(inject(DestroyRef));
   }
 
+  protected async deleteEvents(): Promise<void> {
+    if (!(await this.metrics.deleteEvents())) return;
+    this.pausedSnapshot.update((snapshot) => (snapshot ? { ...snapshot, events: [] } : null));
+    this.cursorTimestamp.set(null);
+  }
+
   protected togglePaused(): void {
     if (this.paused()) {
       this.pausedSnapshot.set(null);

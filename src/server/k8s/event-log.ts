@@ -1,21 +1,26 @@
 import type { CoreDnsEvent, CoreDnsMetricsSnapshot } from '@corectl/shared/metrics';
 
-export const DEFAULT_EVENT_RETENTION_MS = 24 * 60 * 60_000;
-/** Bounds memory use even with a long retention and frequent reloads. */
-export const MAX_EVENTS = 1000;
-
 /**
- * In-memory log of Corefile and reload events. It outlives the metrics history but drops events
- * older than the retention period; restarting the backend clears it.
+ * In-memory log of Corefile and reload events. It outlives the metrics history and applies
+ * optional age and count limits; restarting the backend clears it.
  */
 export class EventLog {
   private events: CoreDnsEvent[] = [];
+  private lastSavedRevision: string | undefined;
   private previous = new Map<string, { hash?: string; failures?: number }>();
 
-  constructor(readonly retentionMs = DEFAULT_EVENT_RETENTION_MS) {}
+  constructor(
+    readonly retentionMs: number | null = null,
+    private readonly maxEvents: number | null = null,
+  ) {}
 
   recordSave(resourceVersion: string, at = new Date()): void {
+    this.lastSavedRevision = resourceVersion;
     this.push({ timestamp: at.toISOString(), kind: 'save', resourceVersion });
+  }
+
+  clear(): void {
+    this.events = [];
   }
 
   /** Derives events from a new metrics sample; `revisionChanged` comes from the reload observer. */
@@ -26,9 +31,10 @@ export class EventLog {
       revisionChanged &&
       !(
         resourceVersion &&
-        this.events.some(
-          (event) => event.kind === 'save' && event.resourceVersion === resourceVersion,
-        )
+        (resourceVersion === this.lastSavedRevision ||
+          this.events.some(
+            (event) => event.kind === 'save' && event.resourceVersion === resourceVersion,
+          ))
       )
     ) {
       this.push({ timestamp, kind: 'external', ...(resourceVersion ? { resourceVersion } : {}) });
@@ -73,9 +79,12 @@ export class EventLog {
   }
 
   private prune(now: number): void {
-    const cutoff = now - this.retentionMs;
-    this.events = this.events
-      .filter((event) => Date.parse(event.timestamp) >= cutoff)
-      .slice(-MAX_EVENTS);
+    if (this.retentionMs !== null) {
+      const cutoff = now - this.retentionMs;
+      this.events = this.events.filter((event) => Date.parse(event.timestamp) >= cutoff);
+    }
+    if (this.maxEvents !== null && this.events.length > this.maxEvents) {
+      this.events.splice(0, this.events.length - this.maxEvents);
+    }
   }
 }

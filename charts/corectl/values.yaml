@@ -12,7 +12,9 @@ service:
 metrics:
   updateIntervalSeconds: 10
   chartHistoryMinutes: 15
-  eventRetentionHours: 24
+  # Null disables the corresponding event retention limit.
+  eventRetentionHours: null
+  eventRetentionCount: null
 
 # Add the hostname of an authenticated reverse proxy here if you use one.
 allowedHosts:

@@ -50,8 +50,14 @@ spec:
               value: {{ .Values.metrics.updateIntervalSeconds | quote }}
             - name: CORECTL_CHART_HISTORY_MINUTES
               value: {{ .Values.metrics.chartHistoryMinutes | quote }}
+            {{- if ne .Values.metrics.eventRetentionHours nil }}
             - name: CORECTL_EVENT_RETENTION_HOURS
               value: {{ .Values.metrics.eventRetentionHours | quote }}
+            {{- end }}
+            {{- if ne .Values.metrics.eventRetentionCount nil }}
+            - name: CORECTL_EVENT_RETENTION_COUNT
+              value: {{ .Values.metrics.eventRetentionCount | quote }}
+            {{- end }}
             - name: NG_ALLOWED_HOSTS
               value: {{ join "," .Values.allowedHosts | quote }}
           ports:

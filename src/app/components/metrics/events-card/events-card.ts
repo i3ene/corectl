@@ -14,7 +14,10 @@ import {
   lucideArrowDownNarrowWide,
   lucideArrowUpNarrowWide,
   lucideCalendarRange,
+  lucideTrash2,
+  lucideX,
 } from '@ng-icons/lucide';
+import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -50,6 +53,7 @@ import {
     DatePipe,
     NgTemplateOutlet,
     NgIcon,
+    HlmAlertDialogImports,
     HlmButtonImports,
     HlmDatePickerImports,
     HlmInputImports,
@@ -67,6 +71,8 @@ import {
       lucideArrowDownNarrowWide,
       lucideArrowUpNarrowWide,
       lucideCalendarRange,
+      lucideTrash2,
+      lucideX,
     }),
   ],
   templateUrl: './events-card.html',
@@ -75,8 +81,10 @@ import {
 })
 export class EventsCard {
   readonly events = input.required<readonly TimelineAnnotation[]>();
-  /** How long the backend keeps events; null while unknown. */
+  /** The event age limit; null if unlimited or not yet known. */
   readonly retentionMs = input<number | null>(null);
+  readonly deleting = input(false);
+  readonly deleteAll = output<void>();
   /** Timestamp of the hovered or focused event, to highlight it in the charts. */
   readonly highlight = output<number | null>();
   protected readonly markers = TIMELINE_MARKERS;
@@ -104,9 +112,9 @@ export class EventsCard {
   /** Bounds the range picker to days that can contain retained events. */
   protected readonly firstDay = computed(() => {
     const retention = this.retentionMs();
-    const oldest = Math.min(
+    const oldest = this.events().reduce(
+      (earliest, event) => Math.min(earliest, event.timestamp),
       this.now() - (retention ?? 0),
-      ...this.events().map((e) => e.timestamp),
     );
     return new Date(oldest);
   });

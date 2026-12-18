@@ -203,6 +203,57 @@ describe('metrics page', () => {
     TestBed.inject(HttpTestingController).verify();
   });
 
+  it('deletes all events only on confirmation and clears the paused view after success', async () => {
+    const fixture = TestBed.createComponent(MetricsPage);
+    const http = TestBed.inject(HttpTestingController);
+    const metrics = TestBed.inject(MetricsService);
+    const body: CoreDnsMetricsResponse = {
+      ...response,
+      events: [{ timestamp: response.sampledAt, kind: 'external' }],
+    };
+    fixture.detectChanges();
+    http.expectOne('/api/metrics').flush(body);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    for (const card of await fixture.getDeferBlocks()) {
+      await card.render(DeferBlockState.Complete);
+    }
+
+    const element: HTMLElement = fixture.nativeElement;
+    const open = () => element.querySelector<HTMLButtonElement>('#delete-all-events')!.click();
+    element.querySelector<HTMLButtonElement>('#metrics-playback')!.click();
+    open();
+    await fixture.whenStable();
+    const dialog = () => document.querySelector('[role="alertdialog"]')!;
+    expect(dialog().textContent).toContain('Delete all events?');
+    http.expectNone('/api/metrics/events');
+    dialog().querySelector<HTMLButtonElement>('[data-slot="alert-dialog-cancel"]')!.click();
+    await fixture.whenStable();
+    http.expectNone('/api/metrics/events');
+
+    const confirm = async () => {
+      open();
+      await fixture.whenStable();
+      dialog().querySelector<HTMLButtonElement>('#confirm-delete-all-events')!.click();
+      return http.expectOne({ method: 'DELETE', url: '/api/metrics/events' });
+    };
+    (await confirm()).flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    expect(metrics.events()).toEqual(body.events);
+    expect(element.querySelector('app-events-card')?.textContent).toContain(
+      'External Corefile change detected',
+    );
+
+    const request = await confirm();
+    expect(metrics.events()).toEqual(body.events);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable();
+    expect(metrics.events()).toEqual([]);
+    expect(metrics.history()).toEqual(history);
+    expect(element.querySelector('app-events-card')?.textContent).toContain('No events observed');
+    http.verify();
+  });
+
   it('freezes displayed history and latest metrics while live collection continues', async () => {
     const fixture = TestBed.createComponent(MetricsPage);
     fixture.detectChanges();

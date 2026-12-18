@@ -92,14 +92,23 @@ values. Changes take effect when the Corectl pod restarts.
 | ---------------------------------- | ------------------------------- | ------: | ----------------------------------------------------------- |
 | `CORECTL_METRICS_INTERVAL_SECONDS` | `metrics.updateIntervalSeconds` |      10 | CoreDNS sampling and browser refresh interval, in seconds   |
 | `CORECTL_CHART_HISTORY_MINUTES`    | `metrics.chartHistoryMinutes`   |      15 | Maximum age of samples shown in charts, in minutes          |
-| `CORECTL_EVENT_RETENTION_HOURS`    | `metrics.eventRetentionHours`   |      24 | Maximum age of events, in hours; at most 1,000 are retained |
+| `CORECTL_EVENT_RETENTION_HOURS`    | `metrics.eventRetentionHours`   |   Unset | Maximum event age, in hours                                 |
+| `CORECTL_EVENT_RETENTION_COUNT`    | `metrics.eventRetentionCount`   |   Unset | Maximum number of events kept                               |
 
-For example, pass `--set metrics.updateIntervalSeconds=30,metrics.chartHistoryMinutes=60,metrics.eventRetentionHours=48`
-to `helm upgrade`. Values must be positive; fractional durations are supported. The update
+For example, pass `--set metrics.updateIntervalSeconds=30,metrics.chartHistoryMinutes=60`
+to `helm upgrade`. Durations must be positive and can be fractional. The update
 interval must be at least one second and the chart window must be at least as long as that
 interval. Invalid durations log a warning and use their defaults; if the resulting chart
 window is shorter than the interval, Corectl reports a configuration error at startup.
 Longer chart windows or shorter intervals increase memory use and metrics response sizes.
+
+Event age and count limits are independent. Leave either environment variable unset or blank
+(or set its Helm value to `null`) to disable that limit. When both limits are set, expired events
+are discarded and only the newest events up to the count are kept. The count must be a positive
+integer. Invalid event limits log a warning and fall back to 24 hours or 1,000 events,
+respectively. To keep the previous limits, use
+`--set metrics.eventRetentionHours=24,metrics.eventRetentionCount=1000`.
+Without either limit, the in-memory event log and metrics responses can grow until the backend restarts.
 
 Corectl has no built-in user authentication. Keep the service private; if you expose it,
 require authentication and authorization on a trusted reverse proxy for both the UI and
@@ -165,8 +174,10 @@ The root manifest is available as `@corectl/package.json`.
   icon to switch to newest first; the first page always holds the newest events. There is a
   time-range filter (presets or a custom day range picker with start and end times), an
   event-type filter and pagination. Hovering or focusing an event
-  highlights its time in every chart. Events older than CORECTL_EVENT_RETENTION_HOURS
-  (default 24) are discarded, at most 1000 are kept, and restarting the backend clears them.
+  highlights its time in every chart. The optional event age and count limits govern
+  which events are kept. **Delete all events** clears the shared event log after confirmation,
+  including events hidden by filters, without changing metrics samples or the Corefile.
+  Restarting the backend also clears the event log.
 - Reload states are derived only from observations; Corectl never probes, restarts or
   reconfigures CoreDNS. The backend reads the coredns ConfigMap on every sample and treats a
   changed Corefile as a new revision, regardless of which tool changed it. Each pod's

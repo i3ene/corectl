@@ -76,7 +76,8 @@ export interface CoreDnsEvent {
 export interface CoreDnsMetricsResponse extends CoreDnsMetricsSnapshot {
   history: CoreDnsMetricsSnapshot[];
   error: string;
-  /** Events within the retention period, oldest first. */
+  /** Events within the configured retention limits, oldest first. */
   events: CoreDnsEvent[];
-  eventRetentionMs: number;
+  /** Maximum event age in milliseconds, or null if unlimited. */
+  eventRetentionMs: number | null;
 }

@@ -25,6 +25,10 @@ const getMetrics = createMetricsHandler(metrics);
 router.get('/corefile', getCorefile);
 router.put('/corefile', json({ limit: '1mb' }), saveCorefile);
 router.get('/metrics', getMetrics);
+router.delete('/metrics/events', (_req, res) => {
+  metrics.clearEvents();
+  res.status(204).end();
+});
 
 /** Server-Sent Events stream with the current Corefile revision and every later change. */
 router.get('/corefile/events', (req: Request, res: Response) => {

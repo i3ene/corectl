@@ -17,7 +17,7 @@ import {
   type CoreDnsMetricsSnapshot,
   type CoreDnsPodMetrics,
 } from '@corectl/shared/metrics';
-import { DEFAULT_EVENT_RETENTION_MS, EventLog } from './event-log';
+import { EventLog } from './event-log';
 import { ReloadObserver } from './reload-observer';
 
 const NAMESPACE = 'kube-system';
@@ -55,6 +55,24 @@ function durationFromEnv(
   if (Number.isSafeInteger(ms) && ms >= minMs && ms <= maxMs) return ms;
   console.warn(`Invalid ${name}; using ${defaultMs / unitMs} instead.`);
   return defaultMs;
+}
+
+function createEventLogFromEnv(): EventLog {
+  const hours = 'CORECTL_EVENT_RETENTION_HOURS';
+  const count = 'CORECTL_EVENT_RETENTION_COUNT';
+  const countValue = process.env[count]?.trim();
+  let maxEvents: number | null = null;
+  if (countValue) {
+    maxEvents = Number(countValue);
+    if (!Number.isSafeInteger(maxEvents) || maxEvents < 1) {
+      maxEvents = 1000;
+      console.warn(`Invalid ${count}; using ${maxEvents} instead.`);
+    }
+  }
+  return new EventLog(
+    process.env[hours]?.trim() ? durationFromEnv(hours, 3_600_000, 86_400_000) : null,
+    maxEvents,
+  );
 }
 
 interface MetricSample {
@@ -196,14 +214,16 @@ export class MetricsCollector {
         'CORECTL_CHART_HISTORY_MINUTES must cover at least one CORECTL_METRICS_INTERVAL_SECONDS interval.',
       );
     }
-    this.eventLog = new EventLog(
-      durationFromEnv('CORECTL_EVENT_RETENTION_HOURS', 3_600_000, DEFAULT_EVENT_RETENTION_MS),
-    );
+    this.eventLog = createEventLogFromEnv();
   }
 
   /** Records a Corefile save made through Corectl, so the change is not reported as external. */
   recordSave(resourceVersion: string): void {
     this.eventLog.recordSave(resourceVersion);
+  }
+
+  clearEvents(): void {
+    this.eventLog.clear();
   }
 
   start(): void {

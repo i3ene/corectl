@@ -14,6 +14,7 @@ describe('shared CoreDNS metrics history', () => {
     vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', undefined);
     vi.stubEnv('CORECTL_CHART_HISTORY_MINUTES', undefined);
     vi.stubEnv('CORECTL_EVENT_RETENTION_HOURS', undefined);
+    vi.stubEnv('CORECTL_EVENT_RETENTION_COUNT', undefined);
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     vi.resetAllMocks();
@@ -167,9 +168,35 @@ describe('shared CoreDNS metrics history', () => {
     expect(response?.eventRetentionMs).toBe(36_000);
   });
 
-  it('warns and uses defaults for invalid environment values', async () => {
+  it.each([
+    [undefined, undefined, ['oldest', 'old', 'recent', 'latest'], null],
+    [undefined, '3', ['old', 'recent', 'latest'], null],
+    ['0.01', undefined, ['recent', 'latest'], 36_000],
+    ['0.01', '1', ['latest'], 36_000],
+  ] as const)(
+    'applies independent event limits (hours=%s, count=%s)',
+    async (hours, count, saved, retentionMs) => {
+      vi.stubEnv('CORECTL_EVENT_RETENTION_HOURS', hours);
+      vi.stubEnv('CORECTL_EVENT_RETENTION_COUNT', count);
+      collector = new MetricsCollector(api);
+      await collector.refresh();
+      collector.recordSave('oldest');
+      collector.recordSave('old');
+      vi.setSystemTime(Date.now() + 48 * 3_600_000);
+      collector.recordSave('recent');
+      collector.recordSave('latest');
+      await collector.refresh();
+
+      const response = await collector.read();
+      expect(response?.events.map(({ resourceVersion }) => resourceVersion)).toEqual(saved);
+      expect(response?.eventRetentionMs).toBe(retentionMs);
+    },
+  );
+
+  it('warns and uses fallbacks for invalid environment values', async () => {
     vi.stubEnv('CORECTL_METRICS_INTERVAL_SECONDS', '3000000');
     vi.stubEnv('CORECTL_EVENT_RETENTION_HOURS', '1e308');
+    vi.stubEnv('CORECTL_EVENT_RETENTION_COUNT', '1.5');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     collector = new MetricsCollector(api);
     collector.start();
@@ -179,6 +206,7 @@ describe('shared CoreDNS metrics history', () => {
     expect((await collector.read())?.eventRetentionMs).toBe(86_400_000);
     expect(warn.mock.calls.flat()).toEqual([
       expect.stringContaining('CORECTL_METRICS_INTERVAL_SECONDS'),
+      expect.stringContaining('Invalid CORECTL_EVENT_RETENTION_COUNT; using 1000'),
       expect.stringContaining('CORECTL_EVENT_RETENTION_HOURS'),
     ]);
   });
@@ -271,6 +299,29 @@ describe('shared CoreDNS metrics history', () => {
 
     expect((await collector.read())?.events).toEqual([
       { timestamp: '2026-12-14T12:00:00.000Z', kind: 'save', resourceVersion: '2' },
+    ]);
+  });
+
+  it('clears events without dropping samples or treating a pending local save as external', async () => {
+    await collector.refresh();
+    collector.recordSave('2');
+    const before = await collector.read();
+    expect(before?.events).toHaveLength(1);
+
+    collector.clearEvents();
+    expect(await collector.read()).toEqual({ ...before, events: [] });
+
+    api.readNamespacedConfigMap.mockResolvedValue({
+      metadata: { resourceVersion: '2' },
+      data: { Corefile: '. {\n  reload\n  prometheus :9153\n  log\n}\n' },
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await collector.refresh();
+    expect((await collector.read())?.events).toEqual([]);
+
+    collector.recordSave('3');
+    expect((await collector.read())?.events.map(({ resourceVersion }) => resourceVersion)).toEqual([
+      '3',
     ]);
   });
 

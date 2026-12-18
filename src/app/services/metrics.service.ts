@@ -36,6 +36,8 @@ export class MetricsService {
   /** Corefile and reload events within the backend's retention period, oldest first. */
   readonly events = signal<readonly CoreDnsEvent[]>([]);
   readonly eventRetentionMs = signal<number | null>(null);
+  private readonly deletingEventsState = signal(false);
+  readonly deletingEvents = this.deletingEventsState.asReadonly();
   readonly error = signal('');
   readonly setupPending = signal(false);
   readonly loading = computed(() => !this.latest() && !this.error() && !this.setupPending());
@@ -58,6 +60,7 @@ export class MetricsService {
   private pollIntervalMs = DEFAULT_METRICS_INTERVAL_MS;
   private interval: ReturnType<typeof setInterval> | undefined;
   private requestInFlight = false;
+  private eventLogGeneration = 0;
 
   constructor() {
     if (!this.browser) return;
@@ -115,9 +118,34 @@ export class MetricsService {
     }
   }
 
+  async deleteEvents(): Promise<boolean> {
+    if (this.deletingEvents()) return false;
+    this.deletingEventsState.set(true);
+    try {
+      await firstValueFrom(this.http.delete<void>('/api/metrics/events'));
+      this.eventLogGeneration++;
+      this.events.set([]);
+      toast.success('Events deleted');
+      return true;
+    } catch (error: unknown) {
+      toast.error('Unable to delete events', {
+        details:
+          error instanceof HttpErrorResponse
+            ? `HTTP ${error.status || 'connection error'}.`
+            : error instanceof Error
+              ? error.message
+              : String(error),
+      });
+      return false;
+    } finally {
+      this.deletingEventsState.set(false);
+    }
+  }
+
   private async refresh(): Promise<void> {
     if (this.requestInFlight) return;
     this.requestInFlight = true;
+    const eventLogGeneration = this.eventLogGeneration;
     try {
       const { body: response, headers } = await firstValueFrom(
         this.http.get<CoreDnsMetricsResponse>('/api/metrics', { observe: 'response' }),
@@ -133,7 +161,9 @@ export class MetricsService {
       }
       const { history, error, events, eventRetentionMs, ...latest } = response;
       this.history.set(history);
-      this.events.set(Array.isArray(events) ? events : []);
+      if (eventLogGeneration === this.eventLogGeneration) {
+        this.events.set(Array.isArray(events) ? events : []);
+      }
       this.eventRetentionMs.set(eventRetentionMs ?? null);
       this.latest.set(latest);
       this.setupPending.set(headers.get(METRICS_SETUP_PENDING_HEADER) === 'true');

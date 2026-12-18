@@ -7,6 +7,50 @@
       }
     </div>
     <div class="flex flex-wrap items-center gap-2">
+      <hlm-alert-dialog>
+        <button
+          hlmBtn
+          hlmAlertDialogTrigger
+          type="button"
+          variant="outline"
+          id="delete-all-events"
+          class="text-destructive hover:text-destructive"
+          [disabled]="deleting() || !events().length"
+        >
+          <ng-icon name="lucideTrash2" aria-hidden="true" />
+          Delete all events
+        </button>
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx" size="sm">
+          <hlm-alert-dialog-header>
+            <hlm-alert-dialog-media
+              class="bg-destructive/10 text-destructive dark:bg-destructive/20"
+            >
+              <ng-icon name="lucideTrash2" aria-hidden="true" />
+            </hlm-alert-dialog-media>
+            <h2 hlmAlertDialogTitle>Delete all events?</h2>
+            <p hlmAlertDialogDescription>
+              This permanently deletes all retained events for everyone, including events hidden by
+              filters. Metrics samples and the Corefile are not changed.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel>
+              <ng-icon name="lucideX" aria-hidden="true" />
+              Cancel
+            </button>
+            <button
+              hlmAlertDialogAction
+              variant="destructive"
+              id="confirm-delete-all-events"
+              [disabled]="deleting()"
+              (click)="ctx.close(); deleteAll.emit()"
+            >
+              <ng-icon name="lucideTrash2" aria-hidden="true" />
+              Delete all events
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
       <button
         hlmBtn
         type="button"

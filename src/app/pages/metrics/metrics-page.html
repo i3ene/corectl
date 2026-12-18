@@ -156,6 +156,8 @@
           class="lg:col-span-2"
           [events]="events()"
           [retentionMs]="metrics.eventRetentionMs()"
+          [deleting]="metrics.deletingEvents()"
+          (deleteAll)="deleteEvents()"
           (highlight)="cursorTimestamp.set($event)"
         />
       } @placeholder {
